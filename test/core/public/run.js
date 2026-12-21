@@ -566,4 +566,58 @@ describe('axe.run iframes', () => {
     frame.src = '../mock/frames/with-echo-axe.html';
     fixture.appendChild(frame);
   });
+
+  describe('with resultTypes', () => {
+    const html = axe.testUtils.html;
+    const violations = { resultTypes: ['violations'] };
+
+    beforeEach(() => {
+      const checks = [
+        { id: 'is-ok', evaluate: node => node.className === 'ok' },
+        { id: 'is-bad', evaluate: node => node.className === 'bad' },
+        { id: 'always', evaluate: () => true },
+        {
+          id: 'last-only',
+          evaluate: () => true,
+          after: results => results.slice(-1)
+        }
+      ];
+      const selector = '#fixture p';
+      axe._load({
+        rules: [
+          { id: 'any', selector, any: ['is-bad', 'is-ok'] },
+          { id: 'all', selector, all: ['is-ok'] },
+          { id: 'none', selector, none: ['is-bad'] },
+          { id: 'review', selector, any: ['is-ok'], reviewOnFail: true },
+          { id: 'after', selector, any: ['last-only'] },
+          { id: 'page', selector, any: ['always'], pageLevel: true }
+        ],
+        checks
+      });
+      fixture.innerHTML = html`
+        <p class="bad">1</p>
+        <p class="ok">2</p>
+        <p class="ok">3</p>
+        <p>4</p>
+        <p class="ok">5</p>
+      `;
+    });
+
+    it('returns the same as without, but for one node per omitted type', async () => {
+      const expected = await axe.run();
+      const results = await axe.run(violations);
+      assert.lengthOf(expected.passes, 6);
+      for (const type of ['passes', 'incomplete']) {
+        expected[type].forEach(rule => rule.nodes.splice(1));
+      }
+      for (const type of ['violations', 'passes', 'incomplete']) {
+        assert.deepEqual(results[type], expected[type], type);
+      }
+    });
+
+    it('gives all nodes to reporters that do not truncate', async () => {
+      const results = await axe.run({ ...violations, reporter: 'raw' });
+      assert.lengthOf(results.find(({ id }) => id === 'none').passes, 4);
+    });
+  });
 });

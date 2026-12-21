@@ -80,4 +80,35 @@ describe('axe.utils.preloadMedia', () => {
     assert.isTrue(result[1].readyState > 0);
     assert.equal(Math.round(result[1].duration), 14);
   });
+
+  it('rejects when no media node has a source that loads', async () => {
+    fixtureSetup(html`
+      <audio src="/test/assets/missing.mp3" autoplay="true"></audio>
+      <video autoplay="true">
+        <source src="/test/assets/missing.mp4" type="video/mp4" />
+        <source src="/test/assets/missing.webm" type="video/webm" />
+      </video>
+    `);
+
+    let error;
+    try {
+      await axe.utils.preloadMedia({ treeRoot: axe._tree[0] });
+    } catch (e) {
+      error = e;
+    }
+    assert.include(error?.message, 'No media has a source that loads');
+  });
+
+  it('keeps waiting when only some media nodes have a source that loads', async () => {
+    fixtureSetup(html`
+      <audio src="/test/assets/moon-speech.mp3" autoplay="true"></audio>
+      <audio src="/test/assets/missing.mp3" autoplay="true"></audio>
+    `);
+
+    const result = await Promise.race([
+      axe.utils.preloadMedia({ treeRoot: axe._tree[0] }),
+      new Promise(resolve => setTimeout(resolve, 500, 'waiting'))
+    ]);
+    assert.equal(result, 'waiting');
+  });
 });

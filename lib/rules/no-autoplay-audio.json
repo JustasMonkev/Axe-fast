@@ -2,7 +2,7 @@
   "id": "no-autoplay-audio",
   "impact": "moderate",
   "excludeHidden": false,
-  "selector": "audio[autoplay], video[autoplay]",
+  "selector": "audio[autoplay]:not([muted], [paused]), video[autoplay]:not([muted], [paused])",
   "matches": "no-autoplay-audio-matches",
   "reviewOnFail": true,
   "tags": [

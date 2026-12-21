@@ -667,6 +667,33 @@ describe('Audit', () => {
       );
     });
 
+    [
+      { selector: 'audio[autoplay]', times: 0 },
+      { selector: 'input', times: 1 }
+    ].forEach(({ selector, times }) => {
+      it(`should preload ${times} times for a rule that selects ${selector}`, done => {
+        fixture.innerHTML = '<input aria-label="yo" type="text">';
+        const createDocument = sinon.spy(
+          document.implementation,
+          'createHTMLDocument'
+        );
+        audit = new Audit();
+        audit.addRule({ id: 'preload1', selector, preload: true });
+        axe.setup(fixture);
+        audit.run(
+          { include: [axe._tree[0]] },
+          { preload: { assets: ['cssom'] } },
+          results => {
+            createDocument.restore();
+            assert.lengthOf(results, 1);
+            assert.equal(createDocument.callCount, times);
+            done();
+          },
+          done
+        );
+      });
+    });
+
     it.skip('should run rules (that do not need preload) and preload assets simultaneously', done => {
       /**
        * Note:

@@ -243,4 +243,59 @@ describe('axe.utils.getElementSource', () => {
       assert.equal(result, '<div class="foo" id="target">');
     });
   });
+
+  describe('without serializing', () => {
+    function countOuterHtmlReads(element) {
+      const { get } = Object.getOwnPropertyDescriptor(
+        Element.prototype,
+        'outerHTML'
+      );
+      const counter = { reads: 0 };
+      Object.defineProperty(element, 'outerHTML', {
+        get() {
+          counter.reads++;
+          return get.call(this);
+        }
+      });
+      return counter;
+    }
+
+    [
+      ['elements', '<br>'.repeat(100)],
+      ['text', 'x'.repeat(301)],
+      ['comments', `<!--${'x'.repeat(301)}-->`],
+      ['text after an element', `<b></b>${'x'.repeat(301)}`]
+    ].forEach(([name, content]) => {
+      it(`truncates an element with too many ${name}`, () => {
+        const target = queryFixture(
+          `<div id="target">${content}</div>`
+        ).actualNode;
+        const counter = countOuterHtmlReads(target);
+        assert.equal(getElementSource(target), '<div id="target">');
+        assert.equal(counter.reads, 0);
+      });
+    });
+
+    it('does not count child nodes that are not part of the HTML', () => {
+      const target = queryFixture(
+        '<div id="target"><br><template></template></div>'
+      ).actualNode;
+      for (const child of target.children) {
+        child.append('x'.repeat(301));
+      }
+      assert.equal(
+        getElementSource(target),
+        '<div id="target"><br><template></template></div>'
+      );
+    });
+
+    it('works with a form that has inputs named after node properties', () => {
+      const target = queryFixture(
+        html`<div id="target">
+          <form><input name="nodeType" /><input name="localName" /></form>
+        </div>`
+      ).actualNode;
+      assert.equal(getElementSource(target), target.outerHTML);
+    });
+  });
 });

@@ -31,7 +31,7 @@ export async function runFullBuild(parsed) {
   const ctx = createBuildContext(root);
   const langs = deriveLangSuffixes(parsed);
   const pkg = ctx.readJSON('package.json');
-  const year = new Date().getFullYear();
+  const year = 2026;
 
   step('cleaning outputs');
   cleanOutputs(ctx);

@@ -73,6 +73,7 @@ export function runUglify(ctx, langs) {
 
   const minifyOpts = {
     output: {
+      ascii_only: true,
       comments: /^\/*! axe/
     },
     mangle: {

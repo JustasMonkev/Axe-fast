@@ -246,7 +246,7 @@
       "help": "Elements must have their visible text as part of their accessible name"
     },
     "label-title-only": {
-      "description": "Ensure that every form element has a visible label and is not solely labeled using hidden labels, or the title or aria-describedby attributes",
+      "description": "Ensure that every form element has a visible label and is not solely labeled using hidden labels or the title attribute",
       "help": "Form elements should have a visible label"
     },
     "label": {

@@ -35,7 +35,7 @@ describe('title-only', () => {
     );
   });
 
-  it('should return true if an element only has aria-describedby', () => {
+  it('should return false if an element only has aria-describedby', () => {
     const node = document.createElement('input');
     node.type = 'text';
     node.setAttribute('aria-describedby', 'dby');
@@ -48,14 +48,6 @@ describe('title-only', () => {
 
     axe.testUtils.flatTreeSetup(fixture);
 
-    assert.isTrue(
-      axe.testUtils.getCheckEvaluate('title-only')(
-        node,
-        undefined,
-        axe.utils.getNodeFromTree(node)
-      )
-    );
-    node.setAttribute('aria-label', 'woop');
     assert.isFalse(
       axe.testUtils.getCheckEvaluate('title-only')(
         node,
@@ -80,7 +72,7 @@ describe('title-only', () => {
   });
 
   describe('ElementInternals', () => {
-    it('should return true if an element only has elementInternals aria-describedby', () => {
+    it('should return false if an element only has elementInternals aria-describedby', () => {
       const params = checkSetup(html`
         <div id="dby">description</div>
         <testutils-element
@@ -88,7 +80,7 @@ describe('title-only', () => {
           with-aria-describedby="dby"
         ></testutils-element>
       `);
-      assert.isTrue(checkEvaluate.apply(null, params));
+      assert.isFalse(checkEvaluate.apply(null, params));
     });
   });
 });

@@ -472,6 +472,19 @@ describe('color-contrast-matches', () => {
     assert.isFalse(rule.matches(target, axe.utils.getNodeFromTree(target)));
   });
 
+  it('should match text outside overflow that can be scrolled into view', () => {
+    fixture.innerHTML = html`
+      <div style="overflow: hidden; height: 100px;">
+        <div style="overflow: auto; height: 100px">
+          <div id="target" style="padding-top: 1000px;">Hello World</div>
+        </div>
+      </div>
+    `;
+    const target = fixture.querySelector('#target');
+    axe.testUtils.flatTreeSetup(fixture);
+    assert.isTrue(rule.matches(target, axe.utils.getNodeFromTree(target)));
+  });
+
   it('should not match text with font-size: 0', () => {
     fixture.innerHTML = '<div style="font-size: 0">hi</div>';
     const target = fixture.querySelector('div');

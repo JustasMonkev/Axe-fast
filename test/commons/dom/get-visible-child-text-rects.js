@@ -137,4 +137,17 @@ describe('dom.getVisibleChildTextRects', () => {
 
     assertRectsEqual(actual, [expected]);
   });
+
+  it('returns text rects a scroll region can bring into view of overflow: hidden', () => {
+    fixtureSetup(html`
+      <div style="overflow: hidden; height: 100px">
+        <div style="overflow: auto; height: 100px">
+          <div style="height: 1000px"></div>
+          <span id="target">Hello World</span>
+        </div>
+      </div>
+    `);
+    const node = fixture.querySelector('#target');
+    assertRectsEqual(getVisibleChildTextRects(node), getClientRects(node));
+  });
 });

@@ -20,3 +20,12 @@
     <p id="ignore1" class="low">Clipped by a positioned overflow box</p>
   </div>
 </div>
+<div style="overflow: hidden; height: 100px">
+  <div style="overflow: auto; height: 100px">
+    <div style="height: 1000px"></div>
+    <p id="fail3" class="low">Below the fold of a scroll region</p>
+    <div style="background: #000; padding-top: 1000px">
+      <p id="pass1" style="color: #ccc">On the background of its parent</p>
+    </div>
+  </div>
+</div>

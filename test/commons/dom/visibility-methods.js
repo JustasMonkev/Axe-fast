@@ -479,6 +479,106 @@ describe('dom.visibility-methods', () => {
       `);
       assert.isFalse(overflowHidden(vNode));
     });
+
+    it('should return false for element a scroll region in-between can scroll into view', () => {
+      const vNode = queryFixture(html`
+        <div style="overflow: hidden; height: 100px;">
+          <div style="overflow: auto; height: 100px;">
+            <div id="target" style="margin-top: 200px;">Hello world</div>
+          </div>
+        </div>
+      `);
+      assert.isFalse(overflowHidden(vNode));
+    });
+
+    it('should return false for element in nested scroll regions', () => {
+      const vNode = queryFixture(html`
+        <div style="overflow: hidden; height: 100px;">
+          <div style="overflow: auto; height: 100px;">
+            <div style="overflow: auto; height: 50px; margin-top: 200px">
+              <div id="target" style="margin-top: 200px;">Hello world</div>
+            </div>
+          </div>
+        </div>
+      `);
+      assert.isFalse(overflowHidden(vNode));
+    });
+
+    it('should return true for element in a scroll region that is hidden by the ancestor', () => {
+      const vNode = queryFixture(html`
+        <div style="overflow: hidden; height: 100px;">
+          <div style="overflow: auto; height: 100px; margin-top: 200px;">
+            <div style="height: 200px"></div>
+            <div id="target">Hello world</div>
+          </div>
+        </div>
+      `);
+      assert.isTrue(overflowHidden(vNode));
+    });
+
+    it('should return true for element below a scroll region that only scrolls horizontally', () => {
+      const vNode = queryFixture(html`
+        <div style="overflow: hidden; height: 100px;">
+          <div style="overflow-x: auto; overflow-y: hidden; height: 100px;">
+            <div style="width: 5000px; height: 200px"></div>
+            <div id="target">Hello world</div>
+          </div>
+        </div>
+      `);
+      assert.isTrue(overflowHidden(vNode));
+    });
+
+    it('should return true for element right of the ancestor in a scroll region that only scrolls vertically', () => {
+      const vNode = queryFixture(html`
+        <div style="overflow: hidden; height: 100px; width: 100px">
+          <div style="overflow: auto; height: 100px; width: 500px">
+            <div style="height: 200px"></div>
+            <div id="target" style="margin-left: 300px;">Hello world</div>
+          </div>
+        </div>
+      `);
+      assert.isTrue(overflowHidden(vNode));
+    });
+
+    it('should return true for element positioned above the scroll area', () => {
+      const vNode = queryFixture(html`
+        <div style="overflow: hidden; height: 100px;">
+          <div style="overflow: auto; height: 100px; position: relative">
+            <div style="height: 500px"></div>
+            <div id="target" style="position: absolute; top: -300px;">
+              Hello world
+            </div>
+          </div>
+        </div>
+      `);
+      assert.isTrue(overflowHidden(vNode));
+    });
+
+    it('should return true for absolute element the scroll region does not move', () => {
+      const vNode = queryFixture(html`
+        <div style="overflow: hidden; height: 100px; position: relative">
+          <div style="overflow: auto; height: 100px;">
+            <div style="height: 500px"></div>
+            <div id="target" style="position: absolute; top: 200px;">
+              Hello world
+            </div>
+          </div>
+        </div>
+      `);
+      assert.isTrue(overflowHidden(vNode));
+    });
+
+    it('should return true for element outside an ancestor that is itself inside the scroll region', () => {
+      const vNode = queryFixture(html`
+        <div style="overflow: auto; height: 100px">
+          <div style="overflow: hidden; height: 100px">
+            <div id="target" style="margin-top: 200px;">Hello world</div>
+          </div>
+          <div style="height: 200px"></div>
+        </div>
+      `);
+      assert.isTrue(overflowHidden(vNode));
+    });
   });
 
   describe('clipHidden', () => {

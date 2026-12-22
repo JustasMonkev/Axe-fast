@@ -426,4 +426,48 @@ describe('table.getScope', () => {
     axe.testUtils.flatTreeSetup(fixture.firstElementChild);
     assert.equal(axe.commons.table.getScope(target), 'auto');
   });
+
+  ['thead', 'table', 'div'].forEach(parentName => {
+    it(`returns auto for a TH that a script put directly in a ${parentName}`, () => {
+      const table = document.createElement('table');
+      const parent = document.createElement(parentName);
+      const target = document.createElement('th');
+      parent.append(target);
+      if (parentName === 'thead') {
+        table.append(parent);
+      }
+      fixtureSetup(parentName === 'thead' ? table : parent);
+      assert.equal(axe.commons.table.getScope(target), 'auto');
+      assert.equal(axe.commons.aria.getRole(target), 'columnheader');
+    });
+  });
+
+  it('lets rules report other elements next to a TH outside a row', async () => {
+    const table = document.createElement('table');
+    const layoutTable = document.createElement('table');
+    layoutTable.setAttribute('role', 'none');
+    [table, layoutTable].forEach(elm => {
+      const thead = document.createElement('thead');
+      thead.append(document.createElement('th'));
+      elm.append(thead);
+    });
+    const button = document.createElement('div');
+    button.setAttribute('role', 'button');
+    button.innerHTML = '<a href="#">world</a>';
+    const wrapper = document.createElement('div');
+    wrapper.append(table, layoutTable, button);
+    fixtureSetup(wrapper);
+
+    const { violations, incomplete } = await axe.run(fixture, {
+      runOnly: ['nested-interactive', 'empty-table-header']
+    });
+    assert.lengthOf(incomplete, 0);
+    assert.deepEqual(
+      violations.map(({ id, nodes }) => [id, nodes.length]),
+      [
+        ['empty-table-header', 1],
+        ['nested-interactive', 1]
+      ]
+    );
+  });
 });

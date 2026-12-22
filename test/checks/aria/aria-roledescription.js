@@ -60,6 +60,19 @@ describe('aria-roledescription', () => {
     assert.isNull(checkContext._data, null);
   });
 
+  ['date', 'file', 'password'].forEach(type => {
+    it(`returns undefined for input type=${type}, which can not be given a role`, () => {
+      const vNode = queryFixture(
+        `<input type="${type}" aria-roledescription="Awesome Input" id="target">`
+      );
+      const actual = axe.testUtils
+        .getCheckEvaluate('aria-roledescription')
+        .call(checkContext, null, {}, vNode);
+      assert.equal(actual, undefined);
+      assert.isNull(checkContext._data, null);
+    });
+  });
+
   it('returns false for elements without role', () => {
     const vNode = queryFixture(
       '<div aria-roledescription="Awesome Main" id="target">The main element</div>'

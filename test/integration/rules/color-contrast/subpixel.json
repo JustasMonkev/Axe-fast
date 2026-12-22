@@ -1,0 +1,6 @@
+{
+  "description": "color-contrast subpixel test",
+  "rule": "color-contrast",
+  "violations": [["#fail1"]],
+  "incomplete": [["#canttell1"]]
+}

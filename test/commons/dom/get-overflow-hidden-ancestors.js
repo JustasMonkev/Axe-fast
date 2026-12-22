@@ -71,4 +71,29 @@ describe('dom.getOverflowHiddenAncestors', () => {
     const actual = getOverflowHiddenAncestors(vNode);
     assert.deepEqual(ids(actual), ['2']);
   });
+
+  it('ignores nodes that an absolute ancestor breaks out of', () => {
+    const vNode = queryFixture(html`
+      <div id="1" style="overflow: hidden; position: relative">
+        <div id="2" style="overflow: hidden">
+          <div id="3" style="overflow: hidden; position: absolute">
+            <div id="target"></div>
+          </div>
+        </div>
+      </div>
+    `);
+    const actual = getOverflowHiddenAncestors(vNode);
+    assert.deepEqual(ids(actual), ['3', '1']);
+  });
+
+  it('ignores nodes that a fixed ancestor breaks out of', () => {
+    const vNode = queryFixture(html`
+      <div id="1" style="overflow: hidden; position: relative">
+        <div style="position: fixed">
+          <div id="target"></div>
+        </div>
+      </div>
+    `);
+    assert.deepEqual(getOverflowHiddenAncestors(vNode), []);
+  });
 });

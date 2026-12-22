@@ -156,4 +156,35 @@ describe('no-focusable-content tests', () => {
     const down = axe.utils.querySelectorAll(axe._tree, '#down')[0];
     assert.deepEqual(checkContext._relatedNodes, [down]);
   });
+
+  it('should return false if an action of the element is not a control', () => {
+    const params = checkSetup(html`
+      <div id="target" role="option" aria-actions="actions">
+        <div id="actions"><button id="up">Up</button></div>
+      </div>
+    `);
+    assert.isFalse(noFocusableContent.apply(checkContext, params));
+    const up = axe.utils.querySelectorAll(axe._tree, '#up')[0];
+    assert.deepEqual(checkContext._relatedNodes, [up]);
+  });
+
+  it('should return false if the element with an action has role=text', () => {
+    const params = checkSetup(html`
+      <p id="target" role="text" aria-actions="edit">
+        Text <button id="edit">Edit</button>
+      </p>
+    `);
+    assert.isFalse(noFocusableContent.apply(checkContext, params));
+  });
+
+  it('should ignore aria-actions on an element without a DOM node', () => {
+    const vNode = new axe.SerialVirtualNode({
+      nodeName: 'div',
+      attributes: { role: 'option', 'aria-actions': 'up' }
+    });
+    const child = new axe.SerialVirtualNode({ nodeName: 'button' });
+    child.children = [];
+    vNode.children = [child];
+    assert.isFalse(noFocusableContent.call(checkContext, null, null, vNode));
+  });
 });

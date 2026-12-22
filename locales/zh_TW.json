@@ -934,15 +934,15 @@
     },
     "duplicate-id-active": {
       "pass": "頁面沒有共用相同 id 屬性的活動元素",
-      "fail": "頁面具有相同 id 屬性的活動元素：${data}"
+      "fail": "頁面具有相同 id 屬性的活動元素：${data.id}"
     },
     "duplicate-id-aria": {
       "pass": "頁面沒有使用 ARIA 引用的元素或共享相同 id 屬性的標籤",
-      "fail": "頁面具有使用 ARIA 引用的多個具有相同 id 屬性的元素：${data}"
+      "fail": "頁面具有使用 ARIA 引用的多個具有相同 id 屬性的元素：${data.id}"
     },
     "duplicate-id": {
       "pass": "頁面沒有共享相同 id 屬性的靜態元素",
-      "fail": "頁面有多個具有相同 id 屬性的靜態元素：${data}"
+      "fail": "頁面有多個具有相同 id 屬性的靜態元素：${data.id}"
     },
     "aria-label": {
       "pass": "aria-label 屬性存在且不為空",

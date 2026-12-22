@@ -949,15 +949,15 @@
     },
     "duplicate-id-active": {
       "pass": "Dokument hat keine aktiven Elemente mit denselben ID-Attributen.",
-      "fail": "Dokument hat aktiven Elemente mit denselben ID-Attributen: ${data}."
+      "fail": "Dokument hat aktiven Elemente mit denselben ID-Attributen: ${data.id}."
     },
     "duplicate-id-aria": {
       "pass": "Dokument besitzt keine Elemente, welche mit ARIA oder Labels referenziert werden, welche die gleiche ID besitzen.",
-      "fail": "Dokument besitzt Elemente, welche mit ARIA oder Labels referenziert werden, welche folgende gleiche ID besitzen: ${data}"
+      "fail": "Dokument besitzt Elemente, welche mit ARIA oder Labels referenziert werden, welche folgende gleiche ID besitzen: ${data.id}"
     },
     "duplicate-id": {
       "pass": "Das Dokument besitzt eine einzigartige ID.",
-      "fail": "Das Dokument besitzt mehrere Elemente mit demselben id-Attributwert: ${data}."
+      "fail": "Das Dokument besitzt mehrere Elemente mit demselben id-Attributwert: ${data.id}."
     },
     "aria-label": {
       "pass": "Das aria-label-Attribut existiert und ist nicht leer.",

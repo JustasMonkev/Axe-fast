@@ -935,15 +935,15 @@
     },
     "duplicate-id-active": {
       "pass": "W dokumencie nie ma aktywnych elementów z takim samym atrybutem id.",
-      "fail": "W dokumencie są aktywne elementy z tą samą wartością atrybutu id: ${data}."
+      "fail": "W dokumencie są aktywne elementy z tą samą wartością atrybutu id: ${data.id}."
     },
     "duplicate-id-aria": {
       "pass": "W dokumencie nie ma żadnych elementów, do których odwołuje się ARIA lub <label>, które mają ten sam atrybut id.",
-      "fail": "W dokumencie jest wiele elementów, do których odnosi się ARIA z tym samym atrybutem id: ${data}."
+      "fail": "W dokumencie jest wiele elementów, do których odnosi się ARIA z tym samym atrybutem id: ${data.id}."
     },
     "duplicate-id": {
       "pass": "W dokumencie nie ma wielu elementów statycznych z takim samym atrybutem id.",
-      "fail": "W dokumencie jest wiele elementów statycznych z takim samym atrybutem id: ${data}."
+      "fail": "W dokumencie jest wiele elementów statycznych z takim samym atrybutem id: ${data.id}."
     },
     "aria-label": {
       "pass": "Atrybut aria-label istnieje i nie jest pusty.",

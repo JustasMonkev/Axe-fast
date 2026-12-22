@@ -979,15 +979,15 @@
     },
     "duplicate-id-active": {
       "pass": "Sənəddə eyni id atributuna malik aktiv elementlər yoxdur",
-      "fail": "Sənəddə eyni id atributuna malik aktiv elementlər var: ${data}"
+      "fail": "Sənəddə eyni id atributuna malik aktiv elementlər var: ${data.id}"
     },
     "duplicate-id-aria": {
       "pass": "Sənəddə ARIA və ya etiketlərlə istinad edilən, eyni id atributuna malik elementlər yoxdur",
-      "fail": "Sənəddə ARIA ilə istinad edilən, eyni id atributuna malik birdən çox element var: ${data}"
+      "fail": "Sənəddə ARIA ilə istinad edilən, eyni id atributuna malik birdən çox element var: ${data.id}"
     },
     "duplicate-id": {
       "pass": "Sənəddə eyni id atributuna malik statik elementlər yoxdur",
-      "fail": "Sənəddə eyni id atributuna malik birdən çox statik element var: ${data}"
+      "fail": "Sənəddə eyni id atributuna malik birdən çox statik element var: ${data.id}"
     },
     "aria-label": {
       "pass": "aria-label atributu mövcuddur və boş deyil",

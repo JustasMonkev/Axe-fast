@@ -934,15 +934,15 @@
     },
     "duplicate-id-active": {
       "pass": "Il documento non ha elementi attivi che condividono lo stesso attributo id",
-      "fail": "Il documento ha elementi attivi con lo stesso attributo id: ${data}"
+      "fail": "Il documento ha elementi attivi con lo stesso attributo id: ${data.id}"
     },
     "duplicate-id-aria": {
       "pass": "Il documento non ha elementi referenziati con ARIA o etichette che condividono lo stesso attributo id",
-      "fail": "Il documento ha più elementi referenziati con ARIA con lo stesso attributo id: ${data}"
+      "fail": "Il documento ha più elementi referenziati con ARIA con lo stesso attributo id: ${data.id}"
     },
     "duplicate-id": {
       "pass": "Il documento non ha elementi statici che condividono lo stesso attributo id",
-      "fail": "Il documento ha più elementi statici con lo stesso attributo id: ${data}"
+      "fail": "Il documento ha più elementi statici con lo stesso attributo id: ${data.id}"
     },
     "aria-label": {
       "pass": "L'attributo aria-label esiste e non è vuoto",

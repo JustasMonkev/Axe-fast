@@ -942,15 +942,15 @@
     },
     "duplicate-id-active": {
       "pass": "页面中没有相同 id 属性的激活元素",
-      "fail": "页面中有相同 id 属性的激活元素：${data}"
+      "fail": "页面中有相同 id 属性的激活元素：${data.id}"
     },
     "duplicate-id-aria": {
       "pass": "页面中没有通过 ARIA 引用的元素或有相同的 id 属性的标签",
-      "fail": "页面中有通过 ARIA 引用的多个有相同 id 属性的元素：${data}"
+      "fail": "页面中有通过 ARIA 引用的多个有相同 id 属性的元素：${data.id}"
     },
     "duplicate-id": {
       "pass": "页面中没有相同 id 属性的静态元素",
-      "fail": "页面中有多个相同 id 属性的静态元素：${data}"
+      "fail": "页面中有多个相同 id 属性的静态元素：${data.id}"
     },
     "aria-label": {
       "pass": "aria-label 属性存在且不为空",

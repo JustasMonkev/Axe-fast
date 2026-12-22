@@ -667,11 +667,11 @@
     },
     "duplicate-id-active": {
       "pass": "Dokumentuak ez dauka id atributu bera partekatzen duen elementu aktiborik",
-      "fail": "Dokumentuak elementu aktiboak ditu, id atributu berarekin: ${data}"
+      "fail": "Dokumentuak elementu aktiboak ditu, id atributu berarekin: ${data.id}"
     },
     "duplicate-id-aria": {
       "pass": "Dokumentuak ez dauka id atributu bera partekatzen duen Aari edo etiketekin lotutako elementurik",
-      "fail": "Dokumentuak hainbat elementu ditu, id atributu bereko aria batekin lotuta: ${data}"
+      "fail": "Dokumentuak hainbat elementu ditu, id atributu bereko aria batekin lotuta: ${data.id}"
     },
     "duplicate-id": {
       "pass": "Dokumentuak ez dauka id atributu bera partekatzen duen elementu estatikorik",

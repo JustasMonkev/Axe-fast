@@ -676,11 +676,11 @@
     },
     "duplicate-id-active": {
       "pass": "Dokumentet har ingen aktive elementer som deler den samme 'id'-attributt",
-      "fail": "Dokumentet har aktive elementer som deler den samme 'id'-attributten: ${data}"
+      "fail": "Dokumentet har aktive elementer som deler den samme 'id'-attributten: ${data.id}"
     },
     "duplicate-id-aria": {
       "pass": "Dokumentet har ingen elementer referert med ARIA eller labels, som deler den samme 'id'-attributten",
-      "fail": "Dokumentet har flere elementer referert med ARIA med den samme 'id'-attributten: ${data}"
+      "fail": "Dokumentet har flere elementer referert med ARIA med den samme 'id'-attributten: ${data.id}"
     },
     "duplicate-id": {
       "pass": "Dokumentet har ingen statiske elementer som deler den samme 'id'-attributtet",

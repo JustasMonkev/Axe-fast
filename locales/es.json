@@ -667,11 +667,11 @@
     },
     "duplicate-id-active": {
       "pass": "El documento no tiene elementos activos que compartan el mismo atributo id",
-      "fail": "El documento tiene elementos activos con el mismo atributo id: ${data}"
+      "fail": "El documento tiene elementos activos con el mismo atributo id: ${data.id}"
     },
     "duplicate-id-aria": {
       "pass": "El documento no tiene elementos referidos con ARIA o etiquetas que compartan el mismo atributo id",
-      "fail": "El documento tiene múltiples elementos referidos con ARIA con el mismo atributo id: ${data}"
+      "fail": "El documento tiene múltiples elementos referidos con ARIA con el mismo atributo id: ${data.id}"
     },
     "duplicate-id": {
       "pass": "El documento no tiene elementos estáticos que compartan el mismo atributo id",

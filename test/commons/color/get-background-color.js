@@ -677,6 +677,75 @@ describe('color.getBackgroundColor', () => {
     });
   });
 
+  describe('scrollable background elements', () => {
+    const { getBackgroundColor, incompleteData } = axe.commons.color;
+    const root = document.documentElement;
+
+    function setup(content) {
+      fixture.innerHTML = content;
+      axe.testUtils.flatTreeSetup(fixture);
+      return fixture.querySelector('#target');
+    }
+
+    afterEach(() => {
+      root.removeAttribute('style');
+      document.body.removeAttribute('style');
+    });
+
+    it('uses the scroll size for text inside the element', () => {
+      const target = setup(html`
+        <div style="height: 40px; background: #111; overflow-x: hidden">
+          <div style="height: 30px"></div>
+          <p id="target" style="margin: 0; line-height: 30px">Text</p>
+        </div>
+      `);
+      assert.equal(getBackgroundColor(target, []).toHexString(), '#111111');
+    });
+
+    it('does not use the scroll size for text outside the element', () => {
+      const target = setup(html`
+        <div style="height: 40px; background: #111; overflow-x: hidden">
+          <div style="height: 200px"></div>
+        </div>
+        <p
+          id="target"
+          style="position: relative; top: -18px; margin: 0; line-height: 30px"
+        >
+          Text
+        </p>
+      `);
+      assert.isNull(getBackgroundColor(target, []));
+      assert.equal(incompleteData.get('bgColor'), 'elmPartiallyObscured');
+    });
+
+    describe('when the overflow of body applies to the page', () => {
+      function setupBody() {
+        document.body.style =
+          'height: 100px; margin: 0; background: #111; overflow-x: hidden';
+        return setup(
+          '<div style="height: 300px"></div><p id="target">Text</p>'
+        );
+      }
+
+      it('does not use the scroll size of body with a background color on html', () => {
+        root.style.background = '#fff';
+        const target = setupBody();
+        assert.isNull(getBackgroundColor(target, []));
+        assert.equal(incompleteData.get('bgColor'), 'elmPartiallyObscured');
+      });
+
+      it('does not use the scroll size of body with a background image on html', () => {
+        root.style.background = 'linear-gradient(#fff, #fff)';
+        assert.isNull(getBackgroundColor(setupBody(), []));
+      });
+
+      it('uses the body color without a background on html', () => {
+        const actual = getBackgroundColor(setupBody(), []);
+        assert.equal(actual.toHexString(), '#111111');
+      });
+    });
+  });
+
   it('should count a TR as a background element for TD', () => {
     fixture.innerHTML = html`
       <div style="background-color:#007acc;">

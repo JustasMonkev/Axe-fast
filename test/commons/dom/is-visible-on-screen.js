@@ -446,6 +446,18 @@ describe('dom.isVisibleOnScreen', () => {
     assert.isTrue(isVisibleOnScreen(vNode));
   });
 
+  it('should return true for element outside body with "overflow:hidden"', () => {
+    document.body.style.overflow = 'hidden';
+    document.body.style.height = '20px';
+    const vNode = queryFixture(
+      '<div style="position: relative; top: 200px;"><button id="target">Error</button></div>'
+    );
+    const isVisible = isVisibleOnScreen(vNode);
+    document.body.removeAttribute('style');
+
+    assert.isTrue(isVisible);
+  });
+
   describe('SerialVirtualNode', () => {
     it('should return true on statically-positioned, visible elements', () => {
       const vNode = new axe.SerialVirtualNode({

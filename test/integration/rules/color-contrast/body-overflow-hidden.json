@@ -1,0 +1,5 @@
+{
+  "description": "color-contrast body overflow hidden tests",
+  "rule": "color-contrast",
+  "violations": [["#fail1"], ["#fail2"]]
+}

@@ -1,7 +1,12 @@
 describe('dom.getOverflowHiddenAncestors', () => {
   const html = axe.testUtils.html;
   const { getOverflowHiddenAncestors } = axe.commons.dom;
-  const { queryFixture } = axe.testUtils;
+  const { queryFixture, flatTreeSetup } = axe.testUtils;
+
+  afterEach(() => {
+    document.body.removeAttribute('style');
+    document.documentElement.removeAttribute('style');
+  });
 
   function ids(vNodes) {
     return vNodes.map(vNode => vNode.props.id);
@@ -95,5 +100,45 @@ describe('dom.getOverflowHiddenAncestors', () => {
       </div>
     `);
     assert.deepEqual(getOverflowHiddenAncestors(vNode), []);
+  });
+
+  it('ignores body if its overflow applies to the viewport', () => {
+    document.body.style.overflow = 'hidden';
+    const vNode = queryFixture(html`<div id="target"></div>`);
+    assert.deepEqual(getOverflowHiddenAncestors(vNode), []);
+  });
+
+  it('ignores body if the tree starts at body', () => {
+    document.body.style.overflow = 'hidden';
+    const [vNode] = flatTreeSetup(document.body);
+    assert.deepEqual(getOverflowHiddenAncestors(vNode), []);
+  });
+
+  it('ignores html', () => {
+    document.documentElement.style.overflow = 'hidden';
+    const vNode = queryFixture(html`<div id="target"></div>`);
+    assert.deepEqual(getOverflowHiddenAncestors(vNode), []);
+  });
+
+  it('returns body if the overflow of html applies to the viewport', () => {
+    document.documentElement.style.overflow = 'auto';
+    document.body.style.overflow = 'hidden';
+    const vNode = queryFixture(html`<div id="target"></div>`);
+    const actual = getOverflowHiddenAncestors(vNode);
+    assert.deepEqual(
+      actual.map(({ props }) => props.nodeName),
+      ['body']
+    );
+  });
+
+  it('returns body if containment keeps its overflow from the viewport', () => {
+    document.body.style.overflow = 'hidden';
+    document.body.style.contain = 'layout';
+    const vNode = queryFixture(html`<div id="target"></div>`);
+    const actual = getOverflowHiddenAncestors(vNode);
+    assert.deepEqual(
+      actual.map(({ props }) => props.nodeName),
+      ['body']
+    );
   });
 });

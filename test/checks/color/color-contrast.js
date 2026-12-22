@@ -709,6 +709,106 @@ x
       assert.isTrue(contrastEvaluate.apply(checkContext, params));
     });
 
+    it('should return undefined if pseudo element is fixed', () => {
+      const params = checkSetup(html`
+        <style>
+          .foo:before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background: #024;
+          }
+        </style>
+        <div id="background" class="foo">
+          <p id="target" style="color: #ddd">Content</p>
+        </div>
+      `);
+
+      assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.messageKey, 'pseudoContent');
+      assert.equal(
+        checkContext._relatedNodes[0],
+        document.querySelector('#background')
+      );
+    });
+
+    it('should not return undefined if a fixed pseudo element is fully transparent', () => {
+      const params = checkSetup(html`
+        <style>
+          .foo:before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            opacity: 0;
+            background: #024;
+          }
+        </style>
+        <div class="foo" style="background: #fff">
+          <p id="target" style="color: #ddd">Content</p>
+        </div>
+      `);
+
+      assert.isFalse(contrastEvaluate.apply(checkContext, params));
+    });
+
+    describe('in a grid', () => {
+      function setup(pseudoPlacement, itemPlacement) {
+        return checkSetup(html`
+          <style>
+            .foo {
+              display: grid;
+              grid-template: 100px auto / 1fr 1fr;
+              background: #fff;
+            }
+            .foo:before {
+              content: '';
+              background: #024;
+              ${pseudoPlacement}
+            }
+            .foo p {
+              ${itemPlacement}
+            }
+          </style>
+          <div id="background" class="foo">
+            <p><span id="target" style="color: #ddd">Content</span></p>
+          </div>
+        `);
+      }
+
+      it('should return undefined if the pseudo element and the item have a set place', () => {
+        const params = setup('grid-area: 1 / 1 / 2 / -1', 'grid-area: 1 / 1');
+        const actual = contrastEvaluate.apply(checkContext, params);
+        assert.isUndefined(actual);
+        assert.equal(checkContext._data.messageKey, 'pseudoContent');
+        assert.equal(
+          checkContext._relatedNodes[0],
+          document.querySelector('#background')
+        );
+      });
+
+      it('should return undefined if only the end lines are set', () => {
+        const params = setup(
+          'grid-row-end: 2; grid-column: span 2 / -1',
+          'grid-area: 1 / 1'
+        );
+        assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+      });
+
+      it('should not return undefined if the pseudo element has no set place', () => {
+        ['', 'grid-row: 1', 'grid-area: 1 / span 2'].forEach(placement => {
+          const params = setup(placement, 'grid-area: 1 / 1');
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.isFalse(actual, placement);
+        });
+      });
+
+      it('should not return undefined if the item has no set place', () => {
+        const params = setup('grid-area: 1 / 1', '');
+        assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      });
+    });
+
     it('should not return undefined if pseudo element is has zero dimension', () => {
       const params = checkSetup(html`
         <style>

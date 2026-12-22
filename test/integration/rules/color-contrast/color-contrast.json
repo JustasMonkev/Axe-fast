@@ -17,7 +17,8 @@
     ["#fail15"],
     ["#fail16"],
     ["#fail17"],
-    ["#fail18"]
+    ["#fail18"],
+    ["#fail19"]
   ],
   "passes": [
     ["#pass1"],
@@ -82,6 +83,7 @@
     ["#canttell25"],
     ["#canttell26"],
     ["#canttell27"],
-    ["#canttell28"]
+    ["#canttell28"],
+    ["#canttell29"]
   ]
 }

@@ -688,3 +688,20 @@ Hello world</textarea>
 <p style="background: #fff; color: #bbb; content-visibility: hidden">
   Text hidden with content-visibility
 </p>
+
+<style>
+  .grid-pseudo {
+    display: grid;
+    grid-template-rows: 100px auto;
+    background: #fff;
+  }
+  .grid-pseudo::before {
+    content: '';
+    grid-area: 1 / 1 / 2 / -1;
+    background: linear-gradient(#306, #036);
+  }
+</style>
+<div class="grid-pseudo">
+  <p id="canttell29" style="grid-area: 1 / 1; color: #eee">Dashboard</p>
+  <p id="fail19" style="color: #ccc">Below the pseudo element</p>
+</div>

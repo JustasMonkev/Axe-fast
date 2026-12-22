@@ -33,7 +33,8 @@
       },
       "incomplete": {
         "singular": "Expecting ARIA child role to be added: ${data.values}",
-        "plural": "Expecting ARIA children role to be added: ${data.values}"
+        "plural": "Expecting ARIA children role to be added: ${data.values}",
+        "ownedByOther": "Required ARIA children are owned by another element with aria-owns, so browsers may leave them out of this element"
       }
     }
   }

@@ -651,6 +651,54 @@ describe('aria-required-children', () => {
       assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
     });
 
+    it('should return undefined when all required children are owned', () => {
+      const params = checkSetup(html`
+        <div role="listbox" id="owner" aria-owns="option2 option3">
+          <div role="option">Option 1</div>
+        </div>
+        <div role="listbox" id="target">
+          <div role="option" id="option2">Option 2</div>
+          <div role="option" id="option3">Option 3</div>
+        </div>
+      `);
+      assert.isUndefined(requiredChildrenCheck.apply(checkContext, params));
+      assert.deepEqual(checkContext._data, { messageKey: 'ownedByOther' });
+      assert.deepEqual(checkContext._relatedNodes, [
+        axe.utils.querySelectorAll(axe._tree, '#owner')[0]
+      ]);
+    });
+
+    it('should pass when only some required children are owned', () => {
+      const params = checkSetup(html`
+        <div role="listbox" aria-owns="option"></div>
+        <div role="listbox" id="target">
+          <div role="option" id="option">Option 1</div>
+          <div role="option">Option 2</div>
+        </div>
+      `);
+      assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
+    });
+
+    it('should pass when a descendant owns the required children', () => {
+      const params = checkSetup(html`
+        <div role="grid" id="target">
+          <div role="rowgroup" aria-owns="row"></div>
+          <div role="row" id="row"></div>
+        </div>
+      `);
+      assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
+    });
+
+    it('should pass when all required children are owned but aria-busy', () => {
+      const params = checkSetup(html`
+        <div role="listbox" aria-owns="option"></div>
+        <div role="listbox" id="target" aria-busy="true">
+          <div role="option" id="option">Option</div>
+        </div>
+      `);
+      assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
+    });
+
     it('should return undefined when all content is owned by another element', () => {
       const params = checkSetup(
         html`

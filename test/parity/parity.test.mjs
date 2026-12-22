@@ -1,0 +1,101 @@
+/* global window, document */
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { describe, test } from 'node:test';
+import vm from 'node:vm';
+import { chromium, firefox, webkit } from 'playwright-core';
+
+const require = createRequire(import.meta.url);
+const stock = require('axe-core');
+const builds = ['../../axe.js', '../../axe.min.js'].map(require);
+
+const layeredPage = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Layers</title><style>
+  .layer { position: absolute; left: 8px; width: 160px; height: 40px }
+  .scroll { overflow: auto; width: 120px; height: 40px }
+  .shadow { color: oklch(70% 0.1 200); text-shadow: 0 0 2px #000 }
+</style></head><body>
+<div style="position: relative; height: 120px; background: #fff">
+  <p class="layer" style="background: rgb(0 0 0 / .4); opacity: .8; z-index: 2; color: #777">Over</p>
+  <p class="layer" style="top: 10px; background: linear-gradient(red, blue); color: hsl(0 0% 60%)">Gradient</p>
+  <p class="layer" style="top: 60px; mix-blend-mode: multiply; color: #999; background: #eee">Blend</p>
+</div>
+<div class="scroll"><p class="shadow">Text that is long enough to need scrolling in both of the directions</p></div>
+<p>Read <a href="#a" style="color: #345; text-decoration: none">this</a>, <a href="#b">that</a><br><a href="#c">more</a></p>
+<form><label for="name">Name</label><input id="name"><input id="city"><input name="attributes" type="image"></form>
+<div><template shadowrootmode="open"></template><input type="image" id="unslotted"></div><span role="menuitemradio" aria-labelledby="unslotted">and Submit</span>
+<ul role="list"><li role="presentation">One</li></ul><div role="button" tabindex="0" aria-hidden="true">Hidden</div>
+<table><tr><th>A</th><th scope="col">B</th></tr><tr><td colspan="2">1</td></tr></table>
+<details><summary>More</summary><button></button></details><svg role="img"><path d="M0 0h9v9z"/></svg>
+<div id="host"><template shadowrootmode="open"><slot></slot><button style="width: 9px; height: 9px"></button></template><img src="x.png"></div>
+<iframe title="frame" srcdoc="<!doctype html><html><body><img src='y.png'><p style='color:#aaa'>Low</p></body></html>"></iframe>
+</body></html>`;
+const dialogPage =
+  '<!doctype html><html lang="en"><title>Dialog</title><body><button></button><img src="x.png"><dialog>Open later <button></button></dialog></body></html>';
+const documents = { dialog: dialogPage, layered: layeredPage };
+const allRules = Object.fromEntries(
+  stock.getRules().map(({ ruleId }) => [ruleId, { enabled: true }])
+);
+const runOptions = [
+  { xpath: true, ancestry: true, rules: allRules },
+  {
+    runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'],
+    resultTypes: ['violations', 'incomplete']
+  }
+];
+
+async function scan(browser, html, source) {
+  const page = await browser.newPage();
+  await page.setContent(html);
+  for (const frame of page.frames()) {
+    await frame.evaluate(source);
+  }
+  const results = await page.evaluate(async options => {
+    const runs = [];
+    for (const runOption of options) {
+      runs.push(await window.axe.run(document, runOption));
+    }
+    document.querySelector('a')?.setAttribute('style', 'display: none');
+    document.querySelector('input')?.setAttribute('aria-label', 'Changed');
+    document.body.style.background = '#777';
+    document.querySelector('dialog')?.showModal();
+    runs.push(await window.axe.run(document, options[0]));
+    return runs;
+  }, runOptions);
+  await page.close();
+  return results.map(result => ({ ...result, timestamp: undefined }));
+}
+
+test('has the version and rules of axe-core', () => {
+  for (const build of builds) {
+    assert.equal(build.version, stock.version);
+    assert.deepEqual(build.getRules(), stock.getRules());
+  }
+});
+
+test('loads where a window has events but no document', () => {
+  for (const build of builds) {
+    const module = { exports: {} };
+    const window = { addEventListener() {} };
+    vm.runInNewContext(build.source, { window, module });
+    assert.equal(module.exports.version, stock.version);
+  }
+});
+
+describe('same results', { concurrency: true }, () => {
+  for (const browserType of [chromium, firefox, webkit]) {
+    test(`returns the results of axe-core in ${browserType.name()}, also after the page changes`, async () => {
+      const browser = await browserType.launch();
+      try {
+        for (const html of Object.values(documents)) {
+          const expected = await scan(browser, html, stock.source);
+          assert.notEqual(expected[0].violations.length, 0);
+          for (const build of builds) {
+            assert.deepEqual(await scan(browser, html, build.source), expected);
+          }
+        }
+      } finally {
+        await browser.close();
+      }
+    });
+  }
+});

@@ -34,6 +34,17 @@ describe('dom.getModalDialog', () => {
     assert.isNull(getModalDialog());
   });
 
+  it('returns null for a tree without elements', () => {
+    const vNode = new axe.SerialVirtualNode({
+      nodeName: 'dialog',
+      attributes: { open: '' }
+    });
+    vNode.children = [];
+    axe._tree = [vNode];
+
+    assert.isNull(getModalDialog());
+  });
+
   it('returns null if the modal dialog is not visible', () => {
     fixture.innerHTML = html`
       <style>

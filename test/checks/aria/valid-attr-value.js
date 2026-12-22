@@ -168,6 +168,29 @@ describe('aria-valid-attr-value', () => {
     assert.isFalse(validAttrValueCheck.call(checkContext, null, null, vNode));
   });
 
+  it('should return undefined on aria-owns on a native combobox when the element is not in the DOM', () => {
+    for (const markup of [
+      '<select id="target" aria-owns="test"></select>',
+      '<input id="target" list="list" aria-owns="test" /><datalist id="list"></datalist>'
+    ]) {
+      const vNode = queryFixture(markup);
+      assert.isUndefined(
+        validAttrValueCheck.call(checkContext, null, null, vNode)
+      );
+      assert.deepEqual(checkContext._data, {
+        messageKey: 'noId',
+        needsReview: 'aria-owns="test"'
+      });
+    }
+  });
+
+  it('should fail on aria-owns on a native combobox with aria-expanded=true when the element is not in the DOM', () => {
+    const vNode = queryFixture(
+      '<select id="target" aria-owns="test" aria-expanded="true"></select>'
+    );
+    assert.isFalse(validAttrValueCheck.call(checkContext, null, null, vNode));
+  });
+
   it('should pass on aria-owns on a combobox with aria-expanded=false when the element is not in the DOM', () => {
     const vNode = queryFixture(
       '<div id="target" role="combobox" aria-owns="test" aria-expanded="false">Button</div>'

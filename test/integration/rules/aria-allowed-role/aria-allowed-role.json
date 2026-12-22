@@ -9,6 +9,8 @@
     ["#pass-object-role-document"],
     ["#pass-section-role-doc-afterword"],
     ["#pass-section-role-doc-bib"],
+    ["#pass-section-role-doc-pageheader"],
+    ["#pass-section-role-doc-pagefooter"],
     ["#pass-li-role-doc-biblioentry"],
     ["#pass-input-image-role-gridcell"],
     ["#pass-input-submit-role-link"],

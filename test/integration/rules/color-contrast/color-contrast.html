@@ -314,6 +314,27 @@
   <span id="pass30" style="font-weight: lighter">This is a pass</span>
 </div>
 
+<div style="position: relative; display: flex; width: 400px">
+  <div style="width: 200px; height: 100px; background: #f00"></div>
+  <div style="width: 200px; height: 100px; background: #fff"></div>
+  <div
+    style="
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 200px;
+      background: #000;
+      color: #fff;
+    "
+  >
+    <p style="margin: 0; text-align: right">
+      <span id="pass-pre-wrap" style="white-space: pre-wrap"
+        >A long span that wraps to a second line of text.</span
+      >
+    </p>
+  </div>
+</div>
+
 <p
   style="
     text-overflow: ellipsis;
@@ -632,3 +653,19 @@ Hello world</textarea>
   value="hello"
   style="background: #fff; color: #eee"
 />
+
+<div style="position: relative; width: 200px; background: #000; color: #fff">
+  <span id="canttell-pre-wrap" style="white-space: pre-wrap"
+    >A long span that wraps to a second line of text.</span
+  >
+  <div
+    style="
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 200px;
+      height: 1em;
+      background: #f00;
+    "
+  ></div>
+</div>

@@ -52,7 +52,8 @@
     ["#pass31"],
     ["#pass32"],
     ["#pass33"],
-    ["#pass34"]
+    ["#pass34"],
+    ["#pass-pre-wrap"]
   ],
   "incomplete": [
     ["#canttell1"],
@@ -77,6 +78,7 @@
     ["#canttell20"],
     ["#canttell24"],
     ["#canttell25"],
-    ["#canttell26"]
+    ["#canttell26"],
+    ["#canttell-pre-wrap"]
   ]
 }

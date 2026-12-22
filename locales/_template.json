@@ -194,8 +194,8 @@
       "help": "Frames should be tested with axe-core"
     },
     "frame-title-unique": {
-      "description": "Ensure <iframe> and <frame> elements contain a unique title attribute",
-      "help": "Frames must have a unique title attribute"
+      "description": "Ensure <iframe> and <frame> elements with different content have a unique accessible name",
+      "help": "Frames with different content must have a unique accessible name"
     },
     "frame-title": {
       "description": "Ensure <iframe> and <frame> elements have an accessible name",
@@ -990,8 +990,8 @@
       "fail": "No skip link target"
     },
     "unique-frame-title": {
-      "pass": "Element's title attribute is unique",
-      "fail": "Element's title attribute is not unique"
+      "pass": "Element's accessible name is unique, or is only shared with frames that have the same source",
+      "fail": "Element shares its accessible name with a frame that may have different content"
     },
     "duplicate-id-active": {
       "pass": "Document has no active elements that share the same id attribute",

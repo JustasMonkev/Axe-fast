@@ -1,4 +1,5 @@
 describe('listitem', () => {
+  const { html } = axe.testUtils;
   const checkContext = axe.testUtils.MockCheckContext();
   const checkSetup = axe.testUtils.checkSetup;
   const fixtureSetup = axe.testUtils.fixtureSetup;
@@ -46,6 +47,24 @@ describe('listitem', () => {
 
   it('should fail if the listitem has an incorrect parent', () => {
     const params = checkSetup('<div><li id="target">My list item</li></div>');
+    const result = checkEvaluate.apply(checkContext, params);
+    assert.isFalse(result);
+  });
+
+  it('should pass if the listitem is owned by a list', () => {
+    const params = checkSetup(
+      '<ul aria-owns="target"></ul><div><li id="target">My list item</li></div>'
+    );
+    const result = checkEvaluate.apply(checkContext, params);
+    assert.isTrue(result);
+  });
+
+  it('should fail if the owner of the listitem is not a list or is hidden', () => {
+    const params = checkSetup(html`
+      <div aria-owns="target"></div>
+      <ul aria-owns="target" aria-hidden="true"></ul>
+      <div><li id="target">My list item</li></div>
+    `);
     const result = checkEvaluate.apply(checkContext, params);
     assert.isFalse(result);
   });

@@ -44,6 +44,13 @@ describe('forms.isFormAssociated', () => {
     assert.isTrue(isFormAssociated(vNode));
   });
 
+  it('uses captured labels of a DOM element when no definition is available', () => {
+    const vNode = queryFixture('<custom-input id="target"></custom-input>');
+    vNode.elementInternals = { labels: [document.createElement('label')] };
+
+    assert.isTrue(isFormAssociated(vNode));
+  });
+
   it('uses serialized internals over an unrelated local definition', () => {
     const vNode = new axe.SerialVirtualNode({ nodeName: 'testutils-element' });
     vNode.elementInternals = { labels: [document.createElement('label')] };

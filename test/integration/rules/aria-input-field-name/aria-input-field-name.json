@@ -19,7 +19,9 @@
     ["#fail7"],
     ["#fail8"],
     ["#fail9"],
-    ["#fail10"]
+    ["#fail10"],
+    ["#fail-face1"],
+    ["#fail-face2"]
   ],
-  "incomplete": [["#canttell1"], ["#canttell2"]]
+  "incomplete": [["#canttell1"], ["#canttell2"], ["#canttell-face1"]]
 }

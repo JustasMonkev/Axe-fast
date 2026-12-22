@@ -62,6 +62,15 @@ describe('text.nativeTextAlternative', () => {
       assert.equal(nativeTextAlternative(vNode), 'My implicit label');
     });
 
+    it('returns the label text when internals are not reachable', () => {
+      const vNode = queryFixture(`
+        <label for="target">My explicit label</label>
+        <testutils-form-element id="target"></testutils-form-element>
+      `);
+      vNode.elementInternals = undefined;
+      assert.equal(nativeTextAlternative(vNode), 'My explicit label');
+    });
+
     it('does not add a label for non-form-associated custom elements', () => {
       const vNode = queryFixture(`
         <label for="target">My explicit label</label>

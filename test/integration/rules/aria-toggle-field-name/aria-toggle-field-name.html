@@ -90,3 +90,32 @@
 </label>
 <label for="canttell2">first name</label>
 <div role="checkbox" id="canttell2" aria-label="name"></div>
+
+<!-- Form-associated custom elements -->
+<label>
+  Hello
+  <testutils-form-element
+    id="inapplicable-face1"
+    role="checkbox"
+  ></testutils-form-element>
+</label>
+<label for="inapplicable-face2">World</label>
+<testutils-form-element
+  id="inapplicable-face2"
+  role="checkbox"
+></testutils-form-element>
+<testutils-form-element
+  id="fail-face1"
+  role="checkbox"
+></testutils-form-element>
+<label for="fail-face2"></label>
+<testutils-form-element
+  id="fail-face2"
+  role="checkbox"
+></testutils-form-element>
+<label for="canttell-face1">first name</label>
+<testutils-form-element
+  id="canttell-face1"
+  role="checkbox"
+  aria-label="name"
+></testutils-form-element>

@@ -93,6 +93,75 @@ describe('no-naming-method-matches', () => {
     assert.isTrue(actual);
   });
 
+  describe('form-associated custom elements', () => {
+    it('returns false when named by an explicit label', () => {
+      const vNode = queryFixture(html`
+        <label for="target">Label</label>
+        <testutils-form-element
+          id="target"
+          role="checkbox"
+        ></testutils-form-element>
+      `);
+      assert.isFalse(rule.matches(null, vNode));
+    });
+
+    it('returns false when named by an implicit label', () => {
+      const vNode = queryFixture(html`
+        <label>
+          Label
+          <testutils-form-element
+            id="target"
+            role="checkbox"
+          ></testutils-form-element>
+        </label>
+      `);
+      vNode.elementInternals = undefined;
+      assert.isFalse(rule.matches(null, vNode));
+    });
+
+    it('returns true when the name differs from the label', () => {
+      const vNode = queryFixture(html`
+        <label for="target">Label</label>
+        <testutils-form-element
+          id="target"
+          role="checkbox"
+          aria-label="Name"
+        ></testutils-form-element>
+      `);
+      assert.isTrue(rule.matches(null, vNode));
+    });
+
+    it('returns true when the label is empty or missing', () => {
+      let vNode = queryFixture(html`
+        <label for="target"></label>
+        <testutils-form-element
+          id="target"
+          role="checkbox"
+        ></testutils-form-element>
+      `);
+      assert.isTrue(rule.matches(null, vNode));
+
+      vNode = queryFixture(
+        '<testutils-form-element id="target" role="checkbox"></testutils-form-element>'
+      );
+      assert.isTrue(rule.matches(null, vNode));
+    });
+
+    it('returns true for elements a label does not name', () => {
+      let vNode = queryFixture(html`
+        <label for="target">Label</label>
+        <testutils-element id="target" role="checkbox"></testutils-element>
+      `);
+      assert.isTrue(rule.matches(null, vNode));
+
+      vNode = queryFixture(html`
+        <label for="target">Label</label>
+        <div id="target" role="checkbox"></div>
+      `);
+      assert.isTrue(rule.matches(null, vNode));
+    });
+  });
+
   it('returns true for a div with role=`button`', () => {
     const vNode = queryFixture('<div id="target" role="button"></div>');
     const actual = rule.matches(null, vNode);

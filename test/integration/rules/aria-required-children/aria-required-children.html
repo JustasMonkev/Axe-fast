@@ -198,3 +198,21 @@
   <div role="caption">Caption</div>
   <div role="row" id="pass26"><span role="gridcell">Cell</span></div>
 </div>
+
+<div role="grid" id="pass27">
+  <div role="columnheader" id="ignore16">Corner</div>
+  <div role="row" id="pass28" aria-owns="ignore16"></div>
+  <div role="row" id="pass29" aria-owns="ignore17 ignore18"></div>
+  <div role="none">
+    <div role="gridcell" id="ignore17">1</div>
+    <div role="gridcell" id="ignore18">2</div>
+  </div>
+</div>
+
+<div role="menu" id="fail17">
+  <button role="menuitem">Share</button>
+  <span aria-owns="pass30"></span>
+</div>
+<div role="menu" id="pass30">
+  <button role="menuitem">Copy link</button>
+</div>

@@ -1,0 +1,5 @@
+{
+  "description": "color-contrast scroll region test",
+  "rule": "color-contrast",
+  "passes": [["#pass1"], ["#pass2"]]
+}

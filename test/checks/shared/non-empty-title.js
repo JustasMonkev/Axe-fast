@@ -60,4 +60,27 @@ describe('non-empty-title', () => {
       assert.isTrue(checkEvaluate.apply(checkContext, params), content);
     });
   });
+
+  it('should return undefined if the only content is a non-breaking space', () => {
+    [
+      '<a href="#" id="target" title="woohoo">&nbsp;</a>',
+      '<button id="target" title="woohoo"> <i></i>&nbsp;</button>'
+    ].forEach(content => {
+      const params = checkSetup(content);
+      assert.isUndefined(checkEvaluate.apply(checkContext, params), content);
+      assert.equal(checkContext._data.messageKey, 'blankContent');
+    });
+  });
+
+  it('should return true if the content is empty, normal whitespace or hidden', () => {
+    [
+      '<a href="#" id="target" title="woohoo"></a>',
+      '<a href="#" id="target" title="woohoo"> \n </a>',
+      '<a href="#" id="target" title="woohoo"><i aria-hidden="true">&nbsp;</i></a>',
+      '<a href="#" id="target" title="woohoo">Text&nbsp;</a>'
+    ].forEach(content => {
+      const params = checkSetup(content);
+      assert.isTrue(checkEvaluate.apply(checkContext, params), content);
+    });
+  });
 });

@@ -189,10 +189,6 @@
       "description": "Elementy <iframe> i <frame> muszą być testowane ze skryptem axe-core.",
       "help": "Ramki muszą być testowane ze skryptem axe-core."
     },
-    "frame-title-unique": {
-      "description": "Elementy <iframe> i <frame> mają unikalny atrybut title.",
-      "help": "Ramki muszą mieć unikalny atrybut title."
-    },
     "frame-title": {
       "description": "Elementy <iframe> i <frame> mają niepusty atrybut title.",
       "help": "Ramki muszą mieć niepusty atrybut title."
@@ -928,10 +924,6 @@
       "pass": "Cel łącza pomijajacego istnieje.",
       "incomplete": "Cel łącza pomijania powinien być widoczny po aktywacji.",
       "fail": "Nie istnieje cel łącza pomijającego."
-    },
-    "unique-frame-title": {
-      "pass": "Atrybut title elementu jest unikalny.",
-      "fail": "Atrybut title elementu nie jest unikalny."
     },
     "duplicate-id-active": {
       "pass": "W dokumencie nie ma aktywnych elementów z takim samym atrybutem id.",

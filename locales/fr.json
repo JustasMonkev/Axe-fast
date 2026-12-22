@@ -173,10 +173,6 @@
       "description": "Vérifier que les éléments <iframe> et <frame> contiennent le script axe-core",
       "help": "Les cadres doivent être testés avec axe-core"
     },
-    "frame-title-unique": {
-      "description": "Vérifier que les éléments <iframe> et <frame> ont un attribut title unique",
-      "help": "Chaque cadre doit avoir un attribut title unique"
-    },
     "frame-title": {
       "description": "Vérifier que les éléments <iframe> et <frame> ont un attribut title non vide",
       "help": "Chaque cadre doit avoir un attribut title"
@@ -827,10 +823,6 @@
       "pass": "La cible du lien d’évitement existe",
       "incomplete": "La cible du lien d’évitement devrait devenir visible lors de l’activation",
       "fail": "Lien d’évitement sans cible"
-    },
-    "unique-frame-title": {
-      "pass": "L’attribut title de l’élément est unique",
-      "fail": "L’attribut title de l’élément n’est pas unique"
     },
     "duplicate-id-active": {
       "pass": "Le document ne comporte aucun élément actif partageant la même valeur d’attribut id",

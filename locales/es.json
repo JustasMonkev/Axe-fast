@@ -133,10 +133,6 @@
       "description": "Garantiza que los elementos <iframe> y <frame> contienen el script axe-core",
       "help": "Los marcos deben probarse con axe-core"
     },
-    "frame-title-unique": {
-      "description": "Garantiza que los elementos <iframe> y <frame> contienen un atributo título único",
-      "help": "Los marcos deben tener un único atributo title"
-    },
     "frame-title": {
       "description": "Garantiza que los elementos <iframe> y <frame> contienen un atributo título no vacío",
       "help": "Los marcos deben tener el atributo title"
@@ -660,10 +656,6 @@
       "pass": "Existe el destino del enlace de salto ('skip')",
       "incomplete": "El destino del enlace de salto ('skip') debería volverse visible en la activación",
       "fail": "No hay destino para el enlace de salto ('skip')"
-    },
-    "unique-frame-title": {
-      "pass": "El atributo title del elemento es único",
-      "fail": "El atributo title del elemento no es único"
     },
     "duplicate-id-active": {
       "pass": "El documento no tiene elementos activos que compartan el mismo atributo id",

@@ -189,10 +189,6 @@
       "description": "Stellt sicher, dass <iframe> und <frame>-Elemente das axe-core Script beinhalten.",
       "help": "Frames müssen mit axe-core getestet werden."
     },
-    "frame-title-unique": {
-      "description": "Stellt sicher, dass <iframe> und <frame>-Elemente ein einzigartiges title-Attribut besitzen.",
-      "help": "Frames müssen ein einzigartiges title-Attribut besitzen."
-    },
     "frame-title": {
       "description": "Stellt sicher, dass <iframe> und <frame>-Elemente ein nichtleeres title-Attribut besitzen.",
       "help": "Frames müssen ein nichtleeres title-Attribut besitzen."
@@ -942,10 +938,6 @@
       "pass": "Das Ziel des Skip-Links existiert.",
       "incomplete": "Der Skip-Link sollte bei Aktivierung sichtbar werden.",
       "fail": "Es existiert kein Ziel für den Skip-Link."
-    },
-    "unique-frame-title": {
-      "pass": "Das title-Attribut des Elements ist einzigartig.",
-      "fail": "Das title-Attribut des Elementes ist nicht einmalig."
     },
     "duplicate-id-active": {
       "pass": "Dokument hat keine aktiven Elemente mit denselben ID-Attributen.",

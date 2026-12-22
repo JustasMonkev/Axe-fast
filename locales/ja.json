@@ -189,10 +189,6 @@
       "description": "<iframe>および<frame>要素にaxe-coreスクリプトが含まれていることを確認してください",
       "help": "フレームはaxe-coreでテストしなければなりません"
     },
-    "frame-title-unique": {
-      "description": "<iframe>および<frame>要素に一意のtitle属性が含まれていることを確認してください",
-      "help": "フレームには一意のtitle属性がなければなりません"
-    },
     "frame-title": {
       "description": "<iframe>および<frame>要素にアクセシブルな名前が存在することを確認してください",
       "help": "フレームにはアクセシブルな名前がなければなりません"
@@ -943,10 +939,6 @@
       "pass": "スキップリンクのターゲットが存在します",
       "incomplete": "スキップリンクのターゲットは活性化された時に表示されるべきです",
       "fail": "スキップリンクのターゲットがありません"
-    },
-    "unique-frame-title": {
-      "pass": "要素のtitle属性が一意です",
-      "fail": "要素のtitle属性が一意ではありません"
     },
     "duplicate-id-active": {
       "pass": "ドキュメントに同じid属性を持つ有効な要素はありません",

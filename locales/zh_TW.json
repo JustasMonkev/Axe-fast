@@ -189,10 +189,6 @@
       "description": "確保 <iframe> 和 <frame> 元素包含 axe-core 腳本",
       "help": "框架應使用 axe-core 進行測試"
     },
-    "frame-title-unique": {
-      "description": "確保 <iframe> 和 <frame> 元素包含唯一的標題屬性",
-      "help": "框架必須具有唯一的標題屬性"
-    },
     "frame-title": {
       "description": "確保 <iframe> 和 <frame> 元素具有無障礙的名稱",
       "help": "框架必須有一個易於訪問的名稱"
@@ -927,10 +923,6 @@
       "pass": "跳過連結目標存在",
       "incomplete": "跳過連結目標在啟動時應該變得可見",
       "fail": "無跳過連結目標"
-    },
-    "unique-frame-title": {
-      "pass": "元素的標題屬性是唯一的",
-      "fail": "元素的 title 屬性不唯一"
     },
     "duplicate-id-active": {
       "pass": "頁面沒有共用相同 id 屬性的活動元素",

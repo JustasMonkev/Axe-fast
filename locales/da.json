@@ -137,10 +137,6 @@
       "description": "",
       "help": "Frame-elementer skal være testet med axe-core"
     },
-    "frame-title-unique": {
-      "description": "",
-      "help": "Frame-elementer skal have en unik 'title'-attribut"
-    },
     "frame-title": {
       "description": "",
       "help": "Frame-elementer skal have 'title'-attribut"
@@ -669,10 +665,6 @@
       "pass": "Det element, som 'skip link' refererer til, eksisterer",
       "incomplete": "Det element, som 'skip link' refererer til, bør blive synligt ved aktivering",
       "fail": "Manglende 'skip link' 'target'-attribut"
-    },
-    "unique-frame-title": {
-      "pass": "Elementets 'title'-attribut er unik",
-      "fail": "Elementets 'title'-attribut er ikke unik"
     },
     "duplicate-id-active": {
       "pass": "Dokumentet har ingen aktive elementer, der deler den samme 'id'-attribut",

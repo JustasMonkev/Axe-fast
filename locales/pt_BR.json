@@ -173,10 +173,6 @@
       "description": "Certifique-se de que elementos <iframe> e <frame> contenham o script axe-core",
       "help": "Os 'frames' devem ser testados com o axe-core"
     },
-    "frame-title-unique": {
-      "description": "Certifique-se de que os elementos <iframe> e <frame> contenham um atributo 'title' único",
-      "help": "Os 'frames' devem ter um atributo 'title' único"
-    },
     "frame-title": {
       "description": "Certifique-se de que os elementos <iframe> e <frame> contenham um atributo 'title' não vazio",
       "help": "Os 'frames' devem ter um atributo 'title'"
@@ -803,10 +799,6 @@
       "pass": "Destino do link de escape existe",
       "incomplete": "Destino do link de escape deve se tornar visível na ativação",
       "fail": "Nenhum destino para o link de escape"
-    },
-    "unique-frame-title": {
-      "pass": "O atributo 'title' do elemento é único",
-      "fail": "O atributo 'title' do elemento não é único"
     },
     "duplicate-id-active": {
       "pass": "O documento não tem elementos ativos que compartilham o mesmo atributo 'id'",

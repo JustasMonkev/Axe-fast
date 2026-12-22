@@ -133,10 +133,6 @@
       "description": "Bermatzen du <iframe> eta <frame> elementuek axe-core scripta dutela",
       "help": "Markoak axe-core bidez probatu behar dira"
     },
-    "frame-title-unique": {
-      "description": "Bermatzen du <iframe> eta <frame> elementuek izenburu bakarreko atributua dutela",
-      "help": "Markoek title atributu bakarra izan behar dute"
-    },
     "frame-title": {
       "description": "Bermatzen du <iframe> eta <frame> elementuek hutsik ez dagoen izenburuaren atributua dutela",
       "help": "Markoek title atributua izan behar dute"
@@ -660,10 +656,6 @@
       "pass": "Badago jauziko loturaren helmuga ('skip')",
       "incomplete": "Jauzi-loturaren ('skip') helmuga agerian geratu beharko litzateke aktibazioan ",
       "fail": "Ez dago helmugarik jauziko estekarako ('skip')"
-    },
-    "unique-frame-title": {
-      "pass": "Elementuaren title atributua bakarra da",
-      "fail": "Elementuaren title atributua ez da bakarra"
     },
     "duplicate-id-active": {
       "pass": "Dokumentuak ez dauka id atributu bera partekatzen duen elementu aktiborik",

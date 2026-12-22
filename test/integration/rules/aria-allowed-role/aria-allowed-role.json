@@ -10,6 +10,9 @@
     ["#pass-section-role-doc-afterword"],
     ["#pass-section-role-doc-bib"],
     ["#pass-li-role-doc-biblioentry"],
+    ["#pass-ul-of-li-any-role"],
+    ["#pass-li-role-tabpanel"],
+    ["#pass-li-role-note"],
     ["#pass-aside-doc-example"],
     ["#pass-aside-doc-glossary"],
     ["#pass-div-valid-role"],
@@ -108,6 +111,7 @@
     ["#pass-label-hidden-input"]
   ],
   "violations": [
+    ["#fail-li-role-tabpanel"],
     ["#fail-dd-no-role"],
     ["#fail-dt-no-role"],
     ["#fail-label-explicit-control"],

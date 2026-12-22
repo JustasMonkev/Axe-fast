@@ -1028,7 +1028,10 @@
     },
     "button-has-visible-text": {
       "pass": "Element has inner text that is visible to screen readers",
-      "fail": "Element does not have inner text that is visible to screen readers",
+      "fail": {
+        "default": "Element does not have inner text that is visible to screen readers",
+        "noAltText": "Element content has no text or alt-text available for screen readers"
+      },
       "incomplete": "Unable to determine if element has children"
     },
     "doc-has-title": {
@@ -1049,7 +1052,10 @@
     },
     "has-visible-text": {
       "pass": "Element has text that is visible to screen readers",
-      "fail": "Element does not have text that is visible to screen readers",
+      "fail": {
+        "default": "Element does not have text that is visible to screen readers",
+        "noAltText": "Element content has no text or alt-text available for screen readers"
+      },
       "incomplete": "Unable to determine if element has children"
     },
     "important-letter-spacing": {

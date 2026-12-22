@@ -272,18 +272,17 @@ describe('utils.matches', () => {
         assert.isTrue(matches(virtualNode, '[role=" img "]'));
       });
 
-      it('compares other operators on role exactly', () => {
+      it('ignores case and surrounding whitespace with other operators', () => {
         const virtualNode = queryFixture(
-          '<span id="target" role="IMG"></span>'
+          '<span id="target" role=" Grid "></span>'
         );
-        assert.isFalse(matches(virtualNode, '[role~=img]'));
-        assert.isFalse(matches(virtualNode, '[role^=img]'));
-        assert.isFalse(matches(virtualNode, '[role$=img]'));
-        assert.isFalse(matches(virtualNode, '[role*=img]'));
-        assert.isTrue(matches(virtualNode, '[role~=IMG]'));
-        assert.isTrue(matches(virtualNode, '[role^=IM]'));
-        assert.isTrue(matches(virtualNode, '[role$=MG]'));
-        assert.isTrue(matches(virtualNode, '[role*=MG]'));
+        assert.isTrue(matches(virtualNode, '[role~=grid]'));
+        assert.isTrue(matches(virtualNode, '[role~=GRID]'));
+        assert.isTrue(matches(virtualNode, '[role^=gr]'));
+        assert.isTrue(matches(virtualNode, '[role$=id]'));
+        assert.isTrue(matches(virtualNode, '[role*=ri]'));
+        assert.isFalse(matches(virtualNode, '[role~=treegrid]'));
+        assert.isFalse(matches(virtualNode, '[role^=id]'));
       });
 
       it('matches an empty role selector against a whitespace-only role', () => {

@@ -105,6 +105,14 @@ describe('isComboboxPopup', () => {
           assert.isTrue(isComboboxPopup(vNode));
         });
 
+        it('is true when the role of the combobox is not lowercase', () => {
+          const vNode = queryFixture(
+            html`<div role="Combobox" aria-owns="target"></div>
+              <div role="${role}" id="target"></div>`
+          );
+          assert.isTrue(isComboboxPopup(vNode));
+        });
+
         it('is false when owned by a select element', () => {
           const vNode = queryFixture(
             html`<select role="combobox" aria-owns="target"></select>

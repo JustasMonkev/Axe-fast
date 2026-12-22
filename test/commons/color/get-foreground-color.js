@@ -263,6 +263,18 @@ describe('color.getForegroundColor', () => {
     });
   });
 
+  it('blends with the color of the browser in a dark color scheme', () => {
+    document.documentElement.style.colorScheme = 'dark';
+    document.body.style.background = 'none';
+    const target = queryFixture(
+      '<p id="target" style="color: rgb(255 255 255 / 50%)">Hello World</p>'
+    ).actualNode;
+    const fgColor = getForegroundColor(target);
+    document.documentElement.removeAttribute('style');
+    assert.isAbove(fgColor.red, 125);
+    assert.isBelow(fgColor.red, 160);
+  });
+
   describe('with filter: opacity()', () => {
     it('treats it like opacity', () => {
       const target = queryFixture(html`

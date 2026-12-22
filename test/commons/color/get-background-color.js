@@ -1589,4 +1589,58 @@ describe('color.getBackgroundColor', () => {
       assertColorsClose(actual, expected);
     });
   });
+
+  describe('without a page background', () => {
+    const root = document.documentElement;
+    let target;
+
+    beforeEach(() => {
+      document.body.style.background = 'none';
+      fixture.innerHTML = '<p id="target">Hello World</p>';
+      target = fixture.querySelector('#target');
+      axe.testUtils.flatTreeSetup(fixture);
+    });
+
+    afterEach(() => {
+      sinon.restore();
+      root.removeAttribute('style');
+      document.body.removeAttribute('style');
+    });
+
+    it('returns white in a light color scheme', () => {
+      root.style.colorScheme = 'light';
+      const actual = axe.commons.color.getBackgroundColor(target, []);
+      assert.equal(actual.toHexString(), '#ffffff');
+    });
+
+    it('returns the color of the browser in a dark color scheme', () => {
+      root.style.colorScheme = 'dark';
+      const actual = axe.commons.color.getBackgroundColor(target, []);
+      assert.equal(actual.alpha, 1);
+      assert.isBelow(actual.getRelativeLuminance(), 0.05);
+    });
+
+    it('mixes a semi-transparent background with the color of the browser', () => {
+      root.style.colorScheme = 'dark';
+      target.style.backgroundColor = 'rgb(255 255 255 / 50%)';
+      const actual = axe.commons.color.getBackgroundColor(target, []);
+      assert.isAbove(actual.red, 125);
+      assert.isBelow(actual.red, 160);
+    });
+
+    it('leaves no animation and no attribute behind', () => {
+      root.style.colorScheme = 'dark';
+      const attributes = root.getAttribute('style');
+      axe.commons.color.getBackgroundColor(target, []);
+      assert.lengthOf(document.getAnimations(), 0);
+      assert.equal(root.getAttribute('style'), attributes);
+    });
+
+    it('returns white when the color of the browser cannot be read', () => {
+      root.style.colorScheme = 'dark';
+      sinon.stub(root, 'animate').throws(new Error('not supported'));
+      const actual = axe.commons.color.getBackgroundColor(target, []);
+      assert.equal(actual.toHexString(), '#ffffff');
+    });
+  });
 });

@@ -1,6 +1,6 @@
 /* eslint-disable */
 // Seeded differential fuzzer for axe-core builds. Every axe result must be identical, down to order, data and messages.
-// usage: pnpm run fuzz [--seed=1] [--cases=300] [--browser=chromium|firefox|webkit|all] [stock=a.js mine=b.js]
+// usage: bun run fuzz [--seed=1] [--cases=300] [--browser=chromium|firefox|webkit|all] [stock=a.js mine=b.js]
 // Compares the published axe-core with axe.min.js unless two builds are named.
 //   --dump         print the generated pages
 //   --only=12,40   rerun just these cases      --workers=6     parallel pages        --shrink=20  seconds per shrunk failure (0 = off)

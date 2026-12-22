@@ -34,14 +34,14 @@ The override also replaces the axe-core version the tool asked for, so its resul
 
 Time of one `axe.run()` with all WCAG rules, on saved copies of real pages (Chromium, Apple silicon Mac, middle of 3 runs):
 
-| Page            | axe-core 4.14.0 | fast-axe-core |
+| Page            | axe-core 4.14.1 | fast-axe-core |
 | --------------- | --------------: | ------------: |
-| GitHub          |         3538 ms |       1268 ms |
-| npm docs        |         2191 ms |        922 ms |
-| Wikipedia table |          715 ms |        292 ms |
-| WCAG            |          514 ms |        275 ms |
-| MDN             |          269 ms |        130 ms |
-| Small page      |           46 ms |         30 ms |
+| GitHub          |         3090 ms |       1279 ms |
+| npm docs        |         1895 ms |        918 ms |
+| Wikipedia table |          651 ms |        288 ms |
+| WCAG            |          464 ms |        256 ms |
+| MDN             |          242 ms |        127 ms |
+| Small page      |           43 ms |         30 ms |
 
 Loading the script into a page takes about 17 ms instead of 35 ms.
 
@@ -57,15 +57,15 @@ The version is the axe-core version it is built from.
 
 ## Work on it
 
-Needs Node.js 24 and pnpm.
+Needs [Bun](https://bun.sh) 1.5.0. Node.js is not needed.
 
 ```sh
-pnpm install
-pnpm run build
-pnpm exec playwright-core install chromium firefox webkit
-pnpm run test:parity   # same results as axe-core on fixed pages, in 3 browsers
-pnpm run fuzz          # same results as axe-core on random pages
-pnpm run test:unit     # the axe-core tests
+bun install
+bun run build
+bun run playwright-core install chromium firefox webkit
+bun run test:parity   # same results as axe-core on fixed pages, in 3 browsers
+bun run fuzz          # same results as axe-core on random pages
+bun run test:unit     # the axe-core tests
 ```
 
 `test:unit` needs Chrome, in a version close to that of `chromedriver` in `devDependencies`.

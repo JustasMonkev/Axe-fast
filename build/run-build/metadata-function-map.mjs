@@ -25,8 +25,9 @@ export function runMetadataFunctionMap(ctx) {
 
   const map = {};
   for (const globPath of srcGlobs) {
-    globSync(globPath, { cwd: ctx.root, nodir: true, posix: true }).forEach(
-      filePath => {
+    globSync(globPath, { cwd: ctx.root, nodir: true, posix: true })
+      .sort()
+      .forEach(filePath => {
         const relativePath = pathPosix.relative(
           pathPosix.dirname(destRel),
           filePath
@@ -35,8 +36,7 @@ export function runMetadataFunctionMap(ctx) {
         const functionName = toTitleCase(filename);
         outFile += `import ${functionName} from '${relativePath}';\n`;
         map[filename] = functionName;
-      }
-    );
+      });
   }
 
   outFile += `\nconst metadataFunctionMap = {\n`;

@@ -2,7 +2,7 @@
 node_modules
 npm-shrinkwrap.json
 package-lock.json
-doc/examples/*/pnpm-lock.yaml
+doc/examples/*/bun.lock
 .DS_Store
 .idea
 

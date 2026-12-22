@@ -633,7 +633,7 @@ export async function waitForTcpPortListening(port, opts = {}) {
 }
 
 /**
- * Same flags as `pnpm start` in package.json (http-server for unit tests / integration).
+ * Same flags as `bun run start` in package.json (http-server for unit tests / integration).
  * @param {string} projectRoot
  * @returns {import('node:child_process').ChildProcess}
  */
@@ -649,7 +649,7 @@ export function spawnWatchHttpServer(projectRoot) {
       env: { ...process.env }
     });
   }
-  return spawn('npx', ['http-server', ...args], {
+  return spawn('bunx', ['http-server', ...args], {
     cwd: projectRoot,
     stdio: 'inherit',
     shell: process.platform === 'win32',

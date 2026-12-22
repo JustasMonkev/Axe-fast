@@ -225,6 +225,37 @@ describe('aria-valid-attr-value', () => {
     );
   });
 
+  it('should return undefined on aria-checked=mixed with role=switch', () => {
+    for (const value of ['mixed', 'MIXED']) {
+      const vNode = queryFixture(
+        `<button id="target" role="switch" aria-checked="${value}">Button</button>`
+      );
+      assert.isUndefined(
+        validAttrValueCheck.call(checkContext, null, null, vNode)
+      );
+      assert.deepEqual(checkContext._data, {
+        messageKey: 'switchMixed',
+        needsReview: 'aria-checked="mixed"'
+      });
+    }
+  });
+
+  it('should return true on aria-checked=mixed with role=checkbox', () => {
+    const vNode = queryFixture(
+      '<button id="target" role="checkbox" aria-checked="mixed">Button</button>'
+    );
+    assert.isTrue(validAttrValueCheck.call(checkContext, null, null, vNode));
+  });
+
+  it('should return true on role=switch with a supported aria-checked value', () => {
+    for (const value of ['true', 'false']) {
+      const vNode = queryFixture(
+        `<button id="target" role="switch" aria-checked="${value}">Button</button>`
+      );
+      assert.isTrue(validAttrValueCheck.call(checkContext, null, null, vNode));
+    }
+  });
+
   it('should return true on valid aria-labelledby value within img elm', () => {
     const vNode = queryFixture(html`
       <div id="foo">hello world</div>

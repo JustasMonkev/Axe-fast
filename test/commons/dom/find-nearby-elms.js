@@ -13,6 +13,17 @@ describe('findNearbyElms', () => {
     return ids;
   }
 
+  it('works when the page replaces Array.from', () => {
+    fixture = fixtureSetup('<b id="n0">0</b><b id="n1">1</b>');
+    const { from } = Array;
+    Array.from = items => Array.prototype.slice.call(items);
+    try {
+      assert.deepEqual(getIds(findNearbyElms(fixture.children[0])), ['n1']);
+    } finally {
+      Array.from = from;
+    }
+  });
+
   describe('in the viewport', () => {
     beforeEach(() => {
       fixture = fixtureSetup(

@@ -1,103 +1,88 @@
-# fast-axe-core — Claude Code Context
+# fast-axe-core
 
-A faster build of axe-core. Every result must stay the same as in axe-core: run `bun run test:parity` and `bun run fuzz` after a change in `lib/`.
+A copy of [axe-core](https://github.com/dequelabs/axe-core) 4.14.1 that runs faster. `lib/` is axe-core's code with speed changes on top.
 
-**Last updated:** 2026-03-19
+**The one promise:** `axe.run()` gives the same result as `axe-core` of the same version. A faster function that changes a result is a bug. The few allowed differences are listed in `README.md` under "What is different".
 
-## 0. Fundamental Standards
+Rules, messages, locales and the public API come from axe-core. Do not add or change them here: send those changes to axe-core and merge its next release.
 
-- **Tooling:** Bun only, for installs, scripts and tests. `packageManager` in `package.json` sets the version, and CI reads it. `bunfig.toml` makes the tools run on Bun too. Use `bun run test`, not `bun test`: the second one skips the `package.json` script.
-- **Formatting:** Run `bun run fmt` (Prettier) and `bun run eslint` before every commit. No exceptions.
-- **Zero-Exception Testing:** 100% coverage goal. Run `bun run test` before completion. `feat`/`fix` and other behavior-changing PRs require unit + integration tests where applicable; see `doc/code-submission-guidelines.md` for exceptions (e.g., some `chore`/docs changes).
-- **Import Rule:** Directory-level import restrictions are strictly enforced. See `eslint.config.js`.
-- **Commits:** Angular commit convention is mandatory. PRs with non-conforming commits will be rejected. See `doc/code-submission-guidelines.md`.
-- **Issues:** All unresolved issues tracked in [GitHub Issues](https://github.com/JustasMonkev/fast-axe-core/issues).
+## Commands
 
-## 1. Technical Guidelines
+Use Bun only. `packageManager` in `package.json` sets the version. `bunfig.toml` makes the tools run on Bun too, so Node.js is not needed.
 
-### Code Structure
+| Command                                           | What it does                                                                   |
+| ------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `bun run build`                                   | Builds `axe.js` and `axe.min.js`. All tests use these files, so build first.   |
+| `bun run test:parity`                             | Compares with `axe-core` on fixed pages, in Chromium, Firefox and WebKit.      |
+| `bun run fuzz`                                    | Compares with `axe-core` on random pages.                                      |
+| `bun run test:unit`                               | axe-core's unit and rule tests. Needs Chrome.                                  |
+| `bun run test:unit:commons`                       | One group. Others: `core`, `checks`, `rule-matches`, `api`, `integration`, ... |
+| `bun run test:unit --files 'test/core/base/*.js'` | Some files.                                                                    |
+| `bun run test:tsc`                                | Checks the types.                                                              |
+| `bun run test:jsdom` / `test:node`                | Runs axe-core without a browser.                                               |
+| `bun run test:locales` / `test:virtual-rules`     | Small checks that need no browser.                                             |
+| `bun run test:build`                              | Tests the build scripts.                                                       |
+| `bun run test:integration`                        | axe-core's full-page tests. Needs Chrome and a free port 9876.                 |
+| `bun run test:act` / `test:apg`                   | Outside test pages (ACT rules, ARIA practices). Needs Chrome.                  |
+| `bun run eslint` / `bun run fmt`                  | Lints the code / formats it.                                                   |
 
-- **Return Early:** Keep the happy path left-aligned. Handle errors/edge cases first with early returns — never nest when you can exit.
-- **Exports:** Default export at the top of the file, immediately after imports.
-- **JSDoc:** Add JSDoc/DocBlock comments where appropriate, especially for exported APIs and complex logic. Document parameters and return types. See `doc/code-submission-guidelines.md` (source of truth) and `doc/developer-guide.md` for additional guidance.
-- **Naming:** Files and rule/check IDs in kebab-case. Functions in camelCase. Booleans prefixed `is`/`has`/`should`. Constants in `UPPER_SNAKE_CASE`.
-- **Variables:** Declare at point of use, not at the top of the function.
+- Use `bun run test`, not `bun test`. The second one skips the script in `package.json`.
+- `bun run test` runs only `test:tsc` and the `test:unit:*` groups. Run the others by name.
+- CI runs the build and `test:parity` on Linux and Windows, and `test:unit` on Linux. Lint and types are not checked in CI: run them yourself.
+- `fuzz` options: `--seed=1 --cases=300 --browser=chromium --only=12,40 --workers=2`. To compare two other builds, add `stock=old.js mine=new.js`. For each kind of difference it prints a command that repeats the first case; add `stock=` and `mine=` again if you used them. Exit code 1 means a different result, 2 means the test itself broke. "Unstable" cases did not repeat and are not counted.
 
-### Virtual Nodes vs. HTMLElement
+## After a change in `lib/`
 
-- **Prefer Virtual Nodes** for attribute access and property reads (`virtualNode.attr()`, `virtualNode.props`).
-- **Use real DOM** only when you need DOM APIs (e.g., `getBoundingClientRect`, `getRootNode`).
-- **`core/utils/` functions** should default to real DOM inputs/outputs, except utilities that are explicitly documented as operating on `VirtualNode` (for example, tree or selector helpers). Avoid introducing new `VirtualNode`-dependent utilities unless there is a clear performance or API benefit.
-- **Conversion:** Use `getNodeFromTree()` from `core/utils` when you receive an ambiguous input (such as a `VirtualNode`, selector, or mixed type) and need to resolve it to a real DOM `Node`.
+1. `bun run build`
+2. `bun run test:parity`
+3. `bun run fuzz --browser=all`
+4. The `test:unit:*` group for the folder you changed
+5. `bun run eslint` and `bun run fmt`
 
-### Import Restrictions (Hard Rules)
+A change made for speed also needs a measurement. Time `axe.run()` on real pages with the old and the new build, more than once and in turns. If the gain is smaller than the noise, restore axe-core's code.
 
-- `standards/` → nothing (pure data, no imports).
-- `core/utils/` → other `core/utils`, `core/base`, `standards` via **direct file paths only** (no index).
-- `core/imports/` → node modules **only** (the only place npm imports are allowed).
-- `commons/` → other `commons` (direct paths), `core/utils` (index OK).
-- `checks/` and `rules/` → any directory (index OK).
-- **Never** import `commons` from `core/utils`. This is the most commonly rejected violation.
+## How the code is laid out
 
-### Checks & Rules
+- `lib/core/`: the engine. `base/` has rules, checks and virtual nodes. `utils/` has helpers that do not use `commons`. `public/` is the API.
+- `lib/core/utils/get-selector/`: builds the unique selectors. `precompute.js` reads the page once and `generate.js` uses what it found.
+- `lib/commons/`: helpers for checks and rules (`dom`, `color`, `text`, `aria`, ...).
+- `lib/checks/`, `lib/rules/`: one JSON file each, plus functions in `*-evaluate.js`, `*-after.js` and `*-matches.js`.
+- `lib/standards/`: ARIA and HTML data.
+- `test/` mirrors `lib/`. `test/parity/` is only in this project.
+- Generated by the build and not in Git: `axe.js`, `axe.min.js`, `gather-internals.js`, `lib/core/base/metadata-function-map.js`. Generated but in Git: `locales/_template.json`, `doc/rule-descriptions.md`, `doc/aria-supported.md`.
 
-- **Check evaluate functions:** Return `true` (pass), `false` (fail), or `undefined` (incomplete). Use `this.data()` to pass values to message templates and to provide incomplete-result detail.
-- **Rule JSON:** Use `all`, `any`, `none` check arrays. `selector` + optional `matches` to scope candidates. Valid `impact` values: `"minor"`, `"moderate"`, `"serious"`, `"critical"`.
-- **Standards data:** Never hardcode ARIA/HTML lists in checks. Query from `standards/` via `commons/standards` functions.
-- **Messages:** All user-facing strings live in check/rule JSON `metadata.messages`. Use `${data.property}` templates. Support singular/plural variants. Update `locales/_template.json` whenever messages change (auto-synced on `bun run build`).
+Import limits, checked by `bun run eslint`:
 
-### High-Risk Areas (Extra Scrutiny Required)
+- Only `core/imports/` imports npm packages.
+- `core/utils/` does not import `commons`, `checks`, `rules` or `core/public`, and does not use virtual nodes, apart from a few files listed in `eslint.config.js`.
+- `core/public/` does not import `commons`, `checks` or `rules`. `core/reporters/` imports only utils.
+- `commons/` does not import `checks` or `rules`.
+- `standards/` files import nothing, apart from `index.js`.
 
-- **Color contrast:** Handles all CSS color formats, opacity, blend modes, stacking contexts, text-shadow. Return `undefined` when background cannot be determined. See `doc/developer-guide.md`.
-- **ARIA validation:** Must stay current with spec. Query roles/attrs from `standards/aria-roles.js` and `standards/aria-attrs.js`. Handle implicit vs. explicit roles. See `doc/rule-development.md`.
-- **Hidden elements:** Use `isVisibleToScreenReaders()`, not CSS visibility alone. Account for `aria-hidden="true"` and Shadow DOM boundaries.
-- **i18n:** Update `locales/_template.json` on every message change and commit the generated file alongside source.
+## Easy ways to break the promise
 
-## 2. Testing
+- **Caches.** Keep page data only while axe is running. Use `memoize` or `cache` for code that runs only inside a run, and `memoizeDuringRun` for helpers that can also be called from outside. Between runs the page changes, and an old answer is a wrong answer.
+- **Shared arrays.** A cached array must not reach code that changes it. `getExplicitLabels` returns a copy because `multiple-label-evaluate.js` adds to the array.
+- **Icon fonts.** Do not cache `hasRealTextChildren` in `color-contrast-matches.js`. Icon font detection counts how often it is asked about each font.
+- **Hostile pages.** A form control named `attributes` hides the real DOM property of its form. Page scripts can replace built-ins: prototype.js replaces `Array.from`, and its version returns nothing for a `Set` or `Map`, so spread those instead. Where axe-core survives that, this code must too.
+- **Order in WebKit.** The stacking sort can compare elements in a way that has no single right order, so the answer depends on the input order. Do not change the order or the kind of array in `get-rect-stack.js` without `fuzz` in WebKit.
+- **jsdom.** Some versions treat `label[for="null"]` in their own way. That is why `get-explicit-labels.js` asks for it separately.
+- **Options in results.** `toolOptions` in the result holds the caller's options. Do not put internal settings in that object.
+- **Browser targets.** `.babelrc` sets Chrome 111, Firefox 115 and Safari 16.4. There are no polyfills, so do not use newer APIs in `lib/`.
 
-- **Structure:** Mirror `lib/` exactly under `test/`. File `lib/commons/text/sanitize.js` → `test/commons/text/sanitize.js`.
-- **Checks:** Use `axe.testUtils.MockCheckContext()`. Only reset `checkContext` in `afterEach` — `fixture` and `axe._tree` are auto-cleared.
-- **Integration tests:** All rule changes require an HTML + JSON pair. Use `test/integration/rules/<rule-name>/` for mocha-hosted tests or `test/integration/full/<rule-name>/` when the rule requires a full HTML page. JSON selectors must use axe array format (`["#id"]`; iframes: `["iframe", "#id"]`). Also update or create virtual-rules tests where appropriate.
-- **Shadow DOM:** Add a Shadow DOM test only when the behavior under test crosses a shadow boundary: something on the host (or above it) affects a node inside the shadow tree, or vice versa (slotted content, idrefs resolving across roots). If the target and everything that decides the result are in the same root, a shadow test exercises nothing new, so leave it out. Use declarative Shadow DOM; see the Shadow DOM example in `doc/examples/test-patterns.md`.
-- **Logging:** Do not commit `console.log` statements.
+## Style
 
-## 3. Build & Commits
+- Do not add comments. Put a fact that the code cannot show in this file. Keep axe-core's own comments, license notices and lint directives.
+- Keep the difference from axe-core small. Do not rename, move or tidy its code, because each changed line can conflict with the next release. To see the whole difference: `git diff v4.14.1 -- lib`.
+- Put the default export right after the imports. Return early. File names are in kebab-case.
+- Use the virtual node for attributes and properties (`vNode.attr()`, `vNode.props`), except in `core/utils/`. Use the real element only for DOM calls.
+- Commit messages follow `type(scope): subject`, for example `perf(create-grid): reuse the stacking order`.
 
-- **Bundles (`axe.js`, `axe.min.js`)** are auto-generated for releases/publishing and are not committed to the repo (they are gitignored).
-- **Locales template (`locales/_template.json`)** is auto-generated. When message strings change, regenerate this file and commit it in the same commit as the source changes — never in a separate commit.
-- **One change per PR.** Do not mix refactoring with feature work.
-- **Commit format:** `<type>(<scope>): <subject>` — imperative, lowercase, no period, ≤100 chars total. Body explains motivation. Footer: `Closes: #123` or full URL; use a separate `Closes:` line for each issue. See `doc/code-submission-guidelines.md` for the full type list.
+## Move to a new axe-core release
 
-**Example:**
+Follow "Work on it" in `README.md`. In short: merge the tag, keep the files that are deleted here deleted, set the new version of `axe-core` in `devDependencies` and in the docs, then run every test above.
 
-```
-fix(aria-valid-attr-value): handle multiple aria-errormessage IDs
+## More
 
-When aria-errormessage contains multiple space-separated IDs, verify
-all IDs exist in aria-describedby instead of matching the full string.
-
-Closes: #4957
-```
-
-## 4. Documentation & API Changes
-
-- **New rules:** Update `CHANGELOG.md`. `doc/rule-descriptions.md` is auto-generated by `bun run build`.
-- **API changes:** Update `doc/API.md` and `axe.d.ts` TypeScript definitions.
-- **Breaking changes:** Avoid breaking changes — prefer supporting both old and new formats simultaneously. If unavoidable, add `BREAKING CHANGE: description` to commit footer, include migration guide in `CHANGELOG.md`, and tag deprecated code with `@deprecated` JSDoc.
-
-## 5. Examples (Copy-Paste Reference)
-
-- **Code patterns:** `doc/examples/code-patterns.md` — return early, default export, imports, JSDoc, Virtual Node usage
-- **Test patterns:** `doc/examples/test-patterns.md` — unit tests, check tests, Shadow DOM tests, integration test HTML+JSON
-- **Rule & check templates:** `doc/examples/rule-check-templates.md` — JSON templates for rules and checks, evaluate function pattern
-- **PR review patterns:** `doc/examples/pr-review-patterns.md` — common reviewer feedback, anti-patterns, what reviewers look for
-
-## 6. Reference Docs & Help
-
-- **Import rules detail:** `eslint.config.js`
-- **Code submission standards:** `doc/code-submission-guidelines.md`
-- **Developer guide:** `doc/developer-guide.md`
-- **Rule development:** `doc/rule-development.md`
-- **API reference:** `doc/API.md`
-- **Pull Request Checklist:** `doc/pull-request-checklist.md`
-- **Issues:** [GitHub Issues](https://github.com/JustasMonkev/fast-axe-core/issues)
+- `README.md`: how to use the package, speed numbers and known differences.
+- `doc/API.md`, `doc/developer-guide.md`, `doc/rule-development.md`: axe-core's own docs. Parts about its pull requests and releases do not apply here.

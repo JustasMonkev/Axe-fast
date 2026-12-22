@@ -6,7 +6,6 @@ To run the full integration tests, run `bun run test:integration`. Different bro
 
 - `bun run test:integration:chrome` - Run the tests using Chrome (default when using `test:integration`)
 - `bun run test:integration:firefox` - Run the tests using Firefox
-- `bun run test:integration:ie` - Run the tests using Internet Explorer (requires running on Windows machine)
 
 Because the full integration tests are not run using Mocha, Mocha styles and scripts, Chai, axe-core, [testutils.js](../../tesstutils.js), and the [adapter.js](../adapter.js) file will need to be loaded on the page.
 

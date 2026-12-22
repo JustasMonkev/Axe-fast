@@ -23,6 +23,15 @@ describe('explicit-label', () => {
     assert.isFalse(checkEvaluate.apply(checkContext, params));
   });
 
+  it('notices a label that changes after the first call', () => {
+    const params = checkSetup(
+      '<label for="target">Text</label><input type="text" id="target">'
+    );
+    assert.isTrue(checkEvaluate.apply(checkContext, params));
+    document.querySelector('label[for="target"]').htmlFor = 'other';
+    assert.isFalse(checkEvaluate.apply(checkContext, params));
+  });
+
   it('returns false if an empty label is present that uses aria-labelledby', () => {
     const params = checkSetup(html`
       <input type="text" id="target" />

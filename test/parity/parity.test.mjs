@@ -32,7 +32,6 @@ const layeredPage = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 </body></html>`;
 const dialogPage =
   '<!doctype html><html lang="en"><title>Dialog</title><body><button></button><img src="x.png"><dialog>Open later <button></button></dialog></body></html>';
-// WebKit does not sort these overlapping shapes the same way for every array
 const overlappingPage = new URL(
   'content/patterns/slider/examples/slider-rating.html',
   pathToFileURL(require.resolve('aria-practices/package.json'))

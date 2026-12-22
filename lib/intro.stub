@@ -10,7 +10,7 @@
  * code.
  *
  * Modified version of axe-core, not made or supported by Deque. Source:
- * https://github.com/JustasMonkev/fast-axe-core
+ * https://github.com/JustasMonkev/Axe-fast
  */
 (function axeFunction (window) {
   // A window reference is required to access the axe object in a "global".

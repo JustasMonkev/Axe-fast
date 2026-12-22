@@ -1,5 +1,3 @@
-// runs axe on a full page in jsdom, without mocha
-
 const axe = require('../../');
 const assert = require('assert');
 const fs = require('fs');

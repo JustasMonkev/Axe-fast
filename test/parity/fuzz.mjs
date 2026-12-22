@@ -1,58 +1,34 @@
 /* eslint-disable */
-// Seeded differential fuzzer for axe-core builds. Every axe result must be identical, down to order, data and messages.
-// usage: bun run fuzz [--seed=1] [--cases=300] [--browser=chromium|firefox|webkit|all] [stock=a.js mine=b.js]
-// Compares the published axe-core with axe.min.js unless two builds are named.
-//   --dump         print the generated pages
-//   --only=12,40   rerun just these cases      --workers=6     parallel pages        --shrink=20  seconds per shrunk failure (0 = off)
-//   --max-fail=12  stop after N failing cases  --coverage      list rules/messages the pages reached
-//   --no-commons   skip axe.commons/axe.utils probes, compare only axe.run and runVirtualRule results
-// exit 0 = identical, 1 = mismatch, 2 = harness error
-// Not counted, but always printed: "unstable" pages on which two copies of the first build disagree with each other, pages that move by
-// themselves during a run, and rules that crash in both builds with different TypeError text. Stack traces and timestamps are ignored.
-import { createRequire } from 'node:module';
-import http from 'node:http';
-import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import * as pw from 'playwright-core';
-const require = createRequire(import.meta.url);
 
-const argv = process.argv.slice(2);
-const flag = (k, d) =>
-  argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ??
-  (argv.includes(`--${k}`) ? true : d);
-const seed = Number(flag('seed', 1)),
-  cases = Number(flag('cases', 300)),
-  workers = Number(flag('workers', 6));
-const shrinkSecs = Number(flag('shrink', 20)),
-  maxFail = Number(flag('max-fail', 12)),
-  only = flag('only');
-const builds = argv
-  .filter(a => !a.startsWith('--'))
-  .map(a => {
-    const i = a.indexOf('=');
-    return { name: a.slice(0, i), src: fs.readFileSync(a.slice(i + 1)) };
-  });
-if (!builds.length) {
-  builds.push(
-    {
-      name: 'axe-core',
-      src: fs.readFileSync(require.resolve('axe-core/axe.min.js'))
-    },
-    {
-      name: 'fast-axe-core',
-      src: fs.readFileSync(new URL('../../axe.min.js', import.meta.url))
-    }
-  );
-}
-if (builds.length !== 2) {
+const args = process.argv.slice(2);
+const flag = (name, fallback) =>
+  args.find(a => a.startsWith(`--${name}=`))?.split('=')[1] ?? fallback;
+const seed = Number(flag('seed', 1));
+const workers = Number(flag('workers', 2));
+const todo =
+  flag('only')?.split(',').map(Number) ??
+  Array.from({ length: Number(flag('cases', 300)) }, (_, i) => i);
+const named = args.filter(a => !a.startsWith('--'));
+if (named.length !== 0 && named.length !== 2) {
   console.error('need exactly two builds: stock=a.js mine=b.js');
   process.exit(2);
 }
-const [A, B] = builds.map(b => b.name);
+const builds = named.length
+  ? named.map(a => a.split('='))
+  : [
+      [
+        'axe-core',
+        createRequire(import.meta.url).resolve('axe-core/axe.min.js')
+      ],
+      ['fast-axe-core', new URL('../../axe.min.js', import.meta.url)]
+    ];
+const [A, B] = builds.map(([name]) => name);
 
-// ---------------------------------------------------------------- random page generator
 function rng(s) {
-  let a = s >>> 0;
+  let a = s;
   const next = () => {
     a = (a + 0x6d2b79f5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
@@ -62,20 +38,18 @@ function rng(s) {
   for (let i = 0; i < 5; i++) {
     next();
   }
-  const r = {
-    next,
-    chance: p => next() < p,
-    int: (lo, hi) => lo + Math.floor(next() * (hi - lo + 1)),
-    pick: x => x[Math.floor(next() * x.length)]
-  };
-  r.some = (x, n) => Array.from({ length: n }, () => r.pick(x));
-  r.num = (lo, hi) => {
+  const chance = p => next() < p;
+  const int = (lo, hi) => lo + Math.floor(next() * (hi - lo + 1));
+  const pick = x => x[Math.floor(next() * x.length)];
+  const some = (x, n) => times(n, () => pick(x));
+  const num = (lo, hi) => {
     const v = lo + next() * (hi - lo);
-    return r.chance(0.6) ? Math.round(v) : Number(v.toFixed(r.int(1, 3)));
+    return chance(0.6) ? Math.round(v) : Number(v.toFixed(int(1, 3)));
   };
-  return r;
+  return { chance, int, pick, some, num };
 }
-const w = s => s.trim().split(/\s+/);
+const w = s => s.split(' ');
+const times = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 const PX =
   'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 const IDS = w('i0 i1 i2 i3 i4 i5 i6 i7 i8 i9 i10 i11 1 a.b x:y é main 9-z');
@@ -85,35 +59,9 @@ const CLASSES = w(
 const ROLES = w(
   'alert alertdialog application article banner blockquote button caption cell checkbox code columnheader combobox comment complementary contentinfo definition deletion dialog directory document emphasis feed figure form generic grid gridcell group heading image img insertion link list listbox listitem log main mark marquee math menu menubar menuitem menuitemcheckbox menuitemradio meter navigation none note option paragraph presentation progressbar radio radiogroup region row rowgroup rowheader scrollbar search searchbox separator slider spinbutton status strong subscript suggestion superscript switch tab table tablist tabpanel term text textbox time timer toolbar tooltip tree treegrid treeitem doc-abstract doc-biblioentry doc-backlink doc-noteref doc-cover graphics-document graphics-symbol graphics-object widget landmark bogus'
 );
-const NAMED = {
-  link: 1,
-  button: 1,
-  menuitem: 1,
-  dialog: 1,
-  alertdialog: 1,
-  combobox: 1,
-  listbox: 1,
-  searchbox: 1,
-  slider: 1,
-  spinbutton: 1,
-  textbox: 1,
-  meter: 1,
-  progressbar: 1,
-  checkbox: 1,
-  radio: 1,
-  switch: 1,
-  option: 1,
-  tab: 1,
-  tooltip: 1,
-  treeitem: 1,
-  img: 1,
-  image: 1,
-  heading: 1,
-  menuitemcheckbox: 1,
-  menuitemradio: 1,
-  'graphics-document': 1,
-  'graphics-symbol': 1
-};
+const NAMED = w(
+  'link button menuitem dialog alertdialog combobox listbox searchbox slider spinbutton textbox meter progressbar checkbox radio switch option tab tooltip treeitem img image heading menuitemcheckbox menuitemradio graphics-document graphics-symbol'
+);
 const CHILD = {
   list: 'listitem',
   menu: 'menuitem',
@@ -233,15 +181,19 @@ const TAGS_FLOW = w(
 );
 
 function makeCase(seed, idx) {
-  const r = rng(
-      (Math.imul(seed, 0x9e3779b1) ^ Math.imul(idx + 1, 0x85ebca6b)) >>> 0
-    ),
-    { chance, pick, int, num, some } = r;
-  const el = (t, a, c, s) => ({
+  const { chance, pick, int, num, some } = rng(
+    (Math.imul(seed, 0x9e3779b1) ^ Math.imul(idx + 1, 0x85ebca6b)) >>> 0
+  );
+  const word = words => pick(w(words));
+  const valueOf = v =>
+    typeof v === 'function' ? v() : Array.isArray(v) ? pick(v) : v;
+  const present = o =>
+    Object.fromEntries(Object.entries(o).filter(([, v]) => v !== false));
+  const el = (t, a = {}, c = [], s = {}) => ({
     t,
-    a: a ?? {},
-    s: s ?? {},
-    c: (c ?? []).flat(9).filter(x => x !== null && x !== undefined)
+    a: present(a),
+    s: present(s),
+    c: c.flat(9).filter(x => x !== false)
   });
   const channel = () =>
     pick([
@@ -288,10 +240,8 @@ function makeCase(seed, idx) {
         `rgb(${none(num(-20, 300))} ${num(0, 255)} ${num(0, 255)} / ${alpha()})`,
       () => '#' + some(w('0 3 7 8 a c f 5'), pick([3, 6, 4, 8, 3, 6])).join(''),
       () =>
-        pick(
-          w(
-            'red white black gray silver navy yellow transparent rebeccapurple tomato WHITE CanvasText Canvas LinkText GrayText currentcolor lime'
-          )
+        word(
+          'red white black gray silver navy yellow transparent rebeccapurple tomato WHITE CanvasText Canvas LinkText GrayText currentcolor lime'
         ),
       () => `hsl(${hue()} ${p()}% ${p()}% / ${alpha()})`,
       () => `hsla(${hue()}, ${p()}%, ${p()}%, ${alpha()})`,
@@ -302,11 +252,11 @@ function makeCase(seed, idx) {
         `oklab(${num(0, 1)} ${num(-0.4, 0.4)} ${num(-0.4, 0.4)} / ${alpha()})`,
       () => `oklch(${num(0, 1)} ${num(0, 0.4)} ${none(hue())})`,
       () =>
-        `color(${pick(w('srgb display-p3 srgb-linear a98-rgb prophoto-rgb rec2020 xyz xyz-d50'))} ${num(-0.1, 1.1)} ${num(0, 1)} ${none(num(0, 1))}${chance(0.3) ? ` / ${alpha()}` : ''})`,
+        `color(${word('srgb display-p3 srgb-linear a98-rgb prophoto-rgb rec2020 xyz xyz-d50')} ${num(-0.1, 1.1)} ${num(0, 1)} ${none(num(0, 1))}${chance(0.3) ? ` / ${alpha()}` : ''})`,
       () =>
         d > 1
           ? 'red'
-          : `color-mix(in ${pick(w('srgb oklab oklch hsl lab'))}, ${color(d + 1)} ${num(0, 100)}%, ${color(d + 1)})`,
+          : `color-mix(in ${word('srgb oklab oklch hsl lab')}, ${color(d + 1)} ${num(0, 100)}%, ${color(d + 1)})`,
       () => (d > 1 ? 'red' : `light-dark(${color(d + 1)}, ${color(d + 1)})`),
       () => `rgb(from ${pick(['red', '#abc', 'white'])} r g b / ${alpha()})`
     ])();
@@ -357,55 +307,57 @@ function makeCase(seed, idx) {
     ]);
   const STYLE = {
     paint: [
-      () => ['color', color()],
-      () => ['background-color', color()],
-      () => ['background', color()],
-      () => ['background', color()],
-      () => [
+      ['color', color],
+      ['background-color', color],
+      ['background', color],
+      ['background', color],
+      [
         'opacity',
-        pick(['0', '1', '.5', '0.9', '.99', String(num(0, 1))])
+        () => pick(['0', '1', '.5', '0.9', '.99', String(num(0, 1))])
       ],
-      () => ['mix-blend-mode', pick(BLEND)],
-      () => [
+      ['mix-blend-mode', BLEND],
+      [
         'text-shadow',
-        pick([
-          shadow,
-          () => `${shadow()}, ${shadow()}`,
-          () => outline(color()),
-          () => outline(pick(['black', 'white', '#777']))
-        ])()
+        () =>
+          pick([
+            shadow,
+            () => `${shadow()}, ${shadow()}`,
+            () => outline(color()),
+            () => outline(pick(['black', 'white', '#777']))
+          ])()
       ],
-      () => ['background-image', gradient()],
-      () => [
+      ['background-image', gradient],
+      [
         'background',
-        `${gradient()} no-repeat 0 0 / ${pick(['1px 1px', '100%', '50% 2px'])}`
+        () =>
+          `${gradient()} no-repeat 0 0 / ${pick(['1px 1px', '100%', '50% 2px'])}`
       ],
-      () => ['background-image', `url(${PX})`],
-      () => ['background-clip', 'text'],
-      () => ['-webkit-text-stroke', `${num(0, 3)}px ${color()}`],
-      () => ['-webkit-text-fill-color', color()],
-      () => ['isolation', 'isolate'],
-      () => ['filter', pick(['blur(1px)', 'none', 'opacity(.5)', 'invert(1)'])],
-      () => ['border', `${num(0, 5)}px solid ${color()}`],
-      () => ['border-bottom', `1px ${pick(['solid', 'dashed'])} ${color()}`],
-      () => ['outline', `2px solid ${color()}`],
-      () => ['color-scheme', 'dark'],
-      () => ['mask-image', gradient()],
-      () => ['backdrop-filter', 'blur(2px)']
+      ['background-image', () => `url(${PX})`],
+      ['background-clip', 'text'],
+      ['-webkit-text-stroke', () => `${num(0, 3)}px ${color()}`],
+      ['-webkit-text-fill-color', color],
+      ['isolation', 'isolate'],
+      ['filter', ['blur(1px)', 'none', 'opacity(.5)', 'invert(1)']],
+      ['border', () => `${num(0, 5)}px solid ${color()}`],
+      ['border-bottom', () => `1px ${pick(['solid', 'dashed'])} ${color()}`],
+      ['outline', () => `2px solid ${color()}`],
+      ['color-scheme', 'dark'],
+      ['mask-image', gradient],
+      ['backdrop-filter', 'blur(2px)']
     ],
     pos: [
-      () => [
+      [
         'position',
-        pick(w('relative absolute fixed sticky static relative absolute'))
+        w('relative absolute fixed sticky static relative absolute')
       ],
-      () => ['z-index', pick(w('0 1 2 -1 10 auto 1 2 999 -5'))],
-      () => ['top', off()],
-      () => ['left', off()],
-      () => ['right', off()],
-      () => ['bottom', off()],
-      () => [
+      ['z-index', w('0 1 2 -1 10 auto 1 2 999 -5')],
+      ['top', off],
+      ['left', off],
+      ['right', off],
+      ['bottom', off],
+      [
         'transform',
-        pick([
+        [
           'none',
           'translate(10px, 5px)',
           'scale(0)',
@@ -415,132 +367,127 @@ function makeCase(seed, idx) {
           'translateX(-100%)',
           'translateZ(0)',
           'matrix(1,0,0,1,0.5,0.5)'
-        ])
+        ]
       ],
-      () => ['translate', '3.3px 2px'],
-      () => ['scale', '1.1'],
-      () => ['will-change', pick(['transform', 'opacity', 'top'])],
-      () => ['float', pick(['left', 'right', 'none'])],
-      () => ['clear', 'both'],
-      () => ['perspective', '100px'],
-      () => ['contain', pick(['paint', 'layout', 'size', 'strict'])],
-      () => ['container-type', 'inline-size'],
-      () => [
+      ['translate', '3.3px 2px'],
+      ['scale', '1.1'],
+      ['will-change', ['transform', 'opacity', 'top']],
+      ['float', ['left', 'right', 'none']],
+      ['clear', 'both'],
+      ['perspective', '100px'],
+      ['contain', ['paint', 'layout', 'size', 'strict']],
+      ['container-type', 'inline-size'],
+      [
         'margin',
-        pick([`${num(-20, 20)}px`, `${num(0, 10)}px ${num(-10, 10)}px`, 'auto'])
+        () =>
+          pick([
+            `${num(-20, 20)}px`,
+            `${num(0, 10)}px ${num(-10, 10)}px`,
+            'auto'
+          ])
       ],
-      () => ['zoom', pick(['1.5', '0.8', '2', '1'])],
-      () => ['order', '-1']
+      ['zoom', ['1.5', '0.8', '2', '1']],
+      ['order', '-1']
     ],
     box: [
-      () => [
+      [
         'display',
-        pick(
-          w(
-            'block inline inline-block flex inline-flex grid contents none table table-cell list-item flow-root inline-grid ruby table-row block'
-          )
+        w(
+          'block inline inline-block flex inline-flex grid contents none table table-cell list-item flow-root inline-grid ruby table-row block'
         )
       ],
-      () => ['width', len()],
-      () => ['height', len()],
-      () => ['min-height', len()],
-      () => ['max-width', len()],
-      () => ['padding', `${num(0, 20)}px`],
-      () => [
-        'overflow',
-        pick(w('hidden scroll auto visible clip hidden auto scroll'))
-      ],
-      () => ['overflow-x', pick(w('hidden scroll auto clip'))],
-      () => ['overflow-y', pick(w('hidden scroll auto visible'))],
-      () => ['box-sizing', 'border-box'],
-      () => ['columns', '2'],
-      () => ['resize', 'both'],
-      () => ['gap', `${num(0, 8)}px`],
-      () => ['border-radius', '50%'],
-      () => ['aspect-ratio', '1'],
-      () => ['scroll-snap-type', 'x mandatory'],
-      () => ['height', `${num(5, 30)}px`],
-      () => ['width', `${num(5, 40)}px`]
+      ['width', len],
+      ['height', len],
+      ['min-height', len],
+      ['max-width', len],
+      ['padding', () => `${num(0, 20)}px`],
+      ['overflow', w('hidden scroll auto visible clip hidden auto scroll')],
+      ['overflow-x', w('hidden scroll auto clip')],
+      ['overflow-y', w('hidden scroll auto visible')],
+      ['box-sizing', 'border-box'],
+      ['columns', '2'],
+      ['resize', 'both'],
+      ['gap', () => `${num(0, 8)}px`],
+      ['border-radius', '50%'],
+      ['aspect-ratio', '1'],
+      ['scroll-snap-type', 'x mandatory'],
+      ['height', () => `${num(5, 30)}px`],
+      ['width', () => `${num(5, 40)}px`]
     ],
     text: [
-      () => [
+      [
         'font-size',
-        pick([
-          '0',
-          '1px',
-          '8px',
-          '14pt',
-          '18pt',
-          '18.66px',
-          '24px',
-          '23.99px',
-          '2em',
-          '1.17em',
-          `${num(5, 40)}px`
-        ])
+        () =>
+          pick([
+            '0',
+            '1px',
+            '8px',
+            '14pt',
+            '18pt',
+            '18.66px',
+            '24px',
+            '23.99px',
+            '2em',
+            '1.17em',
+            `${num(5, 40)}px`
+          ])
       ],
-      () => ['font-weight', pick(w('bold 400 700 699 900 100 bolder'))],
-      () => ['font-style', 'italic'],
-      () => [
+      ['font-weight', w('bold 400 700 699 900 100 bolder')],
+      ['font-style', 'italic'],
+      [
         'font-family',
-        pick([
+        [
           'monospace',
           'serif',
           'Arial',
           'cursive',
           '"Material Icons", sans-serif'
-        ])
+        ]
       ],
-      () => [
+      [
         'line-height',
-        pick(['0', '1', '1.5', '20px', '1.5em !important', '1.1 !important'])
+        ['0', '1', '1.5', '20px', '1.5em !important', '1.1 !important']
       ],
-      () => [
+      [
         'letter-spacing',
-        pick([
+        [
           '0.12em',
           '0.1em !important',
           '0.13em !important',
           '-2px',
           'inherit !important'
-        ])
+        ]
       ],
-      () => [
-        'word-spacing',
-        pick(['0.16em !important', '0.1em !important', '3px'])
-      ],
-      () => ['text-indent', pick(['-9999px', '-999em', '10px'])],
-      () => ['text-align', pick(['right', 'center', 'justify'])],
-      () => [
-        'text-decoration',
-        pick(['none', 'underline', 'line-through red', 'none'])
-      ],
-      () => ['white-space', pick(['nowrap', 'pre', 'pre-wrap'])],
-      () => ['text-overflow', 'ellipsis'],
-      () => ['writing-mode', pick(['vertical-rl', 'sideways-lr'])],
-      () => ['direction', 'rtl'],
-      () => ['text-transform', pick(['uppercase', 'capitalize'])],
-      () => ['font-variant', 'small-caps'],
-      () => ['vertical-align', pick(['super', 'middle', '-5px'])],
-      () => ['-webkit-text-security', 'disc'],
-      () => ['line-clamp', '1']
+      ['word-spacing', ['0.16em !important', '0.1em !important', '3px']],
+      ['text-indent', ['-9999px', '-999em', '10px']],
+      ['text-align', ['right', 'center', 'justify']],
+      ['text-decoration', ['none', 'underline', 'line-through red', 'none']],
+      ['white-space', ['nowrap', 'pre', 'pre-wrap']],
+      ['text-overflow', 'ellipsis'],
+      ['writing-mode', ['vertical-rl', 'sideways-lr']],
+      ['direction', 'rtl'],
+      ['text-transform', ['uppercase', 'capitalize']],
+      ['font-variant', 'small-caps'],
+      ['vertical-align', ['super', 'middle', '-5px']],
+      ['-webkit-text-security', 'disc'],
+      ['line-clamp', '1']
     ],
     vis: [
-      () => ['visibility', pick(w('hidden visible collapse visible hidden'))],
-      () => ['display', 'none'],
-      () => ['content-visibility', pick(w('hidden auto visible hidden'))],
-      () => [
+      ['visibility', w('hidden visible collapse visible hidden')],
+      ['display', 'none'],
+      ['content-visibility', w('hidden auto visible hidden')],
+      [
         'clip',
-        pick([
+        [
           'rect(0,0,0,0)',
           'rect(1px,1px,1px,1px)',
           'rect(0px, 20px, 20px, 0px)',
           'auto'
-        ])
+        ]
       ],
-      () => [
+      [
         'clip-path',
-        pick([
+        [
           'inset(50%)',
           'inset(100%)',
           'circle(0)',
@@ -548,14 +495,14 @@ function makeCase(seed, idx) {
           'inset(0)',
           'polygon(0 0, 0 0, 0 0)',
           'inset(49%)'
-        ])
+        ]
       ],
-      () => ['opacity', '0'],
-      () => ['pointer-events', 'none'],
-      () => ['height', '0'],
-      () => ['width', '1px'],
-      () => ['interactivity', 'inert'],
-      () => ['user-select', 'none']
+      ['opacity', '0'],
+      ['pointer-events', 'none'],
+      ['height', '0'],
+      ['width', '1px'],
+      ['interactivity', 'inert'],
+      ['user-select', 'none']
     ]
   };
   const style = (
@@ -564,8 +511,8 @@ function makeCase(seed, idx) {
   ) => {
     const s = {};
     for (let i = 0; i < n; i++) {
-      const [k, v] = pick(STYLE[pick(groups)])();
-      s[k] = v;
+      const [k, v] = pick(STYLE[pick(groups)]);
+      s[k] = valueOf(v);
     }
     return s;
   };
@@ -583,20 +530,14 @@ function makeCase(seed, idx) {
       () => ` ${pick(IDS)}\n${pick(IDS)} nope`,
       () => pick(IDS)
     ])();
-  const ariaVal = k => {
-    const v = ARIA[k];
-    return Array.isArray(v)
-      ? pick(v)
-      : v === 'id'
-        ? pick([pick(IDS), '', 'missing'])
-        : v === 'ids'
-          ? ids()
-          : v === 'bool'
-            ? pick(['true', 'true', 'false', '', 'x'])
-            : v === 'int'
-              ? pick(['1', '2', '5', '-1', '0', 'x', '', '2.5', '100'])
-              : text();
+  const ARIA_TYPES = {
+    id: () => pick([pick(IDS), '', 'missing']),
+    ids,
+    bool: ['true', 'true', 'false', '', 'x'],
+    int: ['1', '2', '5', '-1', '0', 'x', '', '2.5', '100'],
+    text
   };
+  const ariaVal = k => valueOf(ARIA_TYPES[ARIA[k]] ?? ARIA[k]);
   const aria = n =>
     Object.fromEntries(
       some(
@@ -635,31 +576,28 @@ function makeCase(seed, idx) {
       'data-url',
       () => `https://example.com/${'x'.repeat(int(5, 60))}?q="a"&b='c'`
     ],
-    [':bind', () => 'foo'],
-    ['@click', () => 'go("x")'],
-    ['v-on:click.prevent', () => 'x'],
-    ['xml:lang', () => pick(w('en fr xx'))],
-    ['xmlns:foo', () => 'bar'],
+    [':bind', 'foo'],
+    ['@click', 'go("x")'],
+    ['v-on:click.prevent', 'x'],
+    ['xml:lang', w('en fr xx')],
+    ['xmlns:foo', 'bar'],
     ['data-long', () => '<p class="q">\n'.repeat(int(1, 12))],
-    ['contenteditable', () => pick(['', 'true', 'false'])],
-    ['draggable', () => 'true'],
-    ['itemprop', () => 'name'],
-    ['onclick', () => 'return 1'],
-    ['align', () => 'center'],
-    ['bgcolor', () => pick(['red', '#eee'])],
-    ['nonce', () => 'abc'],
-    ['is', () => 'x-y'],
-    ['slot', () => pick(['s1', 's2', 'zz'])],
-    ['autofocus', () => ''],
-    ['popover', () => ''],
-    ['role', () => ''],
-    ['id', () => ''],
-    ['class', () => ' ']
+    ['contenteditable', ['', 'true', 'false']],
+    ['draggable', 'true'],
+    ['itemprop', 'name'],
+    ['onclick', 'return 1'],
+    ['align', 'center'],
+    ['bgcolor', ['red', '#eee']],
+    ['nonce', 'abc'],
+    ['is', 'x-y'],
+    ['slot', ['s1', 's2', 'zz']],
+    ['autofocus', ''],
+    ['popover', ''],
+    ['role', ''],
+    ['id', ''],
+    ['class', ' ']
   ];
   function decorate(n, k = 1) {
-    if (typeof n === 'string') {
-      return n;
-    }
     const a = n.a;
     if (chance(0.22 * k)) {
       a.id ??= pick(IDS);
@@ -714,8 +652,8 @@ function makeCase(seed, idx) {
       a.accesskey ??= pick(['a', 'b', 'A', '']);
     }
     if (chance(0.07 * k)) {
-      const [q, f] = pick(ODD);
-      a[q] ??= f();
+      const [q, v] = pick(ODD);
+      a[q] ??= valueOf(v);
     }
     if (chance(0.38 * k)) {
       Object.assign(n.s, style(pick([1, 1, 2, 3, 5])));
@@ -727,7 +665,7 @@ function makeCase(seed, idx) {
       chance(0.5)
         ? el(
             pick(TAGS_PHRASING),
-            chance(0.1) ? { href: href() } : {},
+            chance(0.1) && { href: href() },
             inline(d + 1)
           )
         : pick([
@@ -743,9 +681,7 @@ function makeCase(seed, idx) {
   const inline = (d = 0) =>
     d > 4
       ? [text()]
-      : Array.from({ length: pick([1, 1, 2, 3, 5]) }, () =>
-          chance(0.62) ? text() : phr(d)
-        );
+      : times(pick([1, 1, 2, 3, 5]), () => (chance(0.62) ? text() : phr(d)));
   const link = (d = 2) =>
     el(
       'a',
@@ -756,33 +692,24 @@ function makeCase(seed, idx) {
     el(
       'button',
       {
-        ...(chance(0.15) ? { type: pick(['submit', 'button', 'reset']) } : {}),
-        ...(chance(0.08) ? { disabled: '' } : {}),
-        ...(chance(0.08) ? { popovertarget: pick(IDS) } : {})
+        type: chance(0.15) && pick(['submit', 'button', 'reset']),
+        disabled: chance(0.08) && '',
+        popovertarget: chance(0.08) && pick(IDS)
       },
       chance(0.15) ? [] : inline(d + 1)
     );
   const img = () =>
     el('img', {
       src: pick([PX, PX, '', PX + '#camera.jpeg']),
-      ...(chance(0.75)
-        ? {
-            alt: pick([
-              '',
-              ' ',
-              text(),
-              text(),
-              'image of x',
-              'photo',
-              'camera.jpeg'
-            ])
-          }
-        : {}),
-      ...(chance(0.1) ? { usemap: '#m' } : {}),
-      ...(chance(0.06) ? { ismap: '' } : {}),
-      ...(chance(0.5)
-        ? { width: String(int(0, 60)), height: String(int(0, 40)) }
-        : {})
+      alt:
+        chance(0.75) &&
+        pick(['', ' ', text(), text(), 'image of x', 'photo', 'camera.jpeg']),
+      usemap: chance(0.1) && '#m',
+      ismap: chance(0.06) && '',
+      ...(chance(0.5) && {
+        width: String(int(0, 60)),
+        height: String(int(0, 40))
+      })
     });
   const TYPES = w(
     'text text checkbox radio button submit reset image hidden range number email password search tel url date color file month bogus'
@@ -808,18 +735,18 @@ function makeCase(seed, idx) {
   ];
   const input = () =>
     el('input', {
-      ...(chance(0.85) ? { type: pick(TYPES) } : {}),
-      ...(chance(0.3) ? { value: pick([text(), '5', '']) } : {}),
-      ...(chance(0.18) ? { placeholder: text() } : {}),
-      ...(chance(0.18) ? { autocomplete: pick(AUTO) } : {}),
-      ...(chance(0.15) ? { alt: text() } : {}),
-      ...(chance(0.08) ? { disabled: '' } : {}),
-      ...(chance(0.08) ? { checked: '' } : {}),
-      ...(chance(0.05) ? { readonly: '' } : {}),
-      ...(chance(0.05) ? { required: '' } : {}),
-      ...(chance(0.25) ? { name: pick(['n1', 'n2', 'r']) } : {}),
-      ...(chance(0.04) ? { list: pick(IDS) } : {}),
-      ...(chance(0.4) ? { id: pick(IDS) } : {})
+      type: chance(0.85) && pick(TYPES),
+      value: chance(0.3) && pick([text(), '5', '']),
+      placeholder: chance(0.18) && text(),
+      autocomplete: chance(0.18) && pick(AUTO),
+      alt: chance(0.15) && text(),
+      disabled: chance(0.08) && '',
+      checked: chance(0.08) && '',
+      readonly: chance(0.05) && '',
+      required: chance(0.05) && '',
+      name: chance(0.25) && pick(['n1', 'n2', 'r']),
+      list: chance(0.04) && pick(IDS),
+      id: chance(0.4) && pick(IDS)
     });
   const svg = (d = 2) =>
     el(
@@ -827,55 +754,47 @@ function makeCase(seed, idx) {
       {
         width: String(int(5, 80)),
         height: String(int(5, 60)),
-        ...(chance(0.35)
-          ? { role: pick(['img', 'image', 'graphics-document', 'none']) }
-          : {}),
-        ...(chance(0.15) ? { focusable: 'false' } : {})
+        role:
+          chance(0.35) && pick(['img', 'image', 'graphics-document', 'none']),
+        focusable: chance(0.15) && 'false'
       },
       [
-        chance(0.5)
-          ? el('title', chance(0.3) ? { id: pick(IDS) } : {}, [text()])
-          : null,
-        chance(0.4)
-          ? decorate(
-              el('circle', {
-                cx: '10',
-                cy: '10',
-                r: '8',
-                fill: pick(['red', '#777']),
-                ...(chance(0.3) ? { role: 'graphics-symbol' } : {})
-              })
-            )
-          : null,
-        chance(0.4)
-          ? decorate(el('text', { x: '2', y: '15' }, [text()]))
-          : null,
-        chance(0.25)
-          ? decorate(
-              el('g', {}, [
-                el('a', { href: href() }, [el('text', { y: '10' }, [text()])]),
-                el('path', { d: 'M0 0h10v10z' })
-              ])
-            )
-          : null,
-        chance(0.25) && d < 4
-          ? el('foreignObject', { width: '40', height: '20' }, [
-              decorate(el('div', {}, inline(d + 1)))
+        chance(0.5) && el('title', chance(0.3) && { id: pick(IDS) }, [text()]),
+        chance(0.4) &&
+          decorate(
+            el('circle', {
+              cx: '10',
+              cy: '10',
+              r: '8',
+              fill: pick(['red', '#777']),
+              role: chance(0.3) && 'graphics-symbol'
+            })
+          ),
+        chance(0.4) && decorate(el('text', { x: '2', y: '15' }, [text()])),
+        chance(0.25) &&
+          decorate(
+            el('g', {}, [
+              el('a', { href: href() }, [el('text', { y: '10' }, [text()])]),
+              el('path', { d: 'M0 0h10v10z' })
             ])
-          : null
+          ),
+        chance(0.25) &&
+          d < 4 &&
+          el('foreignObject', { width: '40', height: '20' }, [
+            decorate(el('div', {}, inline(d + 1)))
+          ])
       ]
     );
 
   const wrapHidden = kids =>
     pick([
       () =>
-        el('details', chance(0.4) ? { open: '' } : {}, [
-          chance(0.8)
-            ? decorate(el('summary', {}, chance(0.15) ? [] : inline(2)))
-            : null,
+        el('details', chance(0.4) && { open: '' }, [
+          chance(0.8) &&
+            decorate(el('summary', {}, chance(0.15) ? [] : inline(2))),
           kids
         ]),
-      () => el('dialog', chance(0.5) ? { open: '' } : {}, kids),
+      () => el('dialog', chance(0.5) && { open: '' }, kids),
       () => el('div', { inert: '' }, kids),
       () => el('div', { hidden: '' }, kids),
       () => el('div', { hidden: 'until-found' }, kids),
@@ -903,9 +822,9 @@ function makeCase(seed, idx) {
     const cols = int(1, 5),
       rows = pick([1, 2, 3, 4, 6]),
       idy = () => (chance(0.3) ? { id: pick(IDS) } : {});
-    const role = chance(0.3)
-      ? pick(['table', 'grid', 'treegrid', 'none', 'presentation'])
-      : undefined;
+    const role =
+      chance(0.3) &&
+      pick(['table', 'grid', 'treegrid', 'none', 'presentation']);
     const cell = (i, j) => {
       const th = chance(i === 0 || j === 0 ? 0.7 : 0.1);
       return decorate(
@@ -913,32 +832,25 @@ function makeCase(seed, idx) {
           th ? 'th' : 'td',
           {
             ...idy(),
-            ...(chance(0.13)
-              ? { colspan: pick(['2', '3', '0', '100', 'x', '-1']) }
-              : {}),
-            ...(chance(0.13)
-              ? { rowspan: pick(['2', '3', '0', '70', '1.5']) }
-              : {}),
-            ...(chance(th ? 0.3 : 0.05)
-              ? { scope: pick(['row', 'col', 'rowgroup', 'colgroup', 'x', '']) }
-              : {}),
-            ...(chance(0.15) ? { headers: ids() } : {}),
-            ...(chance(0.05) ? { abbr: 'x' } : {})
+            colspan: chance(0.13) && pick(['2', '3', '0', '100', 'x', '-1']),
+            rowspan: chance(0.13) && pick(['2', '3', '0', '70', '1.5']),
+            scope:
+              chance(th ? 0.3 : 0.05) &&
+              pick(['row', 'col', 'rowgroup', 'colgroup', 'x', '']),
+            headers: chance(0.15) && ids(),
+            abbr: chance(0.05) && 'x'
           },
           chance(0.12) ? [] : d < 2 && chance(0.05) ? [table(d + 2)] : inline(3)
         ),
         0.4
       );
     };
-    const trs = Array.from({ length: rows }, (_, i) =>
+    const trs = times(rows, i =>
       decorate(
         el(
           'tr',
-          chance(0.06) ? { role: pick(['row', 'none', 'presentation']) } : {},
-          Array.from(
-            { length: chance(0.85) ? cols : int(0, cols + 1) },
-            (_, j) => cell(i, j)
-          )
+          chance(0.06) && { role: pick(['row', 'none', 'presentation']) },
+          times(chance(0.85) ? cols : int(0, cols + 1), j => cell(i, j))
         ),
         0.25
       )
@@ -947,18 +859,15 @@ function makeCase(seed, idx) {
       el(
         'table',
         {
-          ...(role ? { role } : {}),
-          ...(chance(0.15) ? { summary: pick(['same', text()]) } : {}),
-          ...(chance(0.1) ? { border: '1' } : {}),
-          ...(chance(0.05) ? { datatable: '0' } : {})
+          role,
+          summary: chance(0.15) && pick(['same', text()]),
+          border: chance(0.1) && '1',
+          datatable: chance(0.05) && '0'
         },
         [
-          chance(0.25)
-            ? el('caption', {}, [chance(0.5) ? 'same' : text()])
-            : null,
-          chance(0.15)
-            ? el('colgroup', {}, [el('col', { span: '2' }), el('col')])
-            : null,
+          chance(0.25) && el('caption', {}, [chance(0.5) ? 'same' : text()]),
+          chance(0.15) &&
+            el('colgroup', {}, [el('col', { span: '2' }), el('col')]),
           chance(0.4) ? el('thead', {}, trs.slice(0, 1)) : trs.slice(0, 1),
           chance(0.7)
             ? decorate(el('tbody', {}, trs.slice(1)), 0.3)
@@ -979,21 +888,19 @@ function makeCase(seed, idx) {
               el(
                 'select',
                 {
-                  ...(chance(0.1) ? { multiple: '' } : {}),
-                  ...(chance(0.2) ? { size: '3' } : {})
+                  multiple: chance(0.1) && '',
+                  size: chance(0.2) && '3'
                 },
-                Array.from({ length: int(0, 4) }, () =>
+                times(int(0, 4), () =>
                   chance(0.1)
                     ? el('optgroup', { label: text() }, [
                         el('option', {}, [text()])
                       ])
-                    : el('option', chance(0.2) ? { selected: '' } : {}, [
-                        text()
-                      ])
+                    : el('option', chance(0.2) && { selected: '' }, [text()])
                 )
               ),
             () =>
-              el('textarea', chance(0.2) ? { placeholder: text() } : {}, [
+              el('textarea', chance(0.2) && { placeholder: text() }, [
                 chance(0.3) ? text() : ''
               ]),
             () =>
@@ -1025,7 +932,7 @@ function makeCase(seed, idx) {
         decorate(
           el(
             'label',
-            chance(0.8) ? { for: chance(0.9) ? c.a.id : pick(IDS) } : {},
+            chance(0.8) && { for: chance(0.9) ? c.a.id : pick(IDS) },
             inline(3)
           )
         );
@@ -1040,14 +947,13 @@ function makeCase(seed, idx) {
     };
     return el(
       chance(0.75) ? 'form' : 'fieldset',
-      chance(0.2) ? { name: text(), 'aria-label': text() } : {},
+      chance(0.2) && { name: text(), 'aria-label': text() },
       [
-        chance(0.2) ? el('legend', {}, [text()]) : null,
-        Array.from({ length: int(1, 5) }, field),
-        chance(0.5) ? button() : null,
-        chance(0.1)
-          ? el('datalist', { id: pick(IDS) }, [el('option', { value: 'a' })])
-          : null
+        chance(0.2) && el('legend', {}, [text()]),
+        times(int(1, 5), field),
+        chance(0.5) && button(),
+        chance(0.1) &&
+          el('datalist', { id: pick(IDS) }, [el('option', { value: 'a' })])
       ]
     );
   }
@@ -1057,11 +963,11 @@ function makeCase(seed, idx) {
         const cr = chance(0.85) ? CHILD[role] : pick(ROLES);
         const n = decorate(
           el(
-            pick(w('div span li a button')),
+            word('div span li a button'),
             {
               role: cr,
-              ...(chance(0.3) ? aria(1) : {}),
-              ...(NAMED[cr] && chance(0.3) ? { tabindex: '0' } : {})
+              ...(chance(0.3) && aria(1)),
+              tabindex: NAMED.includes(cr) && chance(0.3) && '0'
             },
             CHILD[cr] && d < 3 && chance(0.6)
               ? [el('div', { role: CHILD[cr] }, inline(3))]
@@ -1072,59 +978,57 @@ function makeCase(seed, idx) {
         return chance(0.15)
           ? el(
               'div',
-              chance(0.5)
-                ? { role: pick(['none', 'presentation', 'group']) }
-                : {},
+              chance(0.5) && { role: pick(['none', 'presentation', 'group']) },
               [n]
             )
           : n;
       };
     return el(
-      pick(w('div ul span section table')),
+      word('div ul span section table'),
       {
         role,
-        ...(chance(0.25) ? { 'aria-owns': ids() } : {}),
-        ...(chance(0.1) ? { 'aria-busy': 'true' } : {}),
-        ...(chance(0.3) ? { 'aria-label': text() } : {}),
-        ...(chance(0.3) ? { id: pick(IDS) } : {})
+        'aria-owns': chance(0.25) && ids(),
+        'aria-busy': chance(0.1) && 'true',
+        'aria-label': chance(0.3) && text(),
+        id: chance(0.3) && pick(IDS)
       },
-      chance(0.1) ? [] : Array.from({ length: int(1, 5) }, kid)
+      chance(0.1) ? [] : times(int(1, 5), kid)
     );
   };
   const roleOne = () => {
-    const role = chance(0.5) ? pick(Object.keys(NAMED)) : pick(ROLES);
+    const role = chance(0.5) ? pick(NAMED) : pick(ROLES);
     return decorate(
       el(
-        pick(w('div span p a button section h2 li')),
+        word('div span p a button section h2 li'),
         {
           role,
-          ...(chance(0.6) ? aria(int(1, 3)) : {}),
-          ...(chance(0.35) ? { tabindex: '0' } : {})
+          ...(chance(0.6) && aria(int(1, 3))),
+          tabindex: chance(0.35) && '0'
         },
         chance(0.2) ? [] : inline(3)
       ),
       0.6
     );
   };
-  const layers = d => {
+  const layers = () => {
     const W = int(60, 300),
       H = int(20, 90);
     return el(
       'div',
       {},
-      Array.from({ length: int(2, 5) }, () =>
+      times(int(2, 5), () =>
         decorate(
-          el(pick(w('div p span div')), {}, chance(0.65) ? inline(3) : [], {
-            position: pick(w('absolute absolute relative fixed static')),
+          el(word('div p span div'), {}, chance(0.65) ? inline(3) : [], {
+            position: word('absolute absolute relative fixed static'),
             left: `${num(-10, W / 2)}px`,
             top: `${num(-10, H / 2)}px`,
             width: `${num(5, W)}px`,
             height: `${num(5, H)}px`,
-            ...(chance(0.75) ? { background: color() } : {}),
-            ...(chance(0.45) ? { 'z-index': pick(w('0 1 2 -1 5')) } : {}),
-            ...(chance(0.25) ? { opacity: String(num(0, 1)) } : {}),
-            ...(chance(0.18) ? { 'mix-blend-mode': pick(BLEND) } : {}),
-            ...(chance(0.7) ? { color: color() } : {})
+            background: chance(0.75) && color(),
+            'z-index': chance(0.45) && word('0 1 2 -1 5'),
+            opacity: chance(0.25) && String(num(0, 1)),
+            'mix-blend-mode': chance(0.18) && pick(BLEND),
+            color: chance(0.7) && color()
           }),
           0.4
         )
@@ -1133,73 +1037,69 @@ function makeCase(seed, idx) {
         position: 'relative',
         width: `${W}px`,
         height: `${H}px`,
-        ...(chance(0.5) ? { background: color() } : {})
+        background: chance(0.5) && color()
       }
     );
   };
   const contrast = () =>
     el(
-      pick(w('p div span')),
+      word('p div span'),
       {},
       [
         text(),
         decorate(
           el('span', {}, [some(WORDS, 3).join(' ')], {
             color: color(),
-            ...(chance(0.3)
-              ? { 'text-shadow': pick([shadow(), outline(color())]) }
-              : {})
+            'text-shadow': chance(0.3) && pick([shadow(), outline(color())])
           }),
           0.3
         ),
-        chance(0.5)
-          ? el('a', { href: href() }, [some(WORDS, 2).join(' ')], {
-              color: color(),
-              ...(chance(0.7) ? { 'text-decoration': 'none' } : {})
-            })
-          : null,
+        chance(0.5) &&
+          el('a', { href: href() }, [some(WORDS, 2).join(' ')], {
+            color: color(),
+            'text-decoration': chance(0.7) && 'none'
+          }),
         ` ${some(WORDS, 6).join(' ')}`
       ],
       {
         color: color(),
-        ...(chance(0.8) ? { background: color() } : {}),
-        ...(chance(0.3)
-          ? { 'font-size': pick(['18pt', '14pt', '24px', '10px']) }
-          : {})
+        background: chance(0.8) && color(),
+        'font-size': chance(0.3) && pick(['18pt', '14pt', '24px', '10px'])
       }
     );
   const targets = () =>
     el(
       pick(['div', 'nav', 'p', 'ul']),
       {},
-      Array.from({ length: int(2, pick([5, 12])) }, () => {
+      times(int(2, pick([5, 12])), () => {
         const n = decorate(chance(0.5) ? button() : link(), 0.4);
         Object.assign(n.s, {
-          display: pick(w('inline-block inline block inline-block')),
-          ...(chance(0.7)
-            ? { width: `${num(8, 40)}px`, height: `${num(8, 40)}px` }
-            : {}),
-          ...(chance(0.4) ? { margin: `${num(-12, 12)}px` } : {}),
-          ...(chance(0.15) ? { position: 'absolute' } : {})
+          display: word('inline-block inline block inline-block'),
+          ...(chance(0.7) && {
+            width: `${num(8, 40)}px`,
+            height: `${num(8, 40)}px`
+          }),
+          ...(chance(0.4) && { margin: `${num(-12, 12)}px` }),
+          ...(chance(0.15) && { position: 'absolute' })
         });
         return n;
       }),
-      chance(0.3) ? { 'font-size': '10px', 'line-height': '1' } : {}
+      chance(0.3) && { 'font-size': '10px', 'line-height': '1' }
     );
-  const list = d =>
+  const list = () =>
     pick([
       () =>
         el(
           pick(['ul', 'ol', 'menu']),
-          chance(0.1) ? { role: pick(['list', 'none', 'tablist']) } : {},
-          Array.from({ length: int(0, 5) }, () =>
+          chance(0.1) && { role: pick(['list', 'none', 'tablist']) },
+          times(int(0, 5), () =>
             chance(0.9)
               ? decorate(
                   el(
                     'li',
-                    chance(0.1)
-                      ? { role: pick(['none', 'listitem', 'tab', 'menuitem']) }
-                      : {},
+                    chance(0.1) && {
+                      role: pick(['none', 'listitem', 'tab', 'menuitem'])
+                    },
                     inline(3)
                   ),
                   0.4
@@ -1211,7 +1111,7 @@ function makeCase(seed, idx) {
         el(
           'dl',
           {},
-          Array.from({ length: int(0, 6) }, () =>
+          times(int(0, 6), () =>
             pick([
               () => el('dt', {}, inline(3)),
               () => el('dd', {}, inline(3)),
@@ -1228,19 +1128,18 @@ function makeCase(seed, idx) {
     el(
       pick(['div', 'section', 'pre', 'ul']),
       {
-        ...(chance(0.3) ? { tabindex: pick(['0', '-1']) } : {}),
-        ...(chance(0.15)
-          ? { role: pick(['combobox', 'listbox', 'region', 'log']) }
-          : {})
+        tabindex: chance(0.3) && pick(['0', '-1']),
+        role: chance(0.15) && pick(['combobox', 'listbox', 'region', 'log'])
       },
-      Array.from({ length: int(2, 5) }, () => block(d + 1)),
+      times(int(2, 5), () => block(d + 1)),
       {
-        overflow: pick(w('auto scroll hidden auto')),
+        overflow: word('auto scroll hidden auto'),
         height: `${num(20, 90)}px`,
-        ...(chance(0.4)
-          ? { width: `${num(50, 200)}px`, 'white-space': 'nowrap' }
-          : {}),
-        ...(chance(0.3) ? { position: 'relative' } : {})
+        ...(chance(0.4) && {
+          width: `${num(50, 200)}px`,
+          'white-space': 'nowrap'
+        }),
+        position: chance(0.3) && 'relative'
       }
     );
   const media = () =>
@@ -1249,32 +1148,26 @@ function makeCase(seed, idx) {
         el(
           'audio',
           {
-            ...(chance(0.5) ? { autoplay: '' } : {}),
-            ...(chance(0.5) ? { controls: '' } : {}),
-            ...(chance(0.2) ? { muted: '' } : {}),
-            ...(chance(0.2) ? { loop: '' } : {}),
+            autoplay: chance(0.5) && '',
+            controls: chance(0.5) && '',
+            muted: chance(0.2) && '',
+            loop: chance(0.2) && '',
             src: '/beep.wav'
           },
-          [
-            chance(0.3)
-              ? el('track', { kind: 'captions', src: '/x.vtt' })
-              : null
-          ]
+          [chance(0.3) && el('track', { kind: 'captions', src: '/x.vtt' })]
         ),
       () =>
         el('video', { controls: '', width: '50', height: '30' }, [
-          chance(0.5)
-            ? el('track', { kind: pick(['captions', 'subtitles']) })
-            : null
+          chance(0.5) && el('track', { kind: pick(['captions', 'subtitles']) })
         ]),
       () =>
         el(
           'object',
           {
             data: pick([PX, '/missing']),
-            ...(chance(0.3) ? { title: text() } : {})
+            title: chance(0.3) && text()
           },
-          [chance(0.5) ? text() : null]
+          [chance(0.5) && text()]
         ),
       () => el('embed', { type: 'image/gif', src: PX }),
       () => [
@@ -1290,11 +1183,11 @@ function makeCase(seed, idx) {
             shape: 'rect',
             coords: '0,0,20,20',
             href: href(),
-            ...(chance(0.6) ? { alt: text() } : {})
+            alt: chance(0.6) && text()
           }),
           el('area', {
             shape: 'default',
-            ...(chance(0.5) ? { href: href() } : {})
+            href: chance(0.5) && href()
           })
         ])
       ],
@@ -1311,7 +1204,7 @@ function makeCase(seed, idx) {
       () =>
         el('iframe', {
           src: 'about:blank',
-          ...(chance(0.5) ? { title: text() } : {})
+          title: chance(0.5) && text()
         })
     ])();
   const CLOB = w(
@@ -1321,20 +1214,20 @@ function makeCase(seed, idx) {
     el(
       'form',
       {
-        ...(chance(0.5) ? { class: 'c1' } : {}),
-        ...(chance(0.3) ? { role: 'search' } : {})
+        class: chance(0.5) && 'c1',
+        role: chance(0.3) && 'search'
       },
       [
         some(CLOB, int(1, 3)).map(n =>
           el(pick(['input', 'input', 'button', 'select']), {
             [pick(['name', 'name', 'id'])]: n,
-            ...(chance(0.4) ? { 'aria-label': 'x' } : {})
+            'aria-label': chance(0.4) && 'x'
           })
         ),
         contrast()
       ]
     );
-  const repeat = d => {
+  const repeat = () => {
     const proto = pick([
       () =>
         el('li', { class: 'row' }, [
@@ -1354,7 +1247,7 @@ function makeCase(seed, idx) {
     return el(
       proto.t === 'li' ? 'ul' : 'div',
       { class: 'c3' },
-      Array.from({ length: n }, () => {
+      times(n, () => {
         const c = structuredClone(proto);
         if (chance(0.12)) {
           decorate(c);
@@ -1367,38 +1260,33 @@ function makeCase(seed, idx) {
     );
   };
   const shadowHost = d => {
-    const n = el(
-      pick(w('div section x-card my-el span article h2 nav p')),
-      {},
-      [
-        Array.from({ length: int(0, 3) }, () => {
-          const k = block(d + 2);
-          const e = [k].flat()[0];
-          if (typeof e === 'object' && chance(0.5)) {
-            e.a.slot = pick(['s1', 's2']);
-          }
-          return k;
-        }),
-        chance(0.4) ? text() : null
-      ]
-    );
+    const n = el(word('div section x-card my-el span article h2 nav p'), {}, [
+      times(int(0, 3), () => {
+        const k = block(d + 2);
+        const e = [k].flat()[0];
+        if (typeof e === 'object' && chance(0.5)) {
+          e.a.slot = pick(['s1', 's2']);
+        }
+        return k;
+      }),
+      chance(0.4) && text()
+    ]);
     n.sh = [
-      chance(0.4)
-        ? el('style', {}, [
-            css(
-              int(1, 3),
-              chance(0.4)
-                ? [':host', '::slotted(*)', '.c1', '*']
-                : ['.c1', 'span', 'p']
-            )
-          ])
-        : null,
-      Array.from({ length: int(1, 3) }, () =>
+      chance(0.4) &&
+        el('style', {}, [
+          css(
+            int(1, 3),
+            chance(0.4)
+              ? [':host', '::slotted(*)', '.c1', '*']
+              : ['.c1', 'span', 'p']
+          )
+        ]),
+      times(int(1, 3), () =>
         chance(0.45)
           ? decorate(
               el(
                 'slot',
-                chance(0.5) ? { name: pick(['s1', 's2']) } : {},
+                chance(0.5) && { name: pick(['s1', 's2']) },
                 chance(0.4) ? inline(3) : []
               ),
               0.4
@@ -1416,22 +1304,20 @@ function makeCase(seed, idx) {
     }
     return decorate(n, 0.7);
   };
-  const frame = d => {
+  const frame = () => {
     const n = el('iframe', {
-      ...(chance(0.7)
-        ? { title: pick([text(), 'same frame', 'same frame']) }
-        : {}),
-      ...(chance(0.15) ? { tabindex: '-1' } : {}),
-      ...(chance(0.05) ? { role: pick(['none', 'presentation']) } : {}),
-      ...(chance(0.08) ? { sandbox: '' } : {}),
+      title: chance(0.7) && pick([text(), 'same frame', 'same frame']),
+      tabindex: chance(0.15) && '-1',
+      role: chance(0.05) && pick(['none', 'presentation']),
+      sandbox: chance(0.08) && '',
       width: String(int(0, 400)),
       height: String(pick([0, 1, int(40, 200)])),
-      ...(chance(0.3) ? { id: pick(IDS) } : {})
+      id: chance(0.3) && pick(IDS)
     });
-    n.fr = document(d + 1);
+    n.fr = document(true);
     return decorate(n, 0.3);
   };
-  const custom = d =>
+  const custom = () =>
     decorate(
       el(
         pick(['x-card', 'my-el', 'foo-bar.baz', 'unknown', 'font-face']),
@@ -1439,22 +1325,17 @@ function makeCase(seed, idx) {
         inline(2)
       )
     );
-  const same = () => {
-    const t = some(WORDS, 2).join(' ');
-    return t;
-  };
-  // hand-written shapes for rule outcomes random markup rarely reaches
-  const special = d =>
+  const special = () =>
     pick([
       () =>
         el('audio', {
           autoplay: '',
           src: '/beep.wav',
-          ...(chance(0.4) ? { loop: '' } : {}),
-          ...(chance(0.3) ? { controls: '' } : {})
+          loop: chance(0.4) && '',
+          controls: chance(0.3) && ''
         }),
       () => {
-        const t = same();
+        const t = some(WORDS, 2).join(' ');
         return el(pick(['a', 'button']), { href: '/a' }, [
           el('img', { src: PX, alt: chance(0.7) ? t : ` ${t.toUpperCase()} ` }),
           t
@@ -1465,7 +1346,7 @@ function makeCase(seed, idx) {
           el('img', { src: PX, ismap: '', alt: 'map' })
         ]),
       () =>
-        Array.from({ length: 2 }, () =>
+        times(2, () =>
           el('iframe', {
             src: 'about:blank',
             title: pick(['same frame', 'same frame ', 'other'])
@@ -1476,7 +1357,7 @@ function makeCase(seed, idx) {
           type: pick(['checkbox', 'radio']),
           'aria-checked': pick(['true', 'false', 'mixed', '']),
           'aria-label': 'x',
-          ...(chance(0.5) ? { checked: '' } : {})
+          checked: chance(0.5) && ''
         }),
       () => {
         const i = pick(IDS);
@@ -1486,7 +1367,7 @@ function makeCase(seed, idx) {
             'aria-label': 'x',
             'aria-invalid': pick(['true', 'false']),
             'aria-errormessage': pick([i, `${i} missing`, 'missing']),
-            ...(chance(0.3) ? { 'aria-describedby': i } : {})
+            'aria-describedby': chance(0.3) && i
           }),
           el(
             'div',
@@ -1504,7 +1385,7 @@ function makeCase(seed, idx) {
         ];
       },
       () => {
-        const t = same();
+        const t = some(WORDS, 2).join(' ');
         return el(
           pick(['button', 'a']),
           {
@@ -1534,14 +1415,11 @@ function makeCase(seed, idx) {
           pick(['img', 'div', 'ul', 'h2', 'table']),
           {
             role: pick(['none', 'presentation']),
-            ...(chance(0.5) ? { tabindex: '0' } : {}),
-            ...(chance(0.6)
-              ? {
-                  [pick(['aria-label', 'aria-live', 'aria-describedby'])]:
-                    'polite'
-                }
-              : {}),
-            ...(chance(0.4) ? { alt: '' } : {})
+            tabindex: chance(0.5) && '0',
+            ...(chance(0.6) && {
+              [pick(['aria-label', 'aria-live', 'aria-describedby'])]: 'polite'
+            }),
+            alt: chance(0.4) && ''
           },
           []
         ),
@@ -1550,7 +1428,7 @@ function makeCase(seed, idx) {
           'a',
           { href: '/big' },
           [text()].concat(
-            Array.from({ length: pick([3, 12, 45]) }, () =>
+            times(pick([3, 12, 45]), () =>
               el('button', { 'aria-label': 'n' }, [], {
                 position: 'absolute',
                 left: `${num(0, 180)}px`,
@@ -1579,7 +1457,7 @@ function makeCase(seed, idx) {
             el('a', { href: '/in-text' }, [some(WORDS, 2).join(' ')], {
               color: chance(0.6) ? c : color(),
               'text-decoration': 'none',
-              ...(chance(0.6) ? { background: color() } : {})
+              background: chance(0.6) && color()
             }),
             ' ',
             some(WORDS, 6).join(' ')
@@ -1590,9 +1468,9 @@ function makeCase(seed, idx) {
       () =>
         el('span', {
           'aria-braillelabel': 'x',
-          ...(chance(0.5) ? { 'aria-label': 'y' } : {}),
+          'aria-label': chance(0.5) && 'y',
           'aria-brailleroledescription': 'z',
-          ...(chance(0.5) ? { 'aria-roledescription': pick(['', 'q']) } : {}),
+          'aria-roledescription': chance(0.5) && pick(['', 'q']),
           role: 'img'
         }),
       () => [
@@ -1605,7 +1483,7 @@ function makeCase(seed, idx) {
       () =>
         el('table', {}, [
           el('tr', {}, [el('td', { colspan: '3' }, ['Fake caption'])]),
-          ...Array.from({ length: 4 }, (_, i) =>
+          ...times(4, i =>
             el(
               'tr',
               {},
@@ -1629,7 +1507,7 @@ function makeCase(seed, idx) {
         el(
           'div',
           {},
-          Array.from({ length: pick([30, 60]) }, (_, i) =>
+          times(pick([30, 60]), i =>
             el(
               'span',
               { class: `c${i % 3}` },
@@ -1694,7 +1572,7 @@ function makeCase(seed, idx) {
         ? [
             () => {
               frames++;
-              return frame(depth);
+              return frame();
             }
           ]
         : [])
@@ -1710,7 +1588,7 @@ function makeCase(seed, idx) {
         {},
         t === 'hr'
           ? []
-          : Array.from({ length: pick([1, 1, 2, 3, 4]) }, () =>
+          : times(pick([1, 1, 2, 3, 4]), () =>
               chance(0.45) ? block(d + 1) : inline(d)
             )
       )
@@ -1718,44 +1596,36 @@ function makeCase(seed, idx) {
   };
   const hidden = d =>
     wrapHidden([
-      Array.from({ length: int(1, 3) }, () => block(d + 1)),
-      chance(0.5) ? decorate(button()) : null
+      times(int(1, 3), () => block(d + 1)),
+      chance(0.5) && decorate(button())
     ]);
   const landmark = d =>
     decorate(
       el(
-        pick(w('header footer main nav aside section form div search')),
+        word('header footer main nav aside section form div search'),
         {
-          ...(chance(0.4)
-            ? {
-                role: pick(
-                  w(
-                    'banner contentinfo main navigation complementary region search form'
-                  )
-                )
-              }
-            : {}),
-          ...(chance(0.3) ? { 'aria-label': pick(['same', text()]) } : {})
+          role:
+            chance(0.4) &&
+            word(
+              'banner contentinfo main navigation complementary region search form'
+            ),
+          'aria-label': chance(0.3) && pick(['same', text()])
         },
-        Array.from({ length: int(1, 3) }, () => block(d + 1))
+        times(int(1, 3), () => block(d + 1))
       ),
       0.4
     );
   const heads = () =>
-    Array.from({ length: int(1, 4) }, () =>
+    times(int(1, 4), () =>
       decorate(
         chance(0.85)
           ? el(`h${int(1, 6)}`, {}, chance(0.1) ? [] : inline(3))
           : el(
               pick(['div', 'p']),
-              chance(0.6)
-                ? {
-                    role: 'heading',
-                    ...(chance(0.6)
-                      ? { 'aria-level': ariaVal('aria-level') }
-                      : {})
-                  }
-                : {},
+              chance(0.6) && {
+                role: 'heading',
+                ...(chance(0.6) && { 'aria-level': ariaVal('aria-level') })
+              },
               [text()],
               { 'font-size': '22px', 'font-weight': 'bold' }
             ),
@@ -1789,7 +1659,7 @@ function makeCase(seed, idx) {
       '::selection'
     ]
   ) {
-    return Array.from({ length: n }, () => {
+    return times(n, () => {
       const s = style(int(1, 4));
       if (chance(0.13)) {
         s.content = pick(['"x"', '""', 'none']);
@@ -1809,71 +1679,64 @@ function makeCase(seed, idx) {
         : chance(0.03)
           ? `@media (orientation: ${pick(['landscape', 'portrait'])}) { body { transform: rotate(${pick(['90deg', '0.25turn', '180deg', '100grad'])}) } }`
           : rule;
-    }).join('\n');
+    });
   }
-  let depth = 0;
-  function document(d = 0) {
-    depth = d;
-    const n = d ? int(1, 4) : pick([3, 5, 8, 12, 16]);
-    const body = Array.from({ length: n }, () => block(d ? 2 : 0));
-    const root = chance(0.4)
+  function document(framed = false) {
+    const blocks = times(framed ? int(1, 4) : pick([3, 5, 8, 12, 16]), () =>
+      block(framed ? 2 : 0)
+    );
+    const content = chance(0.4)
       ? [
-          chance(0.6)
-            ? el('a', { href: pick(['#main', '#i1', '#nope']) }, [
-                'Skip to main content'
-              ])
-            : null,
-          el('header', {}, body.slice(0, 1)),
-          el('main', { id: 'main' }, body.slice(1)),
-          chance(0.5) ? el('footer', {}, [text()]) : null
+          chance(0.6) &&
+            el('a', { href: pick(['#main', '#i1', '#nope']) }, [
+              'Skip to main content'
+            ]),
+          el('header', {}, blocks.slice(0, 1)),
+          el('main', { id: 'main' }, blocks.slice(1)),
+          chance(0.5) && el('footer', {}, [text()])
         ]
-      : body;
-    depth = d;
-    return {
-      doctype: chance(0.9),
-      html: {
-        ...(chance(0.8)
-          ? { lang: pick(['en', 'en', 'en', 'fr', 'xx', '', 'en-US']) }
-          : {}),
-        ...(chance(0.06) ? { 'xml:lang': pick(['en', 'fr']) } : {})
-      },
-      htmlStyle: chance(0.12) ? style(int(1, 2), ['paint', 'box']) : {},
-      head: [
-        chance(0.85) ? el('title', {}, [text()]) : null,
-        chance(0.35)
-          ? el('meta', {
-              name: 'viewport',
-              content: pick([
-                'width=device-width',
-                'user-scalable=no',
-                'maximum-scale=1.5',
-                'maximum-scale=6,user-scalable=yes',
-                'x',
-                'maximum-scale=yes',
-                'maximum-scale=3',
-                'user-scalable=0,initial-scale=1'
-              ])
-            })
-          : null,
-        chance(0.05)
-          ? el('meta', {
-              'http-equiv': 'refresh',
-              content: pick(['7200', '80000; url=/x', '99999'])
-            })
-          : null,
-        chance(0.75) ? el('style', {}, [css(int(1, 5))]) : null,
-        chance(0.1) ? el('link', { rel: 'stylesheet', href: '/ext.css' }) : null
-      ].filter(Boolean),
-      body: decorate(
-        {
-          t: 'body',
-          a: chance(0.03) ? { 'aria-hidden': 'true' } : {},
-          s: chance(0.3) ? style(2, ['paint', 'box', 'pos']) : {},
-          c: root.flat(9).filter(Boolean)
-        },
-        0.25
-      )
+      : blocks;
+    const doctype = chance(0.9);
+    const attributes = {
+      lang: chance(0.8) && pick(['en', 'en', 'en', 'fr', 'xx', '', 'en-US']),
+      'xml:lang': chance(0.06) && pick(['en', 'fr'])
     };
+    const styles = chance(0.12) && style(int(1, 2), ['paint', 'box']);
+    const head = [
+      chance(0.85) && el('title', {}, [text()]),
+      chance(0.35) &&
+        el('meta', {
+          name: 'viewport',
+          content: pick([
+            'width=device-width',
+            'user-scalable=no',
+            'maximum-scale=1.5',
+            'maximum-scale=6,user-scalable=yes',
+            'x',
+            'maximum-scale=yes',
+            'maximum-scale=3',
+            'user-scalable=0,initial-scale=1'
+          ])
+        }),
+      chance(0.05) &&
+        el('meta', {
+          'http-equiv': 'refresh',
+          content: pick(['7200', '80000; url=/x', '99999'])
+        }),
+      chance(0.75) && el('style', {}, css(int(1, 5))),
+      chance(0.1) && el('link', { rel: 'stylesheet', href: '/ext.css' })
+    ];
+    const body = decorate(
+      el(
+        'body',
+        { 'aria-hidden': chance(0.03) && 'true' },
+        content,
+        chance(0.3) && style(2, ['paint', 'box', 'pos'])
+      ),
+      0.25
+    );
+    const root = el('html', attributes, [el('head', {}, head), body], styles);
+    return { doctype, root };
   }
   const page = document();
   const op = () => {
@@ -1922,8 +1785,8 @@ function makeCase(seed, idx) {
       () => ({ op: 'swap', i }),
       () => ({ op: 'clone', i }),
       () => ({ op: 'insert', i, v: html(block(4)) }),
-      () => ({ op: 'css', v: css(1) }),
-      () => ({ op: 'css', v: css(1, ['.c1', '*', 'p', 'body']) }),
+      () => ({ op: 'css', v: css(1)[0] }),
+      () => ({ op: 'css', v: css(1, ['.c1', '*', 'p', 'body'])[0] }),
       () => ({
         op: 'prop',
         i,
@@ -1976,7 +1839,7 @@ function makeCase(seed, idx) {
       })
     ])();
   };
-  const ops = n => Array.from({ length: n }, op);
+  const ops = n => times(n, op);
   const ctxs = () =>
     pick([
       { kind: 'nodes', inc: [int(0, 1e6)] },
@@ -2030,33 +1893,31 @@ function makeCase(seed, idx) {
     ctx: chance(0.6) ? ctxs() : null,
     runOnly: chance(0.55) ? runOnly() : null,
     opt: {
-      ...(chance(0.3)
-        ? { reporter: pick(['v2', 'no-passes', 'raw', 'rawEnv', 'na']) }
-        : {}),
-      ...(chance(0.2)
-        ? {
-            resultTypes: pick([
-              ['violations'],
-              ['incomplete', 'violations'],
-              ['passes'],
-              ['inapplicable']
-            ])
-          }
-        : {}),
-      ...(chance(0.3) ? { xpath: true } : {}),
-      ...(chance(0.3) ? { ancestry: true } : {}),
-      ...(chance(0.1) ? { selectors: false } : {}),
-      ...(chance(0.1) ? { elementRef: true } : {}),
-      ...(chance(0.1) ? { iframes: false } : {}),
-      ...(chance(0.1) ? { absolutePaths: true } : {}),
-      ...(chance(0.05) ? { preload: false } : {}),
-      ...(chance(0.05) ? { performanceTimer: false } : {})
+      ...(chance(0.3) && {
+        reporter: pick(['v2', 'no-passes', 'raw', 'rawEnv', 'na'])
+      }),
+      ...(chance(0.2) && {
+        resultTypes: pick([
+          ['violations'],
+          ['incomplete', 'violations'],
+          ['passes'],
+          ['inapplicable']
+        ])
+      }),
+      ...(chance(0.3) && { xpath: true }),
+      ...(chance(0.3) && { ancestry: true }),
+      ...(chance(0.1) && { selectors: false }),
+      ...(chance(0.1) && { elementRef: true }),
+      ...(chance(0.1) && { iframes: false }),
+      ...(chance(0.1) && { absolutePaths: true }),
+      ...(chance(0.05) && { preload: false }),
+      ...(chance(0.05) && { performanceTimer: false })
     }
   });
   const full = () => ({
     kind: 'run',
     full: true,
-    opt: { ...(chance(0.6) ? { xpath: true, ancestry: true } : {}) }
+    opt: { ...(chance(0.6) && { xpath: true, ancestry: true }) }
   });
   const steps = [];
   if (chance(0.45)) {
@@ -2082,7 +1943,7 @@ function makeCase(seed, idx) {
   if (chance(0.15)) {
     steps.push({
       kind: 'virtual',
-      nodes: Array.from({ length: 4 }, () =>
+      nodes: times(4, () =>
         virtual(
           chance(0.6)
             ? decorate(
@@ -2148,6 +2009,7 @@ const VOID = new Set(
   w('area base br col embed hr img input link meta source track wbr')
 );
 const NS = {
+  html: 'http://www.w3.org/1999/xhtml',
   svg: 'http://www.w3.org/2000/svg',
   math: 'http://www.w3.org/1998/Math/MathML'
 };
@@ -2181,1270 +2043,537 @@ function html(n, x = false) {
   if (VOID.has(n.t)) {
     return `<${n.t}${at}${x ? '/' : ''}>`;
   }
-  const kids =
-    n.t === 'style' || n.t === 'script'
-      ? x
-        ? esc(n.c.join(''), x)
-        : n.c.join('').replaceAll('</', '')
-      : html(n.c, x);
+  let kids = html(n.c, x);
+  if (n.t === 'head' && !x) {
+    kids = `<meta charset="utf-8">${kids}`;
+  } else if (n.t === 'style' || n.t === 'script') {
+    const code = n.c.join('\n');
+    kids = x ? esc(code, x) : code.replaceAll('</', '');
+  }
   const sh =
     n.sh && !x
       ? `<template shadowrootmode="${n.shm ?? 'open'}">${html(n.sh)}</template>`
       : '';
   return `<${n.t}${at}>${sh}${kids}</${n.t}>`;
 }
-function docHtml(p, x = false) {
-  const a = {
-    ...p.html,
-    ...(Object.keys(p.htmlStyle).length ? { style: decl(p.htmlStyle) } : {}),
-    ...(x ? { xmlns: 'http://www.w3.org/1999/xhtml' } : {})
-  };
-  return `${p.doctype ? '<!DOCTYPE html>' : ''}<html${Object.entries(a)
-    .map(([k, v]) => ` ${k}="${esc(v, x)}"`)
-    .join(
-      ''
-    )}><head>${x ? '' : '<meta charset="utf-8">'}${html(p.head, x)}</head>${html(p.body, x)}</html>`;
+const docHtml = (p, x = false) =>
+  `${p.doctype ? '<!DOCTYPE html>' : ''}${html(p.root, x)}`;
+
+if (args.includes('--dump')) {
+  for (const { page, xhtml, steps, size, dsf, isolated } of todo.map(i =>
+    makeCase(seed, i)
+  )) {
+    console.log(
+      docHtml(page, xhtml),
+      JSON.stringify(steps),
+      size,
+      dsf,
+      isolated
+    );
+  }
+  process.exit();
 }
 
-// ---------------------------------------------------------------- comparison helpers, used here and inside the page
-const crashText = (a, b) =>
-  typeof a === 'string' &&
-  typeof b === 'string' &&
-  a !== b &&
-  [a, b].every(x =>
-    /is not a function|not a constructor|cannot (read|destructure|set|convert)|(undefined|null) \(|(is|of) (undefined|null)|not iterable|not an object|can't access|object null|has no properties|does not implement|parameter \d+ is not/i.test(
-      x
-    )
-  );
-function outcomeDiff(a, b) {
-  const kinds = ['violations', 'incomplete', 'passes', 'inapplicable'],
-    of = x => {
-      const m = new Map();
-      for (const k of kinds) {
-        for (const q of Array.isArray(x[k]) ? x[k] : []) {
-          if (q) {
-            m.set(q.id, [
-              ...(m.get(q.id) ?? []),
-              `${k}${q.error ? ` (rule crashed: ${String(q.error.message).slice(0, 90)})` : ''} ${q.nodes?.length ?? 0} nodes`
-            ]);
-          }
-        }
-      }
-      return m;
-    };
-  if (
-    !a ||
-    !b ||
-    !kinds.some(k => Array.isArray(a[k]) && Array.isArray(b[k]))
-  ) {
-    return null;
-  }
-  const x = of(a),
-    y = of(b),
-    bare = v =>
-      (v ?? []).map(t => t.replace(/ \(rule crashed.*\)/, ' (crashed)')).join();
-  for (const id of new Set([...x.keys(), ...y.keys()])) {
-    if (bare(x.get(id)) !== bare(y.get(id))) {
-      let extra;
-      for (const k of kinds) {
-        const t = r =>
-            new Map(
-              ((r[k] ?? []).find(q => q.id === id)?.nodes ?? []).map(n => [
-                JSON.stringify(n.target),
-                n
-              ])
-            ),
-          p = t(a),
-          q = t(b);
-        for (const [n, v] of p) {
-          if (!q.has(n)) {
-            extra ??= `${k} only in the first build: ${n} ${String(v.html).slice(0, 160)}`;
-          }
-        }
-        for (const [n, v] of q) {
-          if (!p.has(n)) {
-            extra ??= `${k} only in the second build: ${n} ${String(v.html).slice(0, 160)}`;
-          }
-        }
-      }
-      return {
-        path: `rule[${id}]`,
-        a: x.get(id)?.join(' + ') ?? 'missing',
-        b: y.get(id)?.join(' + ') ?? 'missing',
-        extra
-      };
-    }
-  }
-  return null;
-}
-
-// ---------------------------------------------------------------- runs inside the page
-async function harness(spec) {
-  const NativeEl = Element.prototype,
-    qsa = {
-      9: Document.prototype.querySelectorAll,
-      11: DocumentFragment.prototype.querySelectorAll
-    };
-  const shadowOf = Object.getOwnPropertyDescriptor(NativeEl, 'shadowRoot').get,
-    frameWin = Object.getOwnPropertyDescriptor(
-      HTMLIFrameElement.prototype,
-      'contentWindow'
-    ).get,
-    attr = NativeEl.getAttribute;
+async function harness({ origin, builds, steps, flip, rule, fixedSort }) {
+  const getter = (type, name) =>
+    Object.getOwnPropertyDescriptor(type.prototype, name).get;
+  const shadowOf = getter(Element, 'shadowRoot');
+  const windowOf = getter(HTMLIFrameElement, 'contentWindow');
+  const childrenOf = getter(Node, 'childNodes');
+  const parentOf = getter(Node, 'parentNode');
+  const nextOf = getter(Element, 'nextElementSibling');
+  const { getAttribute, getBoundingClientRect, getClientRects } =
+    Element.prototype;
   const isFrame = e =>
     Object.prototype.toString.call(e) === '[object HTMLIFrameElement]';
-  const frameDoc = e => {
+  const frameDocument = e => {
     try {
-      return frameWin.call(e)?.document ?? null;
+      return windowOf.call(e).document;
     } catch {
       return null;
     }
   };
-  const kidsOf = Object.getOwnPropertyDescriptor(
-      Node.prototype,
-      'childNodes'
-    ).get,
-    parentOf = Object.getOwnPropertyDescriptor(
-      Node.prototype,
-      'parentNode'
-    ).get;
-  function deep(root, out = [], frames = true) {
-    const type = root.nodeType === 11 ? 11 : 9;
-    for (const e of qsa[type].call(root, '*')) {
-      out.push(e);
-      const s = shadowOf.call(e);
-      if (s) {
-        deep(s, out, frames);
-      }
-      if (frames && isFrame(e)) {
-        const d = frameDoc(e);
-        if (d?.documentElement) {
-          deep(d, out, frames);
+  const textsOf = e => [...childrenOf.call(e)].filter(n => n.nodeType === 3);
+  function deep(node, frames = true, found = []) {
+    for (const e of childrenOf.call(node)) {
+      if ('tagName' in e) {
+        found.push(e);
+        for (const inner of [
+          shadowOf.call(e),
+          frames && isFrame(e) && frameDocument(e),
+          e
+        ]) {
+          if (inner) {
+            deep(inner, frames, found);
+          }
         }
       }
     }
-    return out;
+    return found;
   }
   const windows = () => [
     window,
     ...deep(document)
-      .filter(isFrame)
-      .filter(e => frameDoc(e)?.documentElement)
-      .map(e => frameWin.call(e))
+      .filter(e => isFrame(e) && frameDocument(e)?.documentElement)
+      .map(e => windowOf.call(e))
   ];
-  const sleep = ms => new Promise(f => setTimeout(f, ms));
-  async function install(win, b) {
-    // axe's visuallySort is not transitive, and JavaScriptCore switches sort algorithm while a function warms up, so in WebKit
-    // stock disagrees with itself from run to run. Give both builds the same fixed stable sort there.
-    if (!win.__fz && spec.fixedSort) {
-      const native = win.Array.prototype.sort;
-      Object.defineProperty(win.Array.prototype, 'sort', {
-        configurable: true,
-        writable: true,
-        value(cmp) {
-          if (typeof cmp !== 'function') {
-            return native.call(this, cmp);
-          }
-          const v = [];
-          let holes = 0,
-            undef = 0;
-          for (let i = 0; i < this.length; i++) {
-            if (!(i in this)) {
-              holes++;
-            } else if (this[i] === undefined) {
-              undef++;
-            } else {
-              v.push(this[i]);
-            }
-          }
-          for (let i = 1; i < v.length; i++) {
-            const x = v[i];
-            let lo = 0,
-              hi = i;
-            while (lo < hi) {
-              const mid = (lo + hi) >> 1;
-              if (cmp(x, v[mid]) < 0) {
-                hi = mid;
-              } else {
-                lo = mid + 1;
-              }
-            }
-            v.copyWithin(lo + 1, lo, i);
-            v[lo] = x;
-          }
-          const n = this.length;
-          for (let i = 0; i < n; i++) {
-            if (i < v.length) {
-              this[i] = v[i];
-            } else if (i < v.length + undef) {
-              this[i] = undefined;
-            } else {
-              delete this[i];
-            }
-          }
-          return this;
-        }
-      });
-    }
-    win.__fz ??= {};
-    if (win.__fz[b]) {
-      return;
-    }
-    const caps = [],
-      had = 'axe' in win,
-      prev = win.axe,
-      add = win.addEventListener,
-      before = new Set(Object.getOwnPropertyNames(win));
-    win.addEventListener = function (t, ...r) {
-      if (t === 'message') {
-        caps.push([t, ...r]);
-        return undefined;
+  const sleep = ms => new Promise(done => setTimeout(done, ms));
+
+  async function install(win, name) {
+    const listeners = [];
+    win.addEventListener = (type, ...rest) => {
+      if (type === 'message') {
+        listeners.push([type, ...rest]);
       }
-      return add.call(this, t, ...r);
     };
-    const s = win.document.createElementNS(
+    const script = win.document.createElementNS(
       'http://www.w3.org/1999/xhtml',
       'script'
     );
-    await new Promise((ok, no) => {
-      s.onload = ok;
-      s.onerror = () => no(new Error('build did not load'));
-      s.src = `${spec.origin}/build/${b}.js`;
-      win.document.documentElement.append(s);
+    script.src = `${origin}/${name}`;
+    await new Promise((resolve, reject) => {
+      script.onload = resolve;
+      script.onerror = () => reject(new Error('build did not load'));
+      win.document.documentElement.append(script);
     });
-    s.remove();
+    script.remove();
     delete win.addEventListener;
-    const axe = win.axe;
-    if (had) {
-      win.axe = prev;
-    } else {
-      delete win.axe;
-    }
-    axe.configure({ allowedOrigins: ['<unsafe_all_origins>'] });
-    win.__fz[b] = {
-      axe,
-      caps,
-      globals: Object.getOwnPropertyNames(win)
-        .filter(k => !before.has(k))
-        .sort()
-    };
+    win.axe.configure({ allowedOrigins: ['<unsafe_all_origins>'] });
+    return { axe: win.axe, listeners };
   }
-  let active;
-  async function activate(b) {
+  async function activate(active) {
     for (const win of windows()) {
-      for (const n of spec.builds) {
-        await install(win, n);
-      }
-      for (const n of spec.builds) {
-        for (const c of win.__fz[n].caps) {
-          win.removeEventListener(...c);
+      win.fuzzBuilds ??= {};
+      for (const name of builds) {
+        const build = (win.fuzzBuilds[name] ??= await install(win, name));
+        for (const listener of build.listeners) {
+          win.removeEventListener(...listener);
         }
       }
-      for (const c of win.__fz[b].caps) {
-        win.addEventListener(...c);
+      const { axe, listeners } = win.fuzzBuilds[active];
+      for (const listener of listeners) {
+        win.addEventListener(...listener);
       }
-      win.axe = win.__fz[b].axe;
+      win.axe = axe;
     }
-    active = b;
     return window.axe;
   }
+
+  const isLoading = e =>
+    isFrame(e)
+      ? frameDocument(e) &&
+        (frameDocument(e).readyState !== 'complete' ||
+          (getAttribute.call(e, 'srcdoc') !== null &&
+            frameDocument(e).URL !== 'about:srcdoc'))
+      : e.localName === 'img'
+        ? e.complete === false
+        : e.localName === 'audio' &&
+          getAttribute.call(e, 'src') &&
+          e.readyState === 0 &&
+          !e.error;
+  const layout = () =>
+    [
+      ...windows().map(win => [
+        win.scrollX,
+        win.scrollY,
+        win.document.activeElement?.localName
+      ]),
+      ...deep(document).map(e => {
+        const rects = [
+          getBoundingClientRect.call(e),
+          ...getClientRects.call(e),
+          ...textsOf(e).flatMap(text => {
+            const range = text.ownerDocument.createRange();
+            range.selectNodeContents(text);
+            return [...range.getClientRects()];
+          })
+        ].map(({ x, y, width, height }) => [x, y, width, height]);
+        return [e.localName, e.scrollTop, e.scrollWidth, e.scrollHeight, rects];
+      })
+    ].join('\n');
   async function settle() {
-    for (const e of deep(document).filter(isFrame)) {
-      for (
-        let k = 0;
-        k < 200 &&
-        frameDoc(e) &&
-        (frameDoc(e).readyState !== 'complete' ||
-          (attr.call(e, 'srcdoc') !== null &&
-            frameDoc(e).URL !== 'about:srcdoc'));
-        k++
-      ) {
-        await sleep(5);
-      }
+    for (let i = 0; i < 300 && deep(document).some(isLoading); i++) {
+      await sleep(5);
     }
-    const all = deep(document);
-    await Promise.all(
-      all.map(e =>
-        e.localName === 'img' && e.complete === false
-          ? Promise.race([
-              new Promise(f => {
-                e.addEventListener('load', f);
-                e.addEventListener('error', f);
-              }),
-              sleep(1000)
-            ])
-          : e.localName === 'audio' && e.readyState === 0 && attr.call(e, 'src')
-            ? Promise.race([
-                new Promise(f => {
-                  e.addEventListener('loadedmetadata', f);
-                  e.addEventListener('error', f);
-                }),
-                sleep(1500)
-              ])
-            : null
-      )
-    );
-    await new Promise(f => requestAnimationFrame(() => setTimeout(f, 0)));
-    // Chromium lays out content-visibility:hidden subtrees only when somebody measures them, so measure everything before the first build does
-    for (let k = 0; k < 2; k++) {
-      for (const e of deep(document)) {
-        NativeEl.getBoundingClientRect.call(e);
-        void getComputedStyle(e).height;
-        for (const c of kidsOf.call(e)) {
-          if (c.nodeType === 3) {
-            const g = e.ownerDocument.createRange();
-            g.selectNodeContents(c);
-            g.getClientRects();
-          }
-        }
-      }
-    }
-  }
-  const root = () => document.documentElement;
-  function mutate(o) {
-    const doc = document,
-      all = deep(doc).filter(
-        e =>
-          !['HTML', 'HEAD', 'BODY', 'LINK'].includes(
-            String(e.tagName).toUpperCase()
-          ) && parentOf.call(e)
-      ),
-      e = all[o.i % all.length];
-    const heavy = n =>
-      deep(n.ownerDocument ? { nodeType: 9, __proto__: n } : n).length;
-    const holdsFrame = n => {
-      for (let f of all.filter(isFrame)) {
-        for (let p = f; p; p = parentOf.call(p) ?? p.host) {
-          if (p === n) {
-            return true;
-          }
-        }
-      }
-      return false;
-    };
-    if (['css', 'scrollTo', 'title'].includes(o.op)) {
-      if (o.op === 'css') {
-        const s = doc.createElementNS('http://www.w3.org/1999/xhtml', 'style');
-        s.append(o.v);
-        doc.documentElement.append(s);
-      } else if (o.op === 'scrollTo') {
-        window.scrollTo(0, o.y);
-      } else {
-        document.title = o.v;
-      }
-      return;
-    }
-    if (!e) {
-      return;
-    }
-    if (o.op === 'attr') {
-      if (!isFrame(e) || !/^(src|srcdoc|sandbox)$/.test(o.k)) {
-        NativeEl.setAttribute.call(e, o.k, o.v);
-      }
-    } else if (o.op === 'unattr') {
-      const n = NativeEl.getAttributeNames
-        .call(e)
-        .filter(k => !/^(src|srcdoc|sandbox|data|autoplay)$/.test(k));
-      if (n.length) {
-        NativeEl.removeAttribute.call(e, n[o.j % n.length]);
-      }
-    } else if (o.op === 'style') {
-      const [v, p] = o.v.split(' !');
-      e.style?.setProperty?.(o.k, v, p ?? '');
-    } else if (o.op === 'big') {
-      const c = all
-          .map(x => [NativeEl.getElementsByTagName.call(x, '*').length, x])
-          .filter(x => x[0] > 2)
-          .sort((x, y) => y[0] - x[0])
-          .slice(0, 25),
-        x = c[o.i % c.length]?.[1];
-      if (!x) {
-        return;
-      }
-      if (o.k.startsWith('s:')) {
-        x.style?.setProperty?.(o.k.slice(2), o.v);
-      } else {
-        NativeEl.setAttribute.call(x, o.k, o.v);
-      }
-    } else if (o.op === 'text') {
-      const t = [];
-      for (const r of all) {
-        for (const c of r.childNodes ?? []) {
-          if (c.nodeType === 3 && !/^(style|script)$/i.test(r.localName)) {
-            t.push(c);
-          }
-        }
-      }
-      if (t.length) {
-        t[o.i % t.length].data = o.v;
-      }
-    } else if (o.op === 'scroll') {
-      const c = all.filter(
-        x => x.scrollHeight > x.clientHeight + 5 && x.clientHeight
-      );
-      const x = c[o.i % c.length];
-      if (x) {
-        x.scrollLeft = o.x;
-        x.scrollTop = o.y;
-      }
-    } else if (o.op === 'prop') {
-      const c = all.filter(x => o.k in x);
-      const x = c[o.i % c.length];
-      if (x) {
-        x[o.k] = o.v;
-      }
-    } else if (o.op === 'modal') {
-      const c = all.filter(x => x.localName === 'dialog');
-      const x = c[o.i % c.length];
-      if (x) {
-        if (x.open) {
-          x.close();
-        } else {
-          x.showModal();
-        }
-      }
-    } else if (o.op === 'popover') {
-      const c = all.filter(x => attr.call(x, 'popover') !== null);
-      const x = c[o.i % c.length];
-      if (x) {
-        x.togglePopover?.();
-      }
-    } else if (o.op === 'focus') {
-      if (typeof e.focus === 'function') {
-        e.focus({ preventScroll: true });
-      }
-    } else if (o.op === 'shadow') {
-      const c = all.filter(
-        x =>
-          /^(div|span|section|p|article|x-card)$/.test(x.localName) &&
-          !shadowOf.call(x) &&
-          !holdsFrame(x)
-      );
-      const x = c[o.i % c.length];
-      if (x) {
-        x.attachShadow({ mode: 'open' }).innerHTML =
-          `<slot></slot>${o.v.replace(/<iframe.*?<\/iframe>/gs, '')}`;
-      }
-    } else if (holdsFrame(e)) {
-      return;
-    } else if (o.op === 'remove') {
-      parentOf.call(e).removeChild(e);
-    } else if (o.op === 'swap') {
-      const n = Object.getOwnPropertyDescriptor(
-        NativeEl,
-        'nextElementSibling'
-      ).get.call(e);
-      if (n && !holdsFrame(n)) {
-        parentOf.call(e).insertBefore(n, e);
-      }
-    } else if (o.op === 'clone') {
-      parentOf.call(e).replaceChild(Node.prototype.cloneNode.call(e, true), e);
-    } else if (o.op === 'move') {
-      const t = all[o.j % all.length];
-      if (
-        t &&
-        !Node.prototype.contains.call(e, t) &&
-        !/^(style|script|title|iframe|textarea)$/i.test(t.localName) &&
-        t.ownerDocument === e.ownerDocument
-      ) {
-        try {
-          Node.prototype.insertBefore.call(
-            t,
-            e,
-            Object.getOwnPropertyDescriptor(
-              Node.prototype,
-              'firstChild'
-            ).get.call(t)
-          );
-        } catch {}
-      }
-    } else if (o.op === 'insert') {
-      NativeEl.insertAdjacentHTML.call(
-        e,
-        'beforebegin',
-        o.v.replace(/<iframe.*?<\/iframe>/gs, '')
-      );
-    }
+    await new Promise(done => requestAnimationFrame(() => setTimeout(done)));
+    layout();
+    layout();
   }
 
-  // structural comparison: same types, same keys in the same order, same array order, same elements, NaN/-0/undefined distinguished
-  const show = v => {
-    try {
-      if (v instanceof Node) {
-        return `<${v.nodeName}>`;
-      }
-      return (
-        typeof v === 'string'
-          ? JSON.stringify(v)
-          : typeof v === 'object'
-            ? JSON.stringify(v)
-            : String(v)
-      )?.slice(0, 220);
-    } catch {
-      return Object.prototype.toString.call(v);
-    }
-  };
-  const plain = v => {
-    if (v && typeof v === 'object') {
-      if (typeof v.nodeType === 'number' && typeof v.nodeName === 'string') {
-        return v;
-      }
-      if (v.actualNode) {
-        return v.actualNode;
-      }
-      if (typeof v.toJSON === 'function') {
-        return v.toJSON();
-      }
-      if (v instanceof Map) {
-        return [...v];
-      }
-      if (
-        v instanceof Set ||
-        /List\]|Collection\]/.test(Object.prototype.toString.call(v))
-      ) {
-        return [...v];
-      }
-      if (v instanceof DOMRectReadOnly) {
-        return [v.x, v.y, v.width, v.height];
-      }
-    }
-    return v;
-  };
-  function diff(a, b, path = '', seen = 0) {
-    a = plain(a);
-    b = plain(b);
-    if (Object.is(a, b)) {
-      return null;
-    }
-    if (crashText(a, b)) {
-      out.crash.push({ path, a, b });
-      return null;
-    }
-    if (
-      typeof a !== 'object' ||
-      typeof b !== 'object' ||
-      !a ||
-      !b ||
-      a.nodeType ||
-      b.nodeType
-    ) {
-      return typeof a === 'function' && typeof b === 'function'
-        ? null
-        : { path: path || '/', a: show(a), b: show(b) };
-    }
-    if (seen > 40) {
-      return null;
-    }
-    if (Array.isArray(a) !== Array.isArray(b)) {
-      return { path, a: show(a), b: show(b) };
-    }
-    const skip = k => !(k === 'stack' && typeof a.message === 'string'),
-      ka = Object.keys(a).filter(skip),
-      kb = Object.keys(b).filter(skip);
-    if (Array.isArray(a)) {
-      const n = Math.max(a.length, b.length);
-      for (let i = 0; i < n; i++) {
-        const d =
-          !(i in a) && !(i in b) && i < a.length && i < b.length
-            ? null
-            : i in a && i in b
-              ? diff(
-                  a[i],
-                  b[i],
-                  `${path}[${typeof a[i]?.id === 'string' && !/any|all|none/.test(path) ? `${i}:${a[i].id}` : i}]`,
-                  seen + 1
-                )
-              : {
-                  path: `${path}.length`,
-                  a: a.length,
-                  b: b.length,
-                  extra: show(a.length > b.length ? a[i] : b[i])
-                };
-        if (d) {
-          return d;
+  function mutate({ op, i, j, k, v, x, y }) {
+    const all = deep(document).filter(
+      e => !/^(html|head|body|link)$/i.test(e.tagName) && parentOf.call(e)
+    );
+    const nth = (list, n = i) => list[n % list.length];
+    const e = nth(all);
+    const markup = v?.replace?.(/<iframe.*?<\/iframe>/gs, '');
+    const set = (target, key, value) =>
+      key.startsWith('s:')
+        ? target.style.setProperty(key.slice(2), ...value.split(' !'))
+        : Element.prototype.setAttribute.call(target, key, value);
+    const edits = {
+      css() {
+        const style = document.createElement('style');
+        style.append(v);
+        document.documentElement.append(style);
+      },
+      scrollTo: () => window.scrollTo(0, y),
+      title: () => (document.title = v),
+      attr: () => set(e, k, v),
+      style: () => set(e, `s:${k}`, v),
+      unattr() {
+        const names = Element.prototype.getAttributeNames.call(e);
+        Element.prototype.removeAttribute.call(
+          e,
+          nth(
+            names.filter(n => !/^(src|srcdoc|sandbox|data|autoplay)$/.test(n)),
+            j
+          )
+        );
+      },
+      big() {
+        const size = new Map(all.map(n => [n, deep(n, false).length]));
+        const large = all
+          .filter(n => size.get(n) > 2)
+          .sort((a, b) => size.get(b) - size.get(a));
+        set(nth(large.slice(0, 25)), k, v);
+      },
+      text() {
+        const parents = all.filter(n => !/^(style|script)$/i.test(n.localName));
+        nth(parents.flatMap(textsOf)).data = v;
+      },
+      scroll() {
+        nth(
+          all.filter(n => n.scrollHeight > n.clientHeight + 5 && n.clientHeight)
+        ).scrollTo(x, y);
+      },
+      prop() {
+        nth(all.filter(n => k in n))[k] = v;
+      },
+      modal() {
+        const dialog = nth(all.filter(n => n.localName === 'dialog'));
+        if (dialog.open) {
+          dialog.close();
+        } else {
+          dialog.showModal();
         }
-      }
-      return null;
-    }
-    for (const k of ka) {
-      if (k in b) {
-        const d = diff(a[k], b[k], path ? `${path}.${k}` : k, seen + 1);
-        if (d) {
-          return d;
-        }
-      }
-    }
-    if (ka.join('\0') !== kb.join('\0')) {
-      return { path: `${path} (keys)`, a: ka.join(), b: kb.join() };
-    }
-    return null;
+      },
+      popover: () =>
+        nth(
+          all.filter(n => getAttribute.call(n, 'popover') !== null)
+        ).togglePopover(),
+      focus: () => e.focus({ preventScroll: true }),
+      shadow() {
+        const hosts = all.filter(
+          n =>
+            /^(div|span|section|p|article|x-card)$/.test(n.localName) &&
+            !shadowOf.call(n)
+        );
+        nth(hosts).attachShadow({ mode: 'open' }).innerHTML =
+          `<slot></slot>${markup}`;
+      },
+      remove: () => parentOf.call(e).removeChild(e),
+      swap: () => parentOf.call(e).insertBefore(nextOf.call(e), e),
+      clone: () =>
+        parentOf
+          .call(e)
+          .replaceChild(Node.prototype.cloneNode.call(e, true), e),
+      move: () => Element.prototype.prepend.call(nth(all, j), e),
+      insert: () =>
+        Element.prototype.insertAdjacentHTML.call(e, 'beforebegin', markup)
+    };
+    edits[op]();
   }
-  const pack = (v, all, d = 0) => {
-    v = plain(v);
-    if (v === undefined) {
-      return { $: 'undefined' };
-    }
-    if (typeof v === 'number' && (!Number.isFinite(v) || Object.is(v, -0))) {
-      return { $: Object.is(v, -0) ? '-0' : String(v) };
-    }
+
+  function pack(value, elements, depth = 0) {
+    let v = value?.actualNode ?? value;
     if (typeof v === 'function') {
-      return { $: 'fn' };
+      return { $: 'function' };
+    }
+    if (typeof v === 'number' || v === undefined) {
+      return Number.isFinite(v) && !Object.is(v, -0)
+        ? v
+        : { $: Object.is(v, -0) ? '-0' : String(v) };
     }
     if (!v || typeof v !== 'object') {
       return v;
     }
-    if (v.nodeType) {
-      return { $: `el ${all.indexOf(v)} ${v.nodeName}` };
+    if ('nodeName' in v && 'nodeType' in v) {
+      const isText = v.nodeType === 3;
+      const place = elements.indexOf(isText ? v.parentNode : v);
+      return { $: `<${v.nodeName}> ${place}${isText ? ` ${v.data}` : ''}` };
     }
-    if (d > 40) {
-      return 0;
+    if (depth > 40) {
+      return { $: 'too deep' };
     }
-    if (Array.isArray(v)) {
-      return Array.from(v, x => pack(x, all, d + 1));
+    if (typeof v.toJSON === 'function') {
+      v = v.toJSON();
     }
-    const o = {};
-    for (const k of Object.keys(v)) {
-      if (k !== 'stack' || typeof v.message !== 'string') {
-        o[k] = pack(v[k], all, d + 1);
-      }
+    if (v[Symbol.iterator]) {
+      const list = Array.isArray(v) ? v : [...v];
+      return Array.from(list, (x, i) =>
+        i in list ? pack(x, elements, depth + 1) : { $: 'hole' }
+      );
     }
-    return o;
-  };
-
-  const attempt = async f => {
-    let timer;
-    try {
-      return {
-        ok: await Promise.race([
-          f(),
-          new Promise((_, no) => {
-            timer = setTimeout(() => no(new Error('FUZZ TIMEOUT')), 20000);
-          })
-        ])
-      };
-    } catch (e) {
-      return {
-        error: String(e?.message ?? e)
-          .split(/\n(?=.*https?:)/)[0]
-          .replace(/\nTypeError: ?$/, '')
-      };
-    } finally {
-      clearTimeout(timer);
-    }
-  };
-  const snap = () =>
-    windows()
-      .map(win => win.document.documentElement.outerHTML)
-      .join('\n') +
-    deep(document)
-      .map(e => shadowOf.call(e)?.innerHTML ?? '')
-      .join('');
-  // the browser itself moves focus and scroll a moment after a mutation (focus fix-up, scroll anchoring)
-  const place = () =>
-    [
-      windows().map(
-        win =>
-          `${win.scrollX},${win.scrollY} ${win.document.activeElement?.localName}`
-      ),
-      deep(document)
-        .map(e => e.scrollTop || '')
-        .join('')
-    ].join('|');
-  const geometry = () =>
-    deep(document).map(e => {
-      const q = NativeEl.getBoundingClientRect.call(e),
-        t = [q.x, q.y, q.width, q.height, e.scrollWidth, e.scrollHeight];
-      for (const z of NativeEl.getClientRects.call(e)) {
-        t.push(z.x, z.y, z.width, z.height);
-      }
-      for (const c of kidsOf.call(e)) {
-        if (c.nodeType === 3) {
-          const g = e.ownerDocument.createRange();
-          g.selectNodeContents(c);
-          for (const z of g.getClientRects()) {
-            t.push(z.x, z.y, z.width, z.height);
-          }
-        }
-      }
-      return `${e.localName} ${t.map(n => (typeof n === 'number' ? n : 0))}`;
-    });
-  function options(axe, st) {
-    const o = structuredClone(st.opt ?? {}),
-      all = axe.getRules().map(x => x.ruleId);
-    if (st.full && !spec.rule) {
-      o.rules = Object.fromEntries(all.map(x => [x, { enabled: true }]));
-    }
-    const ro = st.runOnly;
-    if (ro?.type === 'rulePick') {
-      o.runOnly = {
-        type: 'rule',
-        values: Array.from(
-          { length: ro.n },
-          (_, i) => all[(ro.k + i * 37) % all.length]
-        )
-      };
-    } else if (ro) {
-      o.runOnly = structuredClone(ro);
-    }
-    if (spec.rule && st.full) {
-      o.runOnly = { type: 'rule', values: [spec.rule] };
-    }
-    return o;
+    return Object.fromEntries(
+      Object.entries(v)
+        .filter(([k]) => !/^(_.*|stack|timestamp)$/.test(k))
+        .map(([k, x]) => [k, pack(x, elements, depth + 1)])
+    );
   }
-  function context(st, axe) {
-    const c = st.ctx;
-    if (!c) {
+
+  const snapshot = () =>
+    [
+      ...windows().map(win => win.document.documentElement.outerHTML),
+      ...deep(document).map(e => shadowOf.call(e)?.innerHTML)
+    ].join('\n');
+
+  function runOptions(axe, { opt, full, runOnly }) {
+    const all = axe.getRules().map(({ ruleId }) => ruleId);
+    if (full) {
+      return rule
+        ? { ...opt, runOnly: [rule] }
+        : {
+            ...opt,
+            rules: Object.fromEntries(all.map(id => [id, { enabled: true }]))
+          };
+    }
+    if (runOnly?.type === 'rulePick') {
+      const { n, k } = runOnly;
+      const values = Array.from(
+        { length: n },
+        (_, i) => all[(k + i * 37) % all.length]
+      );
+      return { ...opt, runOnly: { type: 'rule', values } };
+    }
+    return runOnly ? { ...opt, runOnly } : { ...opt };
+  }
+  function runContext(axe, ctx) {
+    if (!ctx) {
       return document;
     }
-    if (c.kind === 'raw') {
-      return structuredClone(c.v);
+    if (ctx.kind === 'raw') {
+      return ctx.v;
     }
-    const pool =
-      c.kind === 'nodes'
-        ? deep(document, [], false).filter(e => root().contains(e))
-        : [];
-    let get = i => pool[i % pool.length];
-    if (c.kind === 'selectors') {
-      const all = deep(document);
-      axe.setup();
-      const own = [...document.querySelectorAll('body *')];
-      try {
-        const cache = new Map();
-        get = i => {
-          const e = own[i % own.length];
-          if (!cache.has(e)) {
-            cache.set(e, [axe.utils.getSelector(e)].flat());
-          }
-          return cache.get(e);
-        };
-        const inc = c.inc?.map(get),
-          exc = c.exc?.map(get);
-        return {
-          ...(inc ? { include: inc } : {}),
-          ...(exc ? { exclude: exc } : {})
-        };
-      } finally {
-        axe.teardown();
-      }
-    }
-    return {
-      ...(c.inc ? { include: c.inc.map(get) } : {}),
-      ...(c.exc ? { exclude: c.exc.map(get) } : {})
+    const byNode = ctx.kind === 'nodes';
+    const own = byNode
+      ? deep(document, false).filter(e => document.contains(e))
+      : [...document.querySelectorAll('body *')];
+    const pick = i => {
+      const e = own[i % own.length];
+      return byNode ? e : [axe.utils.getSelector(e)].flat();
     };
+    if (!byNode) {
+      axe.setup();
+    }
+    const context = {
+      ...(ctx.inc && { include: ctx.inc.map(pick) }),
+      ...(ctx.exc && { exclude: ctx.exc.map(pick) })
+    };
+    if (!byNode) {
+      axe.teardown();
+    }
+    return context;
   }
-  function commons(axe, salt) {
-    const out = [],
-      rec = (n, f) => {
-        let v;
-        try {
-          v = f();
-        } catch (e) {
-          v = { threw: e.message };
-        }
-        out.push({ id: n, v });
-      };
-    let s = salt;
-    const next = n => (
-      (s = (Math.imul(s, 1103515245) + 12345) >>> 0),
-      (s >>> 8) % n
-    );
+
+  const attempt = f => {
+    try {
+      return f();
+    } catch (e) {
+      return { threw: e instanceof TypeError ? 'TypeError' : e.message };
+    }
+  };
+  function commons(axe, { salt }) {
+    let state = salt;
+    const next = n => {
+      state = (Math.imul(state, 1103515245) + 12345) >>> 0;
+      return (state >>> 8) % n;
+    };
+    const pick = list => list[next(list.length)];
     axe.setup(document);
     try {
-      const C = axe.commons,
-        U = axe.utils,
-        own = deep(document, [], false),
-        els = Array.from(
-          { length: Math.min(own.length, 45) },
-          () => own[next(own.length)]
+      const { aria, color, dom, forms, table, text } = axe.commons;
+      const { getNodeFromTree, DqElement, ...utils } = axe.utils;
+      const { getSelector, getAncestry, getXpath, getScroll } = utils;
+      const selectors = { getSelector, getAncestry, getXpath, getScroll };
+      const helpers = [aria, color, dom, forms, table, text, selectors]
+        .flatMap(group => Object.entries(group))
+        .filter(
+          ([name, helper]) =>
+            typeof helper === 'function' && name !== 'labelText'
         );
-      const F = {
-        accessibleText: e => C.text.accessibleText(e),
-        accessibleTextIn: e => C.text.accessibleText(e, true),
-        visibleText: (e, v) => C.text.visibleVirtual(v),
-        visibleSr: (e, v) => C.text.visibleVirtual(v, true),
-        subtreeText: (e, v) => C.text.subtreeText(v),
-        labelText: (e, v) => C.text.labelText(v),
-        labelVirtual: (e, v) => C.text.labelVirtual(v),
-        formValue: (e, v) => C.text.formControlValue(v),
-        titleText: (e, v) => C.text.titleText(v),
-        nativeAlt: (e, v) => C.text.nativeTextAlternative(v),
-        nodes: (e, v) => C.text.visibleTextNodes(v).map(x => x.actualNode),
-        human: (e, v) => C.text.isHumanInterpretable(e.textContent),
-        role: (e, v) => C.aria.getRole(v),
-        roleNoImplicit: (e, v) => C.aria.getRole(v, { noImplicit: true }),
-        roleDpub: (e, v) => C.aria.getRole(v, { dpub: true, fallback: true }),
-        roleNoPres: (e, v) => C.aria.getRole(v, { noPresentational: true }),
-        roleChromium: (e, v) => C.aria.getRole(v, { chromium: true }),
-        implicit: (e, v) => C.aria.implicitRole(v),
-        explicit: (e, v) => C.aria.getExplicitRole(v),
-        unallowed: (e, v) => C.aria.getElementUnallowedRoles(v),
-        ariaLabel: (e, v) => C.aria.arialabelText(v),
-        labelledby: (e, v) => C.aria.arialabelledbyText(v),
-        owned: (e, v) => C.aria.getOwnedVirtual(v).map(x => x.actualNode),
-        isRef: e => C.aria.isAccessibleRef(e),
-        refs: e => C.aria.getAccessibleRefs(e),
-        valid: e =>
-          NativeEl.getAttributeNames
-            .call(e)
-            .filter(k => /^aria-/.test(k))
-            .map(k => {
-              try {
-                return C.aria.validateAttrValue(e, k);
-              } catch (x) {
-                return x.message;
-              }
-            }),
-        onScreen: e => C.dom.isVisibleOnScreen(e),
-        toSr: e => C.dom.isVisibleToScreenReaders(e),
-        visible: e => C.dom.isVisible?.(e, true),
-        hiddenAll: e => C.dom.isHiddenForEveryone(e),
-        focusable: e => C.dom.isFocusable(e),
-        tabOrder: e => C.dom.isInTabOrder(e),
-        offscreen: e => C.dom.isOffscreen(e),
-        inert: (e, v) => C.dom.isInert(v),
-        opaque: e => C.dom.isOpaque(e),
-        stack: e => C.dom.getElementStack(e),
-        textStack: e => C.dom.getTextElementStack(e),
-        textRects: e => C.dom.getVisibleChildTextRects(e),
-        size: (e, v) => C.dom.getTargetSize(v),
-        rects: (e, v) => C.dom.getTargetRects(v),
-        near: (e, v) => C.dom.findNearbyElms(v, 10).map(x => x.actualNode),
-        textBlock: e => C.dom.isInTextBlock(e),
-        multiline: e => C.dom.isMultiline(e),
-        hasContent: e => C.dom.hasContent(e),
-        visual: e => C.dom.isVisualContent(e),
-        clip: (e, v) =>
-          C.dom.getOverflowHiddenAncestors(v).map(x => x.actualNode),
-        coords: e => C.dom.getElementCoordinates(e),
-        upDiv: e => C.dom.findUp(e, 'div, section'),
-        composed: e => C.dom.getComposedParent(e),
-        tabbable: (e, v) => C.dom.getTabbableElements(v).map(x => x.actualNode),
-        modal: () => C.dom.isModalOpen(),
-        focusOrder: e => C.dom.insertedIntoFocusOrder(e),
-        langText: (e, v) => C.dom.hasLangText(v),
-        contains: e => C.dom.visuallyContains(e, e.parentElement ?? e),
-        overlaps: e =>
-          C.dom.visuallyOverlaps(
-            e.getBoundingClientRect(),
-            e.parentElement ?? e
-          ),
-        idrefs: e => C.dom.idrefs(e, 'aria-labelledby'),
-        skip: e => C.dom.isSkipLink(e),
-        nativeFocus: e => C.dom.isNativelyFocusable(e),
-        url: e => C.dom.urlPropsFromAttribute(e, 'href'),
-        bg: e => {
-          const l = [];
-          C.color.incompleteData.clear();
+      const own = deep(document, false);
+      const calls = Array.from({ length: 400 }, () => {
+        const e = pick(own);
+        const [name, helper] = pick(helpers);
+        const second =
+          name === 'findNearbyElms'
+            ? [next(20)]
+            : pick([
+                [],
+                [],
+                [],
+                [true],
+                [10],
+                ['href'],
+                ['aria-labelledby'],
+                ['div, section'],
+                [{ noImplicit: true }],
+                [{ dpub: true, fallback: true }],
+                [{ minRatio: 0.1, maxRatio: 0.5 }],
+                [parentOf.call(e)]
+              ]);
+        return {
+          id: `${name}(${e.localName}, ${second})`,
+          v: attempt(() => helper(next(2) ? e : getNodeFromTree(e), ...second))
+        };
+      });
+      const styles = own.slice(0, 200).map(e => getComputedStyle(e));
+      const values = new Set(
+        styles.flatMap(style => [
+          style.color,
+          style.backgroundColor,
+          ...(style.textShadow.match(/(rgb|color|ok|la|lc)[^)]*\)/g) ?? [])
+        ])
+      );
+      const colors = [...values].map(value => ({
+        id: `Color ${value}`,
+        v: attempt(() => {
+          const parsed = new color.Color();
+          parsed.parseString(value);
           return [
-            C.color.getBackgroundColor(e, l),
-            l,
-            C.color.incompleteData.get('bgColor')
-          ];
-        },
-        fg: e => {
-          C.color.incompleteData.clear();
-          return [
-            C.color.getForegroundColor(e),
-            C.color.incompleteData.get('fgColor')
-          ];
-        },
-        bgStack: e => C.color.getBackgroundStack(e),
-        shadows: e => C.color.getTextShadowColors(e),
-        shadowsMax: e =>
-          C.color.getTextShadowColors(e, { minRatio: 0.1, maxRatio: 0.5 }),
-        rectStack: e => C.color.getRectStack(e),
-        hasImage: e => C.color.elementHasImage(e, getComputedStyle(e)),
-        distinct: e => C.color.elementIsDistinct(e, e.parentElement ?? e),
-        ownBg: e => C.color.getOwnBackgroundColor(getComputedStyle(e)),
-        contrast: e => {
-          const f = C.color.getForegroundColor(e),
-            b = C.color.getBackgroundColor(e);
-          return f && b
-            ? [
-                C.color.getContrast(b, f),
-                f.toHexString(),
-                b.toHexString(),
-                f.getRelativeLuminance()
-              ]
-            : null;
-        },
-        selector: e => U.getSelector(e),
-        ancestry: e => U.getAncestry(e),
-        xpath: e => U.getXpath(e),
-        attrs: e => U.getNodeAttributes(e).length,
-        isHtml: e => U.isHtmlElement(e),
-        scroll: e => {
-          const x = U.getScroll(e);
-          return x && [x.elm, x.top, x.left];
-        },
-        dq: e => {
-          const q = new U.DqElement(e);
-          return [q.source, q.selector, q.xpath, q.ancestry];
-        },
-        inContext: (e, v) =>
-          C.matches.fromDefinition(v, {
-            nodeName: ['a', 'button', 'div'],
-            attributes: { role: null }
-          }),
-        semantic: (e, v) => C.matches.semanticRole(v, ['button', 'link']),
-        sectioning: (e, v) => C.matches.inSectioningContent?.(v),
-        disabled: (e, v) => C.forms.isDisabled(v),
-        listbox: e => C.forms.isAriaListbox(e),
-        autocomplete: e =>
-          C.text.isValidAutocomplete(attr.call(e, 'autocomplete') ?? '')
-      };
-      const names = Object.keys(F); // elements outside the flattened tree have no virtual node, so some probes throw; both builds must
-      for (const e of els) {
-        for (let k = 0; k < 9; k++) {
-          const n = names[next(names.length)];
-          rec(`${n}(${e.localName})`, () => F[n](e, U.getNodeFromTree(e)));
-        }
-      }
-      for (const t of own.filter(e => e.localName === 'table').slice(0, 3)) {
-        rec('toGrid', () => C.table.toGrid(t));
-        rec('isDataTable', () => C.table.isDataTable(t));
-        for (const c of [...t.querySelectorAll('td,th')].slice(0, 25)) {
-          rec('getHeaders', () => C.table.getHeaders(c));
-          rec('scope', () => C.table.getScope(c));
-          rec('colHeader', () => [
-            C.table.isColumnHeader(c),
-            C.table.isRowHeader(c),
-            C.table.isDataCell(c),
-            C.table.getCellPosition(c)
-          ]);
-        }
-      }
-      const vals = own
-        .slice(0, 200)
-        .flatMap(e => {
-          const c = getComputedStyle(e);
-          return [
-            c.color,
-            c.backgroundColor,
-            ...(c.textShadow.match(/(rgb|color|ok|la|lc)[^)]*\)/g) ?? [])
+            parsed,
+            parsed.toHexString(),
+            parsed.getRelativeLuminance(),
+            color.incompleteData.get('colorParse')
           ];
         })
-        .concat([
-          '#abc',
-          '#abcd',
-          'rgb(1 2 3 / 50%)',
-          'red',
-          'bogus',
-          '',
-          'color(srgb 1.2 -0.1 0.5)',
-          'oklch(0.7 0.3 150)',
-          'RGB(1,2,3)',
-          'rgba(0,0,0,0.0039)'
-        ]);
-      for (const v of new Set(vals)) {
-        rec(`Color ${v}`, () => {
-          const c = new C.color.Color();
-          c.parseString(v);
-          return [
-            c,
-            c.toHexString(),
-            c.getRelativeLuminance(),
-            c.r,
-            c.g,
-            c.b,
-            new C.color.Color(c).toJSON(),
-            C.color.incompleteData.get('colorParse')?.reason
-          ];
-        });
-      }
-      const cols = [...new Set(vals)].slice(0, 14).map(v => {
-        try {
-          return new C.color.Color().parseString(v);
-        } catch {
-          return new C.color.Color(1, 2, 3, 0.5);
-        }
-      });
-      for (const m of [
-        'normal',
-        'multiply',
-        'overlay',
-        'color-dodge',
-        'hue',
-        'saturation',
-        'luminosity',
-        'soft-light',
-        undefined
-      ]) {
-        for (let k = 0; k < 4; k++) {
-          const f = cols[next(cols.length)],
-            b = cols[next(cols.length)];
-          rec(`flatten ${m}`, () => {
-            const c = C.color.flattenColors(f, b, m);
-            return [c, c.r, C.color.getContrast(c, b)];
-          });
-        }
-      }
-      for (const q of [
-        '*',
-        'div',
-        'a[href]',
-        '[role]:not(p)',
-        '.c1 > *',
-        'body *',
-        'li, td',
-        '#i1',
-        'h1,h2,p',
-        ':is(p,div)',
-        'html:not(html *)',
-        '[class~="c1"]',
-        '[aria-label^="A"]',
-        'section div p',
-        '#i1 *',
-        'svg'
-      ]) {
-        rec(`qsa ${q}`, () =>
-          U.querySelectorAll(axe._tree, q).map(x => x.actualNode)
-        );
-      }
-      const rs = Array.from(
-        { length: 6 },
-        () => new DOMRect(next(60), next(60), next(50) + 0.5, next(50))
-      );
-      rec('splitRects', () => C.math.splitRects(rs[0], rs.slice(1)));
-      rec('rectMath', () => [
-        C.math.getOffset(
-          U.getNodeFromTree(els[0]),
-          U.getNodeFromTree(els[1]),
-          12
-        ),
-        C.math.rectsOverlap(rs[0], rs[1]),
-        C.math.getBoundingRect(rs[0], rs[1]),
-        C.math.getIntersectionRect(rs[0], rs[1])
-      ]);
-      for (const x of [
-        '1a',
-        '-',
-        '--a',
-        'a b',
-        'é',
-        '\u0000',
-        '👍',
-        'a.b:c',
-        ''
-      ]) {
-        rec('escape', () => U.escapeSelector(x));
-      }
+      }));
+      return [...calls, ...colors];
     } finally {
       axe.teardown();
     }
-    return out;
   }
-  const virtuals = (axe, nodes) =>
-    nodes.flatMap(n =>
-      w0(axe).map(id => {
-        try {
-          return [id, axe.runVirtualRule(id, serial(axe, n))];
-        } catch (e) {
-          return [id, { threw: e.message }];
-        }
-      })
-    );
-  const serial = (axe, n, parent = null) => {
-    const v = new axe.SerialVirtualNode({
-      nodeName: n.nodeName,
-      nodeType: n.nodeType,
-      nodeValue: n.nodeValue,
-      attributes: { ...n.attributes }
-    });
-    v.parent = parent;
-    v.children = (n.children ?? []).map(k => serial(axe, k, v));
-    return v;
-  };
-  const w0 = () => [
-    'aria-allowed-attr',
-    'aria-allowed-role',
-    'aria-roles',
-    'aria-valid-attr-value',
-    'aria-valid-attr',
-    'aria-required-attr',
-    'aria-prohibited-attr',
-    'aria-conditional-attr',
-    'aria-toggle-field-name',
-    'aria-input-field-name',
-    'aria-command-name',
-    'autocomplete-valid',
-    'button-name',
-    'link-name',
-    'image-alt',
-    'label',
-    'input-button-name',
-    'role-img-alt',
-    'svg-img-alt',
-    'nested-interactive',
-    'presentation-role-conflict',
-    'empty-heading',
-    'frame-title',
-    'meta-viewport',
-    'html-lang-valid',
-    'tabindex'
-  ];
-  const strip = o => {
-    if (o && typeof o === 'object' && !Array.isArray(o)) {
-      const { timestamp, ...r } = o.env
-        ? { ...o, env: { ...o.env, timestamp: 0 } }
-        : o;
-      delete r.toolOptions;
-      return r;
-    }
-    return o;
-  };
 
-  const out = {
-    crash: [],
-    mismatches: [],
-    seen: [],
-    runs: 0,
-    els: 0,
-    packed: []
+  function virtual(axe, { nodes }) {
+    const serial = (node, parent = null) => {
+      const vNode = new axe.SerialVirtualNode(node);
+      vNode.parent = parent;
+      vNode.children = (node.children ?? []).map(n => serial(n, vNode));
+      return vNode;
+    };
+    return nodes.flatMap(node =>
+      axe.getRules().map(({ ruleId }) => ({
+        id: ruleId,
+        v: attempt(() => axe.runVirtualRule(ruleId, serial(node)))
+      }))
+    );
+  }
+
+  const kinds = {
+    run: (axe, step) =>
+      axe.run(runContext(axe, step.ctx), runOptions(axe, step)),
+    commons,
+    virtual
   };
-  const add = (i, what, d) => {
-    if (d) {
-      out.mismatches.push({ step: i, what, ...d });
-    }
-  };
+  const runs = [];
+  let tries = 0;
   await settle();
-  out.els = deep(document).length;
-  const kept = [];
-  let flip = spec.flip;
-  for (let i = 0; i < spec.steps.length && !out.mismatches.length; i++) {
-    const st = spec.steps[i];
-    if (st.kind === 'mutate') {
-      for (const o of st.ops) {
-        try {
-          mutate(o);
-        } catch (e) {
-          out.mutateErrors = [
-            ...(out.mutateErrors ?? []),
-            `${o.op}: ${e.message}`
-          ];
-        }
-      }
+  for (let i = 0; i < steps.length; i++) {
+    const { kind, ops } = steps[i];
+    if (kind === 'mutate') {
+      ops.forEach(op => attempt(() => mutate(op)));
       await settle();
-      if (!deep(document).length) {
-        break;
-      }
       continue;
     }
-    const res = {},
-      still = [place(), ...geometry()];
+    const before = layout();
+    const results = {};
     flip = !flip;
-    for (const b of flip ? [...spec.builds].reverse() : spec.builds) {
-      const axe = await activate(b),
-        before = snap(),
-        opts = st.kind === 'run' ? options(axe, st) : null;
-      let ctx;
+    for (const name of flip ? builds.toReversed() : builds) {
+      const axe = await activate(name);
+      const html = snapshot();
+      const result = {};
       try {
-        ctx = st.kind === 'run' ? context(st, axe) : null;
+        result.ok = await kinds[kind](axe, steps[i]);
       } catch (e) {
-        ctx = document;
+        result.error = e.message.split('\n')[0];
       }
-      const r = await attempt(async () =>
-        st.kind === 'run'
-          ? strip(await axe.run(ctx, opts))
-          : st.kind === 'commons'
-            ? commons(axe, st.salt)
-            : virtuals(axe, st.nodes).map(([k, v]) => [k, strip(v)])
-      );
-      r.options = opts;
-      r.leak = axe._tree ? 'axe._tree not cleared' : null;
-      r.running = axe._running;
-      res[b] = r;
-      out.runs++;
-      const after = snap();
-      if (after !== before) {
-        let k = 0;
-        while (after[k] === before[k]) {
-          k++;
-        }
-        add(i, `${b} changed the page during ${st.kind}`, {
-          path: 'DOM',
-          a: before.slice(Math.max(0, k - 60), k + 60),
-          b: after.slice(Math.max(0, k - 60), k + 60)
-        });
-      }
-      if (r.error === 'FUZZ TIMEOUT') {
-        out.timeout = `${b} step ${i}`;
-        if (b !== spec.builds[0] && res[spec.builds[0]]?.ok) {
-          add(i, 'timeout', {
-            path: b,
-            a: 'finished',
-            b: 'no result within 20 s'
-          });
-        }
-      }
-      if (spec.coverage && st.full && r.ok && b === spec.builds[0]) {
-        for (const t of [
-          'violations',
-          'incomplete',
-          'passes',
-          'inapplicable'
-        ]) {
-          for (const x of r.ok[t]) {
-            out.seen.push(`${t} ${x.id}`);
-            for (const n of x.nodes) {
-              for (const c of [...n.any, ...n.all, ...n.none]) {
-                out.seen.push(
-                  `msg ${c.id} ${t === 'passes' ? 'pass' : t} ${c.data?.messageKey ?? (Array.isArray(c.data) ? 'list' : '')}`
-                );
-              }
-            }
-          }
-        }
-      }
+      result.leftTree = axe._tree;
+      result.running = axe._running;
+      result.changedPage = snapshot() !== html && snapshot();
+      results[name] = result;
     }
-    if (out.timeout) {
-      break;
-    }
-    const now = [place(), ...geometry()],
-      moved = now.findIndex((g, k) => g !== still[k]);
-    if (moved >= 0 || now.length !== still.length) {
-      out.moved = `step ${i}: ${still[moved]} -> ${now[moved]}`;
+    if (layout() !== before) {
+      if (++tries > 4) {
+        break;
+      }
       await settle();
-      if ((st.tries = (st.tries ?? 0) + 1) < 4) {
-        i--;
-        continue;
-      }
-      break;
+      i--;
+      continue;
     }
-    if (spec.builds.length === 2) {
-      const [a, b] = spec.builds.map(n => res[n]);
-      add(i, st.kind, outcomeDiff(a.ok, b.ok) ?? diff(a, b));
-      kept.push([i, st.kind, a, b, JSON.stringify(pack(a.ok, []))]);
-    } else {
-      const all = deep(document);
-      out.packed.push([i, st.kind, pack(res[spec.builds[0]], all), still]);
-    }
+    const elements = deep(document);
+    const read = () =>
+      builds.map(name => JSON.stringify(pack(results[name], elements)));
+    runs.push({ step: i, kind, layout: before, first: read(), read });
   }
-  if (spec.builds.length === 2) {
-    if (!out.mismatches.length) {
-      for (const [i, what, a, b, s] of kept) {
-        add(
-          i,
-          `${what} (result changed by a later run)`,
-          JSON.stringify(pack(a.ok, [])) === s ? diff(a, b) : null
-        );
-      }
-    }
-    for (const win of windows()) {
-      const f = win.__fz;
-      const extra =
-        f?.[spec.builds[1]]?.globals.filter(
-          k => k !== 'axe' && k !== '__core-js_shared__'
-        ) ?? [];
-      if (extra.length) {
-        add(-1, 'globals', { path: 'window', a: '', b: extra.join() });
-      }
-    }
-  }
-  return out;
+  return runs
+    .map(({ first, read, ...run }) => {
+      const last = read();
+      return {
+        ...run,
+        results: first.map(
+          (text, k) => `{"result":${text},"changedLater":${text !== last[k]}}`
+        )
+      };
+    })
+    .filter(({ results: [a, b] }) => a !== b);
 }
 
-// ---------------------------------------------------------------- runner
+const isCrash = x =>
+  /is not a function|not a constructor|cannot (read|destructure|set|convert)|(undefined|null) \(|(is|of) (undefined|null)|not iterable|not an object|can't access|object null|has no properties|does not implement|parameter \d+ is not/i.test(
+    x
+  );
+function diff(a, b, path) {
+  if (a === b) {
+    return null;
+  }
+  if (
+    !a ||
+    !b ||
+    typeof a !== 'object' ||
+    typeof b !== 'object' ||
+    Array.isArray(a) !== Array.isArray(b)
+  ) {
+    return typeof a === 'string' && isCrash(a) && isCrash(b)
+      ? null
+      : { path, a: JSON.stringify(a), b: JSON.stringify(b) };
+  }
+  const [aKeys, bKeys] = [a, b].map(x => Object.keys(x));
+  for (const k of new Set([...aKeys, ...bKeys])) {
+    const id = typeof a[k]?.id === 'string' ? `:${a[k].id}` : '';
+    const found = diff(a[k], b[k], `${path}/${k}${id}`);
+    if (found) {
+      return found;
+    }
+  }
+  return aKeys.join() === bKeys.join()
+    ? null
+    : { path: `${path} (order of keys)`, a: aKeys.join(), b: bKeys.join() };
+}
+function outcomes(result) {
+  const rules = {};
+  for (const type of ['violations', 'incomplete', 'passes', 'inapplicable']) {
+    for (const { id, error, nodes } of result.ok?.[type] ?? []) {
+      (rules[id] ??= []).push({
+        type,
+        error: error?.message ?? '',
+        targets: nodes.map(node => String(node.target))
+      });
+    }
+  }
+  return rules;
+}
+
 const wav = Buffer.alloc(44 + 96000, 128);
 wav.write('RIFF', 0);
 wav.writeUInt32LE(36 + 96000, 4);
@@ -3458,596 +2587,225 @@ wav.writeUInt16LE(1, 32);
 wav.writeUInt16LE(8, 34);
 wav.write('data', 36);
 wav.writeUInt32LE(96000, 40);
-const docs = new Map();
-const server = http
-  .createServer((q, r) => {
-    const p = q.url.split('?')[0],
-      send = (type, body, h = {}) => {
-        r.writeHead(200, {
-          'content-type': type,
-          'cache-control': 'no-store',
-          ...h
-        });
-        r.end(body);
-      };
-    if (docs.has(p)) {
-      return send(docs.get(p).type, docs.get(p).body);
-    }
-    const b = builds.find(
-      x => p === `/build/${x.name}.js` || p === `/build/${x.name}2.js`
-    );
-    if (b) {
-      return send('text/javascript; charset=utf-8', b.src, {
-        'cache-control': 'max-age=3600'
-      });
-    }
-    if (p === '/ext.css') {
-      return send(
-        'text/css',
-        '.c1{color:#767676} @media (orientation: landscape){ body.c4{ transform: rotate(90deg) } }'
-      );
-    }
-    if (p === '/beep.wav') {
-      const m = /bytes=(\d+)-(\d*)/.exec(q.headers.range ?? '');
-      if (!m) {
-        return send('audio/wav', wav, { 'accept-ranges': 'bytes' });
-      }
-      const s = Number(m[1]),
-        e = m[2] ? Math.min(Number(m[2]), wav.length - 1) : wav.length - 1;
-      r.writeHead(206, {
-        'content-type': 'audio/wav',
-        'accept-ranges': 'bytes',
-        'content-range': `bytes ${s}-${e}/${wav.length}`
-      });
-      return r.end(wav.subarray(s, e + 1));
-    }
-    r.writeHead(404);
-    r.end();
-  })
-  .listen(0, '127.0.0.1');
-await new Promise(f => server.once('listening', f));
-const origin = `http://127.0.0.1:${server.address().port}`;
-const src = `(spec => { const crashText = ${crashText}; ${outcomeDiff}; return (${harness})(spec); })`;
-async function visit(W, c, names, extra = {}) {
-  const p = (W.pages[c.dsf] ??= await (
-    await W.browser.newContext({ deviceScaleFactor: c.dsf, bypassCSP: true })
-  ).newPage());
-  if (!p.fz) {
-    p.fz = true;
-    p.on('dialog', d => d.dismiss().catch(() => {}));
+const files = {
+  '/ext.css': [
+    'text/css',
+    '.c1{color:#767676} @media (orientation: landscape){ body.c4{ transform: rotate(90deg) } }'
+  ],
+  '/beep.wav': ['audio/wav', wav],
+  [`/${A}`]: ['text/javascript; charset=utf-8', fs.readFileSync(builds[0][1])],
+  [`/${B}`]: ['text/javascript; charset=utf-8', fs.readFileSync(builds[1][1])]
+};
+const server = Bun.serve({
+  port: 0,
+  hostname: '127.0.0.1',
+  fetch({ url }) {
+    const [type, body] = files[new URL(url).pathname] ?? [];
+    return new Response(body, {
+      status: type ? 200 : 404,
+      headers: { 'content-type': type ?? 'text/plain' }
+    });
   }
-  const path = `/case-${c.idx}${c.xhtml ? '.xhtml' : '.html'}`;
-  docs.set(path, {
-    type: c.xhtml ? 'application/xhtml+xml' : 'text/html; charset=utf-8',
-    body: docHtml(c.page, c.xhtml)
-  });
-  try {
-    if (p.fzSize !== c.size.join()) {
-      await p.setViewportSize({ width: c.size[0], height: c.size[1] });
-      p.fzSize = c.size.join();
-    }
-    await p.goto(origin + path, { waitUntil: 'load', timeout: 20000 });
-    return await Promise.race([
-      p.evaluate(
-        `(${src})(${JSON.stringify({ origin, builds: names, steps: c.steps, flip: c.flip, rule: c.rule, coverage: !!flag('coverage'), fixedSort: W.browser.browserType().name() === 'webkit', ...extra })})`
-      ),
-      new Promise((_, no) =>
-        setTimeout(() => no(new Error('case took over 60 s')), 60000).unref()
-      )
-    ]);
-  } catch (e) {
-    delete W.pages[c.dsf];
-    await p
-      .context()
-      .close()
-      .catch(() => {});
-    throw e;
-  } finally {
-    docs.delete(path);
-  }
-}
-function diffPacked(a, b, path = '') {
-  if (Object.is(a, b) || crashText(a, b)) {
-    return null;
-  }
-  if (
-    typeof a !== 'object' ||
-    typeof b !== 'object' ||
-    !a ||
-    !b ||
-    Array.isArray(a) !== Array.isArray(b)
-  ) {
-    return {
-      path,
-      a: JSON.stringify(a)?.slice(0, 220),
-      b: JSON.stringify(b)?.slice(0, 220)
-    };
-  }
-  const ka = Object.keys(a),
-    kb = Object.keys(b);
-  for (const k of ka) {
-    if (k in b) {
-      const id =
-        Array.isArray(a) &&
-        typeof a[k]?.id === 'string' &&
-        !/any|all|none/.test(path)
-          ? `:${a[k].id}`
-          : '';
-      const d = diffPacked(
-        a[k],
-        b[k],
-        Array.isArray(a) ? `${path}[${k}${id}]` : path ? `${path}.${k}` : k
-      );
-      if (d) {
-        return d;
-      }
-    }
-  }
-  return ka.join('\0') === kb.join('\0')
-    ? null
-    : { path: `${path} (keys)`, a: ka.join(), b: kb.join() };
-}
-// isolated cases load the page once per build, so nothing one build leaves behind can hide a difference
-async function compare(W, c, names = [A, B], tries = 0) {
-  if (!c.isolated) {
-    return visit(W, c, names);
-  }
-  const x = await visit(W, c, [names[0]]),
-    y = await visit(W, c, [names[1]]);
-  const mismatches = [...x.mismatches, ...y.mismatches],
-    runs = x.runs + y.runs;
-  // the browser does not always lay out the same page the same way twice; only equal layouts can be compared
-  for (let i = 0; i < Math.min(x.packed.length, y.packed.length); i++) {
-    const p = x.packed[i].pop(),
-      q = y.packed[i].pop(),
-      at = p.findIndex((g, k) => g !== q[k]);
-    if (at < 0 && p.length === q.length) {
-      continue;
-    }
-    if (tries < 4) {
-      return compare(W, c, names, tries + 1);
-    }
-    return {
-      ...x,
-      mismatches,
-      runs,
-      moved: `two loads of the page differ at step ${x.packed[i][0]}: ${p[at]} | ${q[at]}`
-    };
-  }
-  for (
-    let i = 0;
-    i < Math.max(x.packed.length, y.packed.length) && !mismatches.length;
-    i++
-  ) {
-    const d =
-      outcomeDiff(x.packed[i]?.[2]?.ok, y.packed[i]?.[2]?.ok) ??
-      diffPacked(x.packed[i], y.packed[i]);
-    if (d) {
-      mismatches.push({
-        step: x.packed[i]?.[0] ?? -1,
-        what: `${x.packed[i]?.[1]} (isolated)`,
-        ...d,
-        path: d.path.replace(/^\[2\]\.?(ok\.)?/, '')
-      });
-    }
-  }
-  return { ...x, mismatches, runs, timeout: x.timeout ?? y.timeout };
-}
-const signature = m =>
-  `${m.what} ${m.path}`
-    .replace(/\[\d+:?/g, '[')
-    .replace(/\((#|rgb|color|la|ok).*$/, '(')
-    .slice(0, 160);
-const coarse = m =>
-  /(^rule\[|violations|incomplete|passes|inapplicable)/.test(m.path)
-    ? 'axe.run'
-    : m.what;
-const ruleOf = m =>
-  /^run/.test(m.what)
-    ? (/^rule\[([\w-]+)\]/.exec(m.path)?.[1] ??
-      /\[\d+:([\w-]+)\]/.exec(m.path)?.[1])
-    : undefined;
+});
+const { origin } = server.url;
 
-// ---------------------------------------------------------------- shrinker
-async function shrink(W, c, m, secs) {
-  const end = Date.now() + secs * 1000;
-  let best = c,
-    bestM = m,
-    tries = 0;
-  const test = async x => {
-    if (Date.now() > end) {
+async function visit(browser, c, names) {
+  const [width, height] = c.size;
+  const context = await browser.newContext({
+    deviceScaleFactor: c.dsf,
+    viewport: { width, height }
+  });
+  const path = `/case-${c.idx}`;
+  files[path] = [
+    c.xhtml ? 'application/xhtml+xml' : 'text/html; charset=utf-8',
+    docHtml(c.page, c.xhtml)
+  ];
+  let timer;
+  try {
+    const page = await context.newPage();
+    await page.goto(origin + path);
+    return await Promise.race([
+      page.evaluate(harness, { ...c, page: null, origin, builds: names }),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('took over 60 s')), 60000);
+      })
+    ]);
+  } finally {
+    clearTimeout(timer);
+    delete files[path];
+    await context.close();
+  }
+}
+async function compare(browser, c, names = [A, B], tries = 0) {
+  let runs = await visit(browser, c, c.isolated ? names.slice(0, 1) : names);
+  if (c.isolated) {
+    const others = await visit(browser, c, names.slice(1));
+    if (tries < 4 && runs.some((r, i) => r.layout !== others[i]?.layout)) {
+      return compare(browser, c, names, tries + 1);
+    }
+    runs = runs
+      .map((r, i) => ({ ...r, other: others[i] }))
+      .filter(r => r.layout === r.other?.layout)
+      .map(r => ({ ...r, results: [...r.results, ...r.other.results] }));
+  }
+  for (const { step, kind, results } of runs) {
+    const [a, b] = results.map(JSON.parse);
+    const found =
+      diff(outcomes(a.result), outcomes(b.result), 'rule') ?? diff(a, b, '');
+    if (found) {
+      return { step, kind, ...found };
+    }
+  }
+  return null;
+}
+
+async function shrink(browser, c, mismatch) {
+  const end = Date.now() + 20000;
+  let small = { c, mismatch };
+  const test = async edit => {
+    const next = structuredClone(small.c);
+    edit(next);
+    const found =
+      Date.now() < end && (await compare(browser, next).catch(() => null));
+    if (found?.kind !== mismatch.kind) {
       return false;
     }
-    tries++;
-    try {
-      const r = await compare(W, x);
-      const hit = r.mismatches[0];
-      if (hit && coarse(hit) === coarse(m)) {
-        best = x;
-        bestM = hit;
-        return true;
-      }
-    } catch {}
-    return false;
+    small = { c: next, mismatch: found };
+    return true;
   };
-  const edit = f => {
-    const x = structuredClone(best);
-    return f(x) === false ? null : x;
+  const parts = x => {
+    const found = [];
+    JSON.stringify({ page: x.page, steps: x.steps }, (key, v) => {
+      if (Array.isArray(v) || (v && (key === 'a' || key === 's'))) {
+        found.push(v);
+      }
+      return v;
+    });
+    return found;
   };
-  if (c.isolated) {
-    await test(
-      edit(x => {
-        x.isolated = false;
-      })
-    );
+  await test(x => (x.isolated = false));
+  if (mismatch.kind === 'run') {
+    const [, rule] = /(?:^rule|\d+:)\/?([\w-]+)/.exec(mismatch.path) ?? [];
+    await test(x => (x.rule = rule));
   }
-  if (ruleOf(m)) {
-    await test(
-      edit(x => {
-        x.rule = ruleOf(m);
-      })
-    );
-  }
-  for (let i = best.steps.length - 1; i >= 0; i--) {
-    await test(
-      edit(x => {
-        x.steps.splice(i, 1);
-        return x.steps.length > 0;
-      }) ?? best
-    );
-  }
-  // every list of siblings in the page, found again after each edit because the page changes under us
-  const lists = x => {
-    const o = [];
-    const walk = l => {
-      o.push(l);
-      for (const n of l) {
-        if (typeof n === 'object') {
-          walk(n.c);
-          if (n.sh) {
-            walk(n.sh);
-          }
-          if (n.fr) {
-            walk(n.fr.head);
-            walk(n.fr.body.c);
-          }
-        }
-      }
-    };
-    walk(x.page.body.c);
-    walk(x.page.head);
-    return o;
-  };
-  const elems = x => {
-    const o = [x.page.body];
-    for (const l of lists(x)) {
-      for (const n of l) {
-        if (typeof n === 'object') {
-          o.push(n);
-          if (n.fr) {
-            o.push(n.fr.body);
-          }
-        }
-      }
-    }
-    return o;
-  };
-  for (
-    let round = 0, before = '';
-    round < 4 && before !== JSON.stringify(best) && Date.now() < end;
-    round++
-  ) {
-    before = JSON.stringify(best);
-    for (let li = 0; li < lists(best).length && Date.now() < end; li++) {
-      for (let size = Math.max(1, lists(best)[li].length >> 1); ; size >>= 1) {
-        for (
-          let at = 0;
-          li < lists(best).length &&
-          at < lists(best)[li].length &&
-          Date.now() < end;
-        ) {
-          if (
-            !(await test(
-              edit(x => {
-                lists(x)[li].splice(at, size);
-              })
-            ))
-          ) {
-            at += size;
-          }
-        }
-        if (size <= 1) {
-          break;
-        }
-      }
-    }
-    for (let li = 0; li < lists(best).length && Date.now() < end; li++) {
-      for (
-        let at = 0;
-        li < lists(best).length && at < lists(best)[li].length;
-        at++
-      ) {
-        const n = lists(best)[li][at];
-        if (typeof n === 'object' && n.c.length && !n.fr) {
-          await test(
-            edit(x => {
-              const l = lists(x)[li];
-              l.splice(at, 1, ...l[at].c);
-            })
-          );
-        } else if (typeof n === 'string' && n.length > 1) {
-          await test(
-            edit(x => {
-              lists(x)[li][at] = 'a';
-            })
-          );
-        }
-      }
-    }
-    for (let i = 0; i < elems(best).length && Date.now() < end; i++) {
-      const n = elems(best)[i];
-      for (const key of ['a', 's']) {
-        for (const k of Object.keys(n[key])) {
-          await test(
-            edit(x => {
-              delete elems(x)[i][key][k];
-            })
-          );
-        }
-      }
-      if (n.sh) {
-        await test(
-          edit(x => {
-            delete elems(x)[i].sh;
-          })
-        );
-      }
-    }
-    for (let i = 0; i < best.steps.length; i++) {
-      if (best.steps[i].ops) {
-        for (let j = best.steps[i].ops.length - 1; j >= 0; j--) {
-          await test(
-            edit(x => {
-              x.steps[i].ops.splice(j, 1);
-            })
-          );
-        }
-      }
-    }
-    for (let i = 0; i < elems(best).length; i++) {
-      if (elems(best)[i].t === 'style') {
-        const rules = elems(best)[i].c.join('').split('\n');
-        for (let k = rules.length - 1; k >= 0; k--) {
-          await test(
-            edit(x => {
-              const e = elems(x)[i],
-                q = e.c.join('').split('\n');
-              q.splice(k, 1);
-              e.c = [q.join('\n')];
-            })
-          );
-        }
-      }
-    }
-    await test(
-      edit(x => {
-        x.page.html = {};
-        x.page.htmlStyle = {};
-      })
-    );
-    await test(
-      edit(x => {
-        x.dsf = 1;
-        x.size = [1280, 720];
-        x.xhtml = false;
-      })
-    );
-  }
-  return { c: best, m: bestM, tries };
-}
-
-// ---------------------------------------------------------------- main
-let exit = 0;
-for (const browserName of flag('browser', 'chromium') === 'all'
-  ? ['chromium', 'firefox', 'webkit']
-  : String(flag('browser', 'chromium')).split(',')) {
-  const t0 = Date.now(),
-    browser = await pw[browserName].launch(
-      browserName === 'chromium'
-        ? { args: ['--autoplay-policy=no-user-gesture-required'] }
-        : {}
-    );
-  const todo = only
-      ? String(only).split(',').map(Number)
-      : Array.from({ length: cases }, (_, i) => i),
-    queue = [...todo];
-  const fails = [],
-    errors = [],
-    crashes = [],
-    unstable = [],
-    seen = new Map();
-  let done = 0,
-    runs = 0,
-    els = 0,
-    isolated = 0,
-    timeouts = 0;
-  const moved = [],
-    mutateErrors = new Map();
-  if (flag('dump')) {
-    for (const i of todo) {
-      const c = makeCase(seed, i);
-      console.log(
-        docHtml(c.page, c.xhtml),
-        JSON.stringify(c.steps),
-        c.size,
-        c.dsf,
-        c.isolated
-      );
-    }
-  }
-  const pool = Array.from({ length: Math.min(workers, todo.length) }, () => ({
-    browser,
-    pages: {}
-  }));
-  await Promise.all(
-    pool.map(async W => {
-      while (queue.length && fails.length < maxFail) {
-        const idx = queue.shift(),
-          c = makeCase(seed, idx);
-        try {
-          const r = await compare(W, c);
-          done++;
-          runs += r.runs;
-          els += r.els;
-          if (c.isolated) {
-            isolated++;
-          }
-          if (r.timeout) {
-            timeouts++;
-          }
-          if (r.moved) {
-            moved.push([idx, r.moved]);
-          }
-          if (r.crash.length) {
-            crashes.push([idx, r.crash[0]]);
-          }
-          for (const k of r.seen) {
-            seen.set(k, (seen.get(k) ?? 0) + 1);
-          }
-          for (const e of r.mutateErrors ?? []) {
-            mutateErrors.set(e, (mutateErrors.get(e) ?? 0) + 1);
-          }
-          if (!r.mismatches.length) {
-            continue;
-          }
-          // a page that changes when it is measured makes even two copies of the stock build disagree; judge such pages with one page load per build
-          // a finding counts only if it shows up twice, whichever build goes first, while two copies of the stock build agree both times
-          const confirm = async k => {
-            let hit, self;
-            for (const flip of [k.flip, !k.flip]) {
-              hit = (await compare(W, { ...k, flip })).mismatches[0];
-              self = (await compare(W, { ...k, flip }, [A, `${A}2`]))
-                .mismatches[0];
-              if (!hit || self) {
-                break;
+  await test(x =>
+    Object.assign(x, { dsf: 1, size: [1280, 720], xhtml: false })
+  );
+  let before;
+  do {
+    before = small.c;
+    for (let i = 0; i < parts(small.c).length; i++) {
+      const keys = () => Object.keys(parts(small.c)[i] ?? {});
+      for (let size = keys().length; size >= 1; size = size >> 1) {
+        for (let at = 0; at < keys().length;) {
+          const removed = await test(x => {
+            const part = parts(x)[i];
+            if (Array.isArray(part)) {
+              part.splice(at, size);
+            } else {
+              for (const key of Object.keys(part).slice(at, at + size)) {
+                delete part[key];
               }
             }
-            return { k, hit, self };
-          };
-          let v = await confirm(c);
-          if (v.self && !c.isolated) {
-            v = await confirm({ ...c, isolated: true });
-          }
-          if (!flag('self') && (!v.hit || v.self)) {
-            unstable.push({
-              idx,
-              m: r.mismatches[0],
-              why: v.self
-                ? `${A} differs from itself: ${v.self.path}`
-                : v.k !== c
-                  ? 'equal with one page load per build'
-                  : 'did not reproduce'
-            });
-          } else {
-            fails.push({ idx, c: v.k, m: v.hit ?? r.mismatches[0] });
-          }
-        } catch (e) {
-          errors.push(`case ${idx}: ${e.message.split('\n')[0]}`);
+          });
+          at += removed ? 0 : size;
         }
       }
-    })
+      for (let at = 0; at < keys().length; at++) {
+        if (parts(small.c)[i][at]?.c?.length) {
+          await test(x => {
+            const part = parts(x)[i];
+            part.splice(at, 1, ...part[at].c);
+          });
+        }
+      }
+    }
+  } while (small.c !== before && Date.now() < end);
+  return small;
+}
+
+const wanted = flag('browser', 'chromium');
+let exit = 0;
+for (const browserName of wanted === 'all'
+  ? ['chromium', 'firefox', 'webkit']
+  : wanted.split(',')) {
+  const start = Date.now();
+  const browser = await pw[browserName].launch(
+    browserName === 'chromium'
+      ? { args: ['--autoplay-policy=no-user-gesture-required'] }
+      : {}
   );
-  const secs = ((Date.now() - t0) / 1000).toFixed(1);
+  const queue = [...todo];
+  const failures = [];
+  const unstable = [];
+  const errors = [];
+  let done = 0;
+  const confirm = async c => {
+    for (const flip of [c.flip, !c.flip]) {
+      if (await compare(browser, { ...c, flip }, [A, `${A}?copy`])) {
+        return null;
+      }
+      const mismatch = await compare(browser, { ...c, flip });
+      if (!mismatch || flip !== c.flip) {
+        return mismatch && { c, mismatch };
+      }
+    }
+  };
+  const work = async () => {
+    while (queue.length && failures.length < 12) {
+      const c = makeCase(seed, queue.shift());
+      try {
+        const mismatch = await compare(browser, c);
+        done++;
+        if (mismatch) {
+          const failure =
+            (await confirm(c)) ?? (await confirm({ ...c, isolated: true }));
+          if (failure) {
+            failures.push(failure);
+          } else {
+            unstable.push(`case ${c.idx}: ${JSON.stringify(mismatch)}`);
+          }
+        }
+      } catch (e) {
+        errors.push(`case ${c.idx}: ${e.message}`);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: workers }, work));
   console.log(
-    `${browserName} ${browser.version()}: ${done} cases, ${runs} runs, ${els} elements, ${isolated} isolated, ${secs} s -> ${fails.length} mismatching, ${unstable.length} unstable, ${errors.length} harness errors, ${timeouts} timeouts`
+    `${browserName} ${browser.version()}: ${done} cases, ${((Date.now() - start) / 1000).toFixed(1)} s -> ${failures.length} mismatching, ${unstable.length} unstable, ${errors.length} harness errors`
   );
-  for (const u of unstable) {
-    console.log(
-      `  unstable (not counted): case ${u.idx} ${u.m.what} ${u.m.path} ${u.m.a} vs ${u.m.b} ${u.m.extra ?? ''} | ${u.why}`
-    );
+  for (const line of unstable) {
+    console.log(`  unstable (not counted): ${line}`);
   }
-  if (crashes.length) {
-    console.log(
-      `  note: in ${crashes.length} cases both builds crash inside the same rule or helper but with different TypeError text (not counted): case ${crashes[0][0]} ${crashes[0][1].path}: ${crashes[0][1].a} | ${crashes[0][1].b}`
-    );
+  for (const line of errors) {
+    console.log(`  harness error: ${line}`);
   }
-  for (const [idx, what] of moved.slice(0, 3)) {
-    console.log(
-      `  note: page moved by itself during a run (${moved.length} cases, step retried): case ${idx} ${what}`
-    );
-  }
-  for (const e of errors.slice(0, 5)) {
-    console.log(`  harness error: ${e}`);
-  }
-  const groups = Map.groupBy(fails, f => signature(f.m));
-  const picked = [...groups.values()]
-    .map(
-      g =>
-        g.sort(
-          (a, b) => JSON.stringify(a.c).length - JSON.stringify(b.c).length
-        )[0]
-    )
-    .slice(0, 4);
+  const groups = Map.groupBy(failures, ({ mismatch: { kind, path } }) =>
+    `${kind} ${path}`.replace(/\/\d+:?/g, '/')
+  );
   await Promise.all(
-    picked.map(async (f, i) => {
-      f.small =
-        shrinkSecs > 0
-          ? await shrink(
-              pool[i % pool.length] === undefined
-                ? { browser, pages: {} }
-                : { browser, pages: {} },
-              f.c,
-              f.m,
-              shrinkSecs
-            )
-          : { c: f.c, m: f.m, tries: 0 };
+    Array.from(groups, async ([name, group]) => {
+      const { c, mismatch } = group[0];
+      const small = await shrink(browser, c, mismatch);
+      const { step, path, a, b } = small.mismatch;
+      const { page, steps, ...settings } = small.c;
+      console.log(`
+MISMATCH ${name}
+  cases ${group.map(f => f.c.idx).join(', ')} | repro: bun run fuzz --browser=${browserName} --seed=${seed} --only=${c.idx}
+  step ${step} at ${path}
+  ${A}: ${a?.slice(0, 400)}
+  ${B}: ${b?.slice(0, 400)}
+  shrunk: ${docHtml(page, settings.xhtml)}
+  steps: ${JSON.stringify(steps)}
+  ${JSON.stringify(settings)}`);
     })
   );
-  for (const [sig, g] of groups) {
-    const f = g.find(x => x.small) ?? g[0],
-      { c, m, tries } = f.small ?? f;
-    console.log(
-      `\nMISMATCH ${sig}\n  cases ${g.map(x => x.idx).join(', ')}  | repro: node fuzz.mjs --browser=${browserName} --seed=${seed} --only=${f.idx} ${A}=... ${B}=...`
-    );
-    console.log(
-      `  step ${m.step} (${m.what}) at ${m.path}\n  ${A}: ${m.a}\n  ${B}: ${m.b}${m.extra ? `\n  extra: ${m.extra}` : ''}`
-    );
-    if (f.small) {
-      const file = `/fuzz-fail-${browserName}-${seed}-${f.idx}.json`,
-        out = fileURLToPath(new URL(`.${file}`, import.meta.url));
-      fs.writeFileSync(out, JSON.stringify(c));
-      console.log(
-        `  shrunk in ${tries} tries (${c.isolated ? 'isolated, ' : ''}${c.size.join('x')} @${c.dsf}${c.rule ? `, only rule ${c.rule}` : ''}${c.xhtml ? ', xhtml' : ''}): ${docHtml(c.page, c.xhtml).slice(0, 1800)}\n  steps: ${JSON.stringify(c.steps).slice(0, 900)}\n  saved ${out}`
-      );
-    }
-  }
-  if (flag('coverage')) {
-    const rules = new Set(
-      [...seen.keys()]
-        .filter(k => !k.startsWith('msg'))
-        .map(k => k.split(' ')[1])
-    );
-    console.log(`\nrules reached: ${rules.size}`);
-    for (const t of ['violations', 'incomplete', 'passes']) {
-      console.log(
-        `${t} never seen: ${[...rules].filter(x => !seen.has(`${t} ${x}`)).join(' ')}`
-      );
-    }
-    console.log(
-      [...seen]
-        .filter(([k]) => k.startsWith('msg'))
-        .map(([k, n]) => `${k.slice(4)}=${n}`)
-        .sort()
-        .join('\n')
-    );
-    console.log('mutation errors', [...mutateErrors].slice(0, 20));
-  }
-  if (fails.length) {
+  if (failures.length) {
     exit = 1;
-  } else if (errors.length > done * 0.02) {
-    exit = Math.max(exit, 2);
+  } else if (errors.length) {
+    exit ||= 2;
   }
   await browser.close();
 }
-server.close();
 process.exit(exit);

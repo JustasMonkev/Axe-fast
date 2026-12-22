@@ -48,6 +48,22 @@ describe('axe.utils.getSelector', () => {
     assert.isFunction(axe.utils.getSelector);
   });
 
+  it('is unique when form controls are named "children"', () => {
+    fixtureSetup(html`
+      <form>
+        <fieldset>
+          <legend>Children</legend>
+          <input name="children" />
+          <input name="children" />
+        </fieldset>
+      </form>
+    `);
+    for (const input of fixture.querySelectorAll('input')) {
+      const selector = axe.utils.getSelector(input);
+      assert.deepEqual([...document.querySelectorAll(selector)], [input]);
+    }
+  });
+
   it('throws if axe._selectorData is undefined', () => {
     assert.throws(() => {
       const node = document.createElement('div');

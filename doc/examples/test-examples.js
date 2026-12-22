@@ -1,9 +1,9 @@
 const {
-  copyFileSync,
   existsSync,
   readdirSync,
   rmSync,
-  statSync
+  statSync,
+  symlinkSync
 } = require('fs');
 const { join } = require('path');
 const execa = require('execa');
@@ -20,17 +20,15 @@ const exampleDirs = readdirSync(__dirname)
 
 const config = { stdio: 'inherit', shell: true };
 
-// run bun install in parallel
 async function install(dir) {
   await execa('bun install', { cwd: dir, ...config });
 
-  // the examples install axe-core: test them against our build instead.
-  // remove each file first, because bun can link it to its shared cache
-  for (const file of ['axe.js', 'axe.min.js']) {
-    const target = join(dir, 'node_modules/axe-core', file);
-    rmSync(target);
-    copyFileSync(join(__dirname, '../..', file), target);
-  }
+  // override the package version of axe-core with the local version.
+  // this allows the examples to stay examples while allowing us to
+  // test them against our changes
+  const target = join(dir, 'node_modules/axe-core');
+  rmSync(target, { recursive: true, force: true });
+  symlinkSync(join(__dirname, '../..'), target, 'junction');
 }
 
 // run tests synchronously so we can see which one threw an error

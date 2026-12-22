@@ -46,6 +46,17 @@ describe('multiple-label', () => {
     assert.deepEqual(checkContext._relatedNodes, [l1]);
   });
 
+  it('should not mix up the implicit labels of inputs without an id', async () => {
+    fixtureSetup(html`
+      <label>One <input type="text" /></label>
+      <label>Two <input type="text" /></label>
+    `);
+    const { passes } = await axe.run(fixture, {
+      runOnly: ['form-field-multiple-labels']
+    });
+    assert.lengthOf(passes[0].nodes, 2);
+  });
+
   it('should return undefined if there are multiple explicit labels', () => {
     fixtureSetup(html`
       <label id="l1" for="target">Foo</label>

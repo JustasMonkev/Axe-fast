@@ -36,12 +36,12 @@ Time of one `axe.run()` with all WCAG rules, on saved copies of real pages (Chro
 
 | Page            | axe-core 4.14.1 | fast-axe-core |
 | --------------- | --------------: | ------------: |
-| GitHub          |         3090 ms |       1279 ms |
-| npm docs        |         1895 ms |        918 ms |
-| Wikipedia table |          651 ms |        288 ms |
-| WCAG            |          464 ms |        256 ms |
-| MDN             |          242 ms |        127 ms |
-| Small page      |           43 ms |         30 ms |
+| GitHub          |         2865 ms |       1292 ms |
+| npm docs        |         1804 ms |        939 ms |
+| Wikipedia table |          613 ms |        291 ms |
+| WCAG            |          437 ms |        258 ms |
+| MDN             |          229 ms |        127 ms |
+| GOV.UK          |           53 ms |         36 ms |
 
 Loading the script into a page takes about 17 ms instead of 35 ms.
 

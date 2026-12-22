@@ -1479,6 +1479,61 @@ describe('color.getBackgroundColor', () => {
     assert.equal(axe.commons.color.incompleteData.get('bgColor'), 'bgOverlap');
   });
 
+  it('finds colors for the fallback text of a slot with a box', () => {
+    fixture.innerHTML = '<span id="container"></span>';
+    const container = fixture.querySelector('#container');
+    const shadow = container.attachShadow({ mode: 'open' });
+    shadow.innerHTML =
+      '<button id="shadowTarget" style="background: black;"><slot style="display: inline-block;">Fallback</slot></button>';
+    axe.testUtils.flatTreeSetup(fixture);
+
+    const target = shadow.querySelector('#shadowTarget');
+    const actual = axe.commons.color.getBackgroundColor(target, []);
+    assert.deepEqual(actual, new axe.commons.color.Color(0, 0, 0, 1));
+  });
+
+  [
+    ['a background', '<slot name="cover" style="background: #333"></slot>'],
+    ['a border', '<slot name="cover" style="border: 20px solid"></slot>'],
+    ['fallback text', '<slot name="cover">Fallback text</slot>']
+  ].forEach(([title, cover]) => {
+    it(`returns null for another slot with ${title} on top of the text`, () => {
+      fixture.innerHTML =
+        '<div id="target" style="position: relative">Slotted</div>';
+      const target = fixture.querySelector('#target');
+      const shadow = target.attachShadow({ mode: 'open' });
+      shadow.innerHTML = `
+        <style>
+          [name] { display: block; position: absolute; inset: 0 }
+        </style>
+        <slot></slot>${cover}`;
+      axe.testUtils.flatTreeSetup(fixture);
+
+      assert.isNull(axe.commons.color.getBackgroundColor(target, []));
+      assert.equal(
+        axe.commons.color.incompleteData.get('bgColor'),
+        'bgOverlap'
+      );
+    });
+  });
+
+  it('returns null for a slot with a box and a pseudo element', () => {
+    fixture.innerHTML = '<span id="container">Slotted</span>';
+    const container = fixture.querySelector('#container');
+    const shadow = container.attachShadow({ mode: 'open' });
+    shadow.innerHTML = `
+      <style>
+        slot { display: block; position: relative }
+        slot::after { content: ''; position: absolute; inset: 0; background: #333 }
+      </style>
+      <button id="shadowTarget"><slot></slot></button>`;
+    axe.testUtils.flatTreeSetup(fixture);
+
+    const target = shadow.querySelector('#shadowTarget');
+    assert.isNull(axe.commons.color.getBackgroundColor(target, []));
+    assert.equal(axe.commons.color.incompleteData.get('bgColor'), 'bgOverlap');
+  });
+
   [
     'color: #fff',
     'opacity: 0.5',

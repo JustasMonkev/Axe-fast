@@ -538,6 +538,19 @@ axe.run(
 );
 ```
 
+To run every rule, including experimental and deprecated rules, set `runOnly` to `'<all>'`. Rules with `enabled: false` in the `rules` option are left out.
+
+```js
+axe.run(
+  {
+    runOnly: '<all>'
+  },
+  (err, results) => {
+    // ...
+  }
+);
+```
+
 3. Run all enabled Rules except for a list of rules
 
 The default operation for axe.run is to run all rules except for rules with the "experimental" tag. If certain rules should be disabled from being run, specify `options` as:

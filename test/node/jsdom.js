@@ -53,6 +53,17 @@ describe('jsdom axe-core', () => {
       });
   });
 
+  it('should run object-alt', async () => {
+    const dom = new jsdom.JSDOM(
+      '<html lang="en"><body><object data="x.mp4"></object></body></html>'
+    );
+    const results = await axe.run(dom.window.document.documentElement, {
+      runOnly: ['object-alt']
+    });
+    assert.strictEqual(results.incomplete.length, 0);
+    assert.strictEqual(results.violations.length, 1);
+  });
+
   describe('audit', () => {
     const audit = axe._audit;
 

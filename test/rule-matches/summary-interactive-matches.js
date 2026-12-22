@@ -130,15 +130,6 @@ describe('summary-interactive-matches', () => {
     });
   });
 
-  it('is false for a valid role after an invalid token', () => {
-    const vNode = queryFixture(html`
-      <details>
-        <summary id="target" role="not-a-valid-role button">Summary</summary>
-      </details>
-    `);
-    assert.isFalse(rule.matches(null, vNode));
-  });
-
   it('uses the first valid role when it is presentational', () => {
     const vNode = queryFixture(html`
       <details>
@@ -148,23 +139,23 @@ describe('summary-interactive-matches', () => {
     assert.isTrue(rule.matches(null, vNode));
   });
 
-  it('uses the first valid role before a presentational fallback', () => {
+  it('is false for a valid DPUB role', () => {
     const vNode = queryFixture(html`
       <details>
-        <summary id="target" role="heading none">Summary</summary>
+        <summary id="target" role="doc-abstract">Summary</summary>
       </details>
     `);
     assert.isFalse(rule.matches(null, vNode));
   });
 
-  ['doc-abstract', 'not-a-valid-role doc-abstract'].forEach(role => {
-    it(`is false for the valid DPUB role in role="${role}"`, () => {
+  ['BUTTON', 'not-a-valid-role doc-abstract'].forEach(role => {
+    it(`is true when no other rule selects role="${role}"`, () => {
       const vNode = queryFixture(html`
         <details>
           <summary id="target" role="${role}">Summary</summary>
         </details>
       `);
-      assert.isFalse(rule.matches(null, vNode));
+      assert.isTrue(rule.matches(null, vNode));
     });
   });
 

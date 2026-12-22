@@ -643,6 +643,29 @@ describe('label-content-name-mismatch tests', () => {
       assert.isTrue(actual);
     });
 
+    [
+      ['サンプル', 'サンプルコード'],
+      ['冒険・サスペンス', '冒険・サスペンスジャンルの作品を表示'],
+      ['ｻﾝﾌﾟﾙ', 'サンプルコード'],
+      ['ガイド', 'ガイドブック'],
+      ['データ', 'データベース'],
+      ['ホラー', 'ホラージャンルの作品']
+    ].forEach(([content, name]) => {
+      it(`matches voiced kana ${content} in ${name}`, () => {
+        const vNode = queryFixture(
+          `<a id="target" href="#" aria-label="${name}">${content}</a>`
+        );
+        assert.isTrue(checkEvaluate(vNode.actualNode, options, vNode));
+      });
+    });
+
+    it('does not match voiced kana that the name does not contain', () => {
+      const vNode = queryFixture(
+        '<a id="target" href="#" aria-label="ガイドブック">サンプル</a>'
+      );
+      assert.isFalse(checkEvaluate(vNode.actualNode, options, vNode));
+    });
+
     it('correctly casefolds Turkish İ character', () => {
       const vNode = queryFixture(
         '<button id="target" aria-label="Verilerimi indir">İndir</button>'

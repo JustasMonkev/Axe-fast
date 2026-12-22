@@ -2,6 +2,12 @@
   "description": "button-name with text added by CSS",
   "rule": "button-name",
   "passes": [["#css-pass1"], ["#css-pass2"], ["#css-pass3"]],
-  "incomplete": [["#css-incomplete1"]],
-  "violations": [["#css-fail1"], ["#css-fail2"], ["#css-fail3"], ["#css-fail4"]]
+  "incomplete": [["#css-incomplete1"], ["#css-incomplete2"]],
+  "violations": [
+    ["#css-fail1"],
+    ["#css-fail2"],
+    ["#css-fail3"],
+    ["#css-fail4"],
+    ["#css-fail5"]
+  ]
 }

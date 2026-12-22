@@ -1031,7 +1031,7 @@
       },
       "incomplete": {
         "default": "Unable to determine if element has children",
-        "cssSymbol": "Element's only text is a symbol added with CSS, which screen readers may not announce"
+        "cssSymbol": "Element's only text is a symbol or single letter added with CSS, which screen readers may not announce"
       }
     },
     "doc-has-title": {
@@ -1055,7 +1055,7 @@
       "fail": "Element does not have text that is visible to screen readers",
       "incomplete": {
         "default": "Unable to determine if element has children",
-        "cssSymbol": "Element's only text is a symbol added with CSS, which screen readers may not announce"
+        "cssSymbol": "Element's only text is a symbol or single letter added with CSS, which screen readers may not announce"
       }
     },
     "important-letter-spacing": {

@@ -49,6 +49,7 @@ describe('text.subtreeText', () => {
         '',
         'Text'
       ],
+      ['a single ideograph', '#target::before { content: "戻" }', '', '戻'],
       [
         'a descendant',
         '#target span::before { content: "Nested" }',
@@ -70,6 +71,13 @@ describe('text.subtreeText', () => {
     [
       ['icon font characters', '#target::before { content: "\\e900" }'],
       ['symbols', '#target::before { content: "\\2715" }'],
+      ['a single letter', '#target::before { content: "U" }'],
+      ['a single digit', '#target::before { content: "\\34" }'],
+      [
+        'single letters next to each other',
+        '#target::before { content: "U" } #target::after { content: "M" }'
+      ],
+      ['invisible characters', '#target::before { content: "\\200b\\ad" }'],
       ['counters', '#target::before { content: counters(c, "a") }'],
       ['empty alternative text', '#target::before { content: "Text" / "" }'],
       ['display: none', '#target::before { content: "Text"; display: none }'],

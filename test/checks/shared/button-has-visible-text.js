@@ -30,30 +30,36 @@ describe('button-has-visible-text', () => {
     );
   });
 
-  it('should return undefined if CSS only adds a symbol', () => {
-    const checkArgs = checkSetup(
-      '<style>#target::before { content: "?" }</style><button id="target"></button>'
-    );
+  ['?', 'U', '4', '\\61'].forEach(content => {
+    it(`should return undefined if CSS only adds "${content}"`, () => {
+      const checkArgs = checkSetup(
+        `<style>#target::before { content: "${content}" }</style><button id="target"></button>`
+      );
 
-    assert.isUndefined(
-      axe.testUtils
-        .getCheckEvaluate('button-has-visible-text')
-        .apply(checkContext, checkArgs)
-    );
-    assert.deepEqual(checkContext._data, { messageKey: 'cssSymbol' });
+      assert.isUndefined(
+        axe.testUtils
+          .getCheckEvaluate('button-has-visible-text')
+          .apply(checkContext, checkArgs)
+      );
+      assert.deepEqual(checkContext._data, { messageKey: 'cssSymbol' });
+    });
   });
 
-  it('should return false if CSS only adds an icon font character', () => {
-    const checkArgs = checkSetup(
-      '<style>#target::before { content: "\\e900" }</style><button id="target"></button>'
-    );
+  ['\\e900', '\\200b', '\\ad', '\\2060', '\\200e', '\\feff', '\\2003'].forEach(
+    content => {
+      it(`should return false if CSS only adds "${content}"`, () => {
+        const checkArgs = checkSetup(
+          `<style>#target::before { content: "${content}" }</style><button id="target"></button>`
+        );
 
-    assert.isFalse(
-      axe.testUtils
-        .getCheckEvaluate('button-has-visible-text')
-        .apply(checkContext, checkArgs)
-    );
-  });
+        assert.isFalse(
+          axe.testUtils
+            .getCheckEvaluate('button-has-visible-text')
+            .apply(checkContext, checkArgs)
+        );
+      });
+    }
+  );
 
   it('should return true if a button element has text', () => {
     const checkArgs = checkSetup('<button>Name</button>', 'button');

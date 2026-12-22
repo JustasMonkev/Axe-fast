@@ -116,6 +116,16 @@
 <input id="disabled1" disabled />
 <div id="disabled2">Hello</div>
 <input aria-labelledby="disabled2" disabled />
+<p id="disabled-description" style="background: #fff; color: #aaa">Help text</p>
+<p id="disabled-error" style="background: #fff; color: #aaa">Error text</p>
+<textarea
+  aria-describedby="disabled-description"
+  aria-errormessage="disabled-error"
+  disabled
+></textarea>
+<p id="fail18" style="background: #fff; color: #aaa">Shared help text</p>
+<input aria-describedby="fail18" disabled />
+<input id="pass35" aria-describedby="fail18" value="hello" />
 <div
   id="disabled3"
   style="background: #000; color: #000"

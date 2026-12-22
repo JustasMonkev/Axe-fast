@@ -380,6 +380,99 @@ describe('color-contrast-matches', () => {
     assert.isTrue(rule.matches(target, axe.utils.getNodeFromTree(target)));
   });
 
+  ['aria-describedby', 'aria-errormessage'].forEach(attr => {
+    describe(`text referenced with ${attr}`, () => {
+      function matchesTarget(content) {
+        fixture.innerHTML = content;
+        const target = fixture.querySelector('#target');
+        axe.testUtils.flatTreeSetup(fixture);
+        return rule.matches(target, axe.utils.getNodeFromTree(target));
+      }
+
+      it('should not match when used only by a disabled control', () => {
+        assert.isFalse(
+          matchesTarget(html`
+            <p id="target">Help text</p>
+            <textarea ${attr}="before target after" disabled></textarea>
+          `)
+        );
+      });
+
+      it('should not match a descendant when used only by an aria-disabled control', () => {
+        assert.isFalse(
+          matchesTarget(html`
+            <p id="hint"><span id="target">Help text</span></p>
+            <div role="textbox" aria-disabled="true" ${attr}="hint"></div>
+          `)
+        );
+      });
+
+      it('should not match inside a focusable container', () => {
+        assert.isFalse(
+          matchesTarget(html`
+            <div role="dialog" tabindex="-1">
+              <p id="target">Help text</p>
+              <input ${attr}="target" disabled />
+            </div>
+          `)
+        );
+      });
+
+      it('should match when used by an enabled control too', () => {
+        assert.isTrue(
+          matchesTarget(html`
+            <p id="target">Help text</p>
+            <input ${attr}="target" disabled />
+            <input ${attr}="target" />
+          `)
+        );
+      });
+
+      it('should match when it labels an enabled control with aria-labelledby', () => {
+        assert.isTrue(
+          matchesTarget(html`
+            <p id="target">Help text</p>
+            <input ${attr}="target" disabled />
+            <input aria-labelledby="target" />
+          `)
+        );
+      });
+
+      it('should match when it is the explicit label of an enabled control', () => {
+        assert.isTrue(
+          matchesTarget(html`
+            <label id="target" for="enabled">Help text</label>
+            <input id="enabled" />
+            <input ${attr}="target" disabled />
+          `)
+        );
+      });
+
+      it('should match when it is the implicit label of an enabled button', () => {
+        assert.isTrue(
+          matchesTarget(html`
+            <label id="hint"
+              ><button type="button"></button
+              ><span id="target">Search</span></label
+            >
+            <textarea ${attr}="hint" disabled></textarea>
+          `)
+        );
+      });
+
+      it('should match text inside an enabled link', () => {
+        assert.isTrue(
+          matchesTarget(html`
+            <p id="hint">
+              Help text <a href="#guide"><span id="target">Guide</span></a>
+            </p>
+            <textarea ${attr}="hint" disabled></textarea>
+          `)
+        );
+      });
+    });
+  });
+
   it('should not match when inputs are disabled by an ancestor - aria-labelledby', () => {
     fixture.innerHTML = html`
       <div id="t1">Test</div>

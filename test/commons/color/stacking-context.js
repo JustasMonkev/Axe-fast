@@ -187,6 +187,18 @@ describe('color.stackingContext', () => {
       });
     });
 
+    it('does not change the context', () => {
+      const context = {
+        opacity: 0.5,
+        bgColor: new Color(255, 0, 0, 1),
+        blendMode: 'normal',
+        descendants: []
+      };
+      assert.equal(stackingContextToColor(context).color.alpha, 0.5);
+      assert.equal(stackingContextToColor(context).color.alpha, 0.5);
+      assert.equal(context.bgColor.alpha, 1);
+    });
+
     it('reduces a nested context to a color', () => {
       const context = {
         opacity: 1,

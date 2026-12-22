@@ -196,6 +196,116 @@ describe('color.getForegroundColor', () => {
     });
   });
 
+  describe('with mix-blend-mode', () => {
+    it('blends the text with what is behind the element', () => {
+      const target = queryFixture(html`
+        <div style="background-color: #fff">
+          <p id="target" style="color: #fff; mix-blend-mode: difference">
+            Hello World
+          </p>
+        </div>
+      `).actualNode;
+      assertSameColor(getForegroundColor(target), new Color(0, 0, 0));
+    });
+
+    it('blends the text with the page background', () => {
+      document.body.style.background = '#000';
+      const target = queryFixture(html`
+        <p
+          id="target"
+          style="position: absolute; top: 3000px; color: #fff; mix-blend-mode: multiply"
+        >
+          Hello World
+        </p>
+      `).actualNode;
+      assertSameColor(getForegroundColor(target), new Color(0, 0, 0));
+    });
+
+    it('uses the blend mode of an ancestor', () => {
+      const target = queryFixture(html`
+        <div style="background-color: #36c">
+          <div style="mix-blend-mode: multiply">
+            <p id="target" style="color: #fd7">Hello World</p>
+          </div>
+        </div>
+      `).actualNode;
+      assertSameColor(getForegroundColor(target), new Color(51, 88, 95), 1);
+    });
+
+    it('uses every blend mode of nested elements', () => {
+      const target = queryFixture(html`
+        <div style="background-color: #36c">
+          <div style="background-color: #432; mix-blend-mode: screen">
+            <p id="target" style="color: #7a7; mix-blend-mode: difference">
+              Hello World
+            </p>
+          </div>
+        </div>
+      `).actualNode;
+      assertSameColor(getForegroundColor(target), new Color(92, 173, 221), 1);
+    });
+
+    it('does not blend with anything outside an isolated ancestor', () => {
+      const target = queryFixture(html`
+        <div style="background-color: #36c">
+          <div style="isolation: isolate">
+            <p id="target" style="color: #777; mix-blend-mode: difference">
+              Hello World
+            </p>
+          </div>
+        </div>
+      `).actualNode;
+      assertSameColor(getForegroundColor(target), new Color(119, 119, 119));
+    });
+
+    it('applies opacity to the blended text', () => {
+      const target = queryFixture(html`
+        <div style="background-color: #36c">
+          <p
+            id="target"
+            style="color: #fd7; mix-blend-mode: difference; opacity: 0.6"
+          >
+            Hello World
+          </p>
+        </div>
+      `).actualNode;
+      assertSameColor(getForegroundColor(target), new Color(143, 112, 133), 1);
+    });
+
+    it('blends semi-transparent text with the background of the element first', () => {
+      const target = queryFixture(html`
+        <div style="background-color: #36c">
+          <p
+            id="target"
+            style="color: rgb(255 255 0 / 50%); background-color: #a40; mix-blend-mode: difference"
+          >
+            Hello World
+          </p>
+        </div>
+      `).actualNode;
+      assertSameColor(getForegroundColor(target), new Color(162, 60, 204), 1);
+    });
+
+    it('returns the same color every time', () => {
+      const target = queryFixture(html`
+        <div style="position: relative; background-color: #36c">
+          <div
+            style="position: absolute; inset: 0; background-color: #000; opacity: 0.5"
+          ></div>
+          <p
+            id="target"
+            style="position: relative; color: #fd7; mix-blend-mode: difference"
+          >
+            Hello World
+          </p>
+        </div>
+      `).actualNode;
+      const expected = new Color(229, 170, 17);
+      assertSameColor(getForegroundColor(target), expected, 1);
+      assertSameColor(getForegroundColor(target), expected, 1);
+    });
+  });
+
   describe('test-shadow', () => {
     it('returns text shadow color if foreground is transparent', () => {
       const target = queryFixture(

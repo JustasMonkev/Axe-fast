@@ -296,13 +296,13 @@ describe('create-grid', () => {
   });
 
   describe('with content-visibility: auto', () => {
-    async function setup(size) {
+    async function setup(size, content = '<div style="height: 300px">x</div>') {
       fixture = fixtureSetup(html`
         <div style="height: 6000px"></div>
         <section
           style="content-visibility: auto; contain-intrinsic-size: 10px ${size}px"
         >
-          <div style="height: 300px">x</div>
+          ${content}
         </section>
       `);
       await new Promise(resolve =>
@@ -323,6 +323,22 @@ describe('create-grid', () => {
 
     it('does not create a subGrid when the content fits', async () => {
       const vSection = await setup(300);
+      assert.isUndefined(vSection._subGrid);
+    });
+
+    it('creates a subGrid when only nested content overflows', async () => {
+      const vSection = await setup(
+        20,
+        '<div style="height: 20px"><div style="height: 300px">x</div></div>'
+      );
+      assert.isTrue(vSection._subGrid.skippedOverflow);
+    });
+
+    it('does not create a subGrid when the nested overflow is clipped', async () => {
+      const vSection = await setup(
+        20,
+        '<div style="height: 20px; overflow: auto"><div style="height: 300px">x</div></div>'
+      );
       assert.isUndefined(vSection._subGrid);
     });
   });

@@ -1853,6 +1853,35 @@ x
       assert.equal(checkContext._data.messageKey, 'outsideViewport');
     });
 
+    it('should use the background of such a section when only nested content sticks out', async () => {
+      const contents = {
+        floated: html`<div>
+          <div style="float: left">
+            <p>One</p>
+            <p id="target">Two</p>
+          </div>
+        </div>`,
+        absolute: html`<div style="position: relative; height: 20px">
+          <p id="target" style="position: absolute; top: 100px">Two</p>
+        </div>`,
+        'display: contents': html`<div style="display: contents">
+          <p>One</p>
+          <p id="target">Two</p>
+        </div>`
+      };
+      for (const [name, content] of Object.entries(contents)) {
+        const params = await setup(html`
+          <section
+            style="content-visibility: auto; contain-intrinsic-size: 10px 20px; background: #000; color: #eee"
+          >
+            ${content}
+          </section>
+        `);
+        assert.isTrue(contrastEvaluate.apply(checkContext, params), name);
+        assert.equal(checkContext._data.bgColor, '#000000', name);
+      }
+    });
+
     it('should not use the overflow of such a section as the background of later text', async () => {
       const [, options] = await setup(html`
         <section

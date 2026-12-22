@@ -17,7 +17,7 @@ describe('matches.nativeRole', () => {
     assert.isTrue(nativeRole(virtualNode, 'list'));
   });
 
-  it.skip('returns true if fallback role matches the native role', () => {
+  it('returns true if fallback role matches the native role', () => {
     const virtualNode = queryFixture(
       '<button id="target" role="badRole button"></button>'
     );
@@ -48,7 +48,7 @@ describe('matches.nativeRole', () => {
     assert.isFalse(nativeRole(virtualNode, 'button'));
   });
 
-  it.skip('returns false if fallback role does not match the native role', () => {
+  it('returns false if fallback role does not match the native role', () => {
     const virtualNode = queryFixture(
       '<button id="target" role="badRole radio"></button>'
     );

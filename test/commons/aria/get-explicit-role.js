@@ -37,11 +37,11 @@ describe('aria.getExplicitRole', () => {
     assert.equal(aria.getExplicitRole(vNode), 'menuitem');
   });
 
-  it('ignores fallback roles by default', () => {
+  it('uses fallback roles by default', () => {
     const node = document.createElement('div');
     node.setAttribute('role', 'spinbutton button');
     const vNode = flatTreeSetup(node)[0];
-    assert.isNull(aria.getExplicitRole(vNode));
+    assert.equal(aria.getExplicitRole(vNode), 'spinbutton');
   });
 
   it('returns null if the node is not an element', () => {
@@ -100,6 +100,13 @@ describe('aria.getExplicitRole', () => {
   });
 
   describe('fallback', () => {
+    it('ignores a list of roles with `fallback: false`', () => {
+      const node = document.createElement('div');
+      node.setAttribute('role', 'link button');
+      const vNode = flatTreeSetup(node)[0];
+      assert.isNull(aria.getExplicitRole(vNode, { fallback: false }));
+    });
+
     it('returns the first valid item in the list', () => {
       const node = document.createElement('div');
       node.setAttribute('role', 'link button');

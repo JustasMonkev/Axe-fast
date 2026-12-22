@@ -67,6 +67,7 @@ Import limits, checked by `bun run eslint`:
 - **Hostile pages.** A form control named `attributes` hides the real DOM property of its form. Page scripts can replace built-ins: prototype.js replaces `Array.from`, and its version returns nothing for a `Set` or `Map`, so spread those instead. Where axe-core survives that, this code must too.
 - **Order in WebKit.** The stacking sort can compare elements in a way that has no single right order, so the answer depends on the input order. Do not change the order or the kind of array in `get-rect-stack.js` without `fuzz` in WebKit.
 - **jsdom.** Some versions treat `label[for="null"]` in their own way. That is why `get-explicit-labels.js` asks for it separately.
+- **Fallback roles.** In axe's own selectors (`matches`, `querySelectorAll`, rule selectors), `[role=x]` also matches a list of roles when `x` is the first role that `getExplicitRole` accepts. This is unlike CSS. Keep `getFallbackRole` in `core/utils/matches.js` and `getExplicitRole` in step.
 - **Options in results.** `toolOptions` in the result holds the caller's options. Do not put internal settings in that object.
 - **Browser targets.** `.babelrc` sets Chrome 111, Firefox 115 and Safari 16.4. There are no polyfills, so do not use newer APIs in `lib/`.
 

@@ -48,11 +48,11 @@ describe('aria.getRole', () => {
     assert.equal(aria.getRole(node), 'listitem');
   });
 
-  it('ignores fallback roles by default', () => {
+  it('uses fallback roles by default', () => {
     const node = document.createElement('div');
     node.setAttribute('role', 'spinbutton button');
     flatTreeSetup(node);
-    assert.isNull(aria.getRole(node));
+    assert.equal(aria.getRole(node), 'spinbutton');
   });
 
   it('accepts virtualNode objects', () => {
@@ -355,6 +355,13 @@ describe('aria.getRole', () => {
   });
 
   describe('fallback', () => {
+    it('ignores a list of roles with `fallback: false`', () => {
+      const node = document.createElement('div');
+      node.setAttribute('role', 'link button');
+      flatTreeSetup(node);
+      assert.isNull(aria.getRole(node, { fallback: false }));
+    });
+
     it('returns the first valid item in the list', () => {
       const node = document.createElement('div');
       node.setAttribute('role', 'link button');

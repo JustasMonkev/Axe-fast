@@ -145,6 +145,33 @@ describe('utils.matches', () => {
     });
   });
 
+  describe('role attribute with fallback roles', () => {
+    [
+      ['button link', '[role=button]', true],
+      ['foo Button', '[role=button]', true],
+      ['widget doc-noteref link', '[role=link]', true],
+      ['graphics-document document', '[role="graphics-document"]', true],
+      ['button link', '[role="button link"]', true],
+      ['button link', '[role=link]', false],
+      ['foo bar', '[role=foo]', false],
+      ['button link', ':not([role=link])', true]
+    ].forEach(([role, selector, expected]) => {
+      it(`returns ${expected} for role="${role}" and ${selector}`, () => {
+        const virtualNode = queryFixture(
+          `<div id="target" role="${role}"></div>`
+        );
+        assert.equal(matches(virtualNode, selector), expected);
+      });
+    });
+
+    it('does not apply to other attributes', () => {
+      const virtualNode = queryFixture(
+        '<div id="target" data-role="button link"></div>'
+      );
+      assert.isFalse(matches(virtualNode, '[data-role=button]'));
+    });
+  });
+
   describe('id', () => {
     it('returns true if id matches', () => {
       const virtualNode = queryFixture('<h1 id="target">foo</h1>');

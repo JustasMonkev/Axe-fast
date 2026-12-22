@@ -62,10 +62,6 @@ The axe API can be used as part of a broader process that is performed on many, 
 
 The axe APIs are provided in the JavaScript file axe.js. It must be included in the web page under test, as well as each `iframe` under test. Parameters are sent as JavaScript function parameters. Results are returned in JSON format.
 
-### Full API Reference for Developers
-
-For a full listing of API offered by axe, clone the repository and run `bun run api-docs`. This generates `jsdoc` documentation under `doc/api` which can be viewed using the browser.
-
 ### API Notes
 
 - A Rule test is made up of sub-tests. Each sub-test is returned in an array of 'checks'

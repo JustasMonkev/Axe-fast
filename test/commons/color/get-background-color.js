@@ -1636,6 +1636,20 @@ describe('color.getBackgroundColor', () => {
       assert.equal(root.getAttribute('style'), attributes);
     });
 
+    it('returns the color of the browser when the html element has the same text color', () => {
+      root.style.colorScheme = 'dark';
+      root.style.color = 'Canvas';
+      const actual = axe.commons.color.getBackgroundColor(target, []);
+      assert.isBelow(actual.getRelativeLuminance(), 0.05);
+    });
+
+    it('returns white when the animation has no effect', () => {
+      root.style.colorScheme = 'dark';
+      root.style.setProperty('column-rule-color', '#123', 'important');
+      const actual = axe.commons.color.getBackgroundColor(target, []);
+      assert.equal(actual.toHexString(), '#ffffff');
+    });
+
     it('returns white when the color of the browser cannot be read', () => {
       root.style.colorScheme = 'dark';
       sinon.stub(root, 'animate').throws(new Error('not supported'));

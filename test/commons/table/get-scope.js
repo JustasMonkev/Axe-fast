@@ -442,6 +442,34 @@ describe('table.getScope', () => {
     });
   });
 
+  ['div', 'tr'].forEach(parentName => {
+    it(`lets rules report other elements next to a TD in a ${parentName} without a table`, async () => {
+      const wrapper = document.createElement('div');
+      wrapper.innerHTML =
+        '<div role="button">Hello <a href="#">world</a></div>' +
+        '<button aria-label="Send">Buy</button>';
+      const parent = document.createElement(parentName);
+      const target = document.createElement('td');
+      parent.append(target);
+      wrapper.append(parent);
+      fixtureSetup(wrapper);
+      assert.equal(axe.commons.aria.getRole(target), 'cell');
+
+      const { violations, incomplete } = await axe.run(fixture, {
+        runOnly: ['nested-interactive', 'label-content-name-mismatch'],
+        rules: { 'label-content-name-mismatch': { enabled: true } }
+      });
+      assert.lengthOf(incomplete, 0);
+      assert.deepEqual(
+        violations.map(({ id, nodes }) => [id, nodes.length]),
+        [
+          ['label-content-name-mismatch', 1],
+          ['nested-interactive', 1]
+        ]
+      );
+    });
+  });
+
   it('lets rules report other elements next to a TH outside a row', async () => {
     const table = document.createElement('table');
     const layoutTable = document.createElement('table');

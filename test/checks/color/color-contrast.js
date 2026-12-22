@@ -884,6 +884,20 @@ x
       assert.equal(checkContext._data.messageKey, 'shortTextContent');
     });
 
+    it('should report why the background is unknown for a single character text', () => {
+      const params = checkSetup(html`
+        <div
+          style="background: linear-gradient(#fff, #000); height: 40px; width: 40px;"
+        >
+          <div style="color:#DDD;" id="target">X</div>
+        </div>
+      `);
+
+      const actual = contrastEvaluate.apply(checkContext, params);
+      assert.isUndefined(actual);
+      assert.equal(checkContext._data.messageKey, 'bgGradient');
+    });
+
     it('should return undefined when the text only contains nonBmp unicode when the ignoreUnicode option is true', () => {
       const params = checkSetup(
         html`

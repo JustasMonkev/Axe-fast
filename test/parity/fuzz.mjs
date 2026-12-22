@@ -11,6 +11,7 @@
 // themselves during a run, and rules that crash in both builds with different TypeError text. Stack traces and timestamps are ignored.
 import { createRequire } from 'node:module';
 import http from 'node:http';
+import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import * as pw from 'playwright-core';
 const require = createRequire(import.meta.url);
@@ -4013,7 +4014,7 @@ for (const browserName of flag('browser', 'chromium') === 'all'
     );
     if (f.small) {
       const file = `/fuzz-fail-${browserName}-${seed}-${f.idx}.json`,
-        out = new URL(`.${file}`, import.meta.url).pathname;
+        out = fileURLToPath(new URL(`.${file}`, import.meta.url));
       fs.writeFileSync(out, JSON.stringify(c));
       console.log(
         `  shrunk in ${tries} tries (${c.isolated ? 'isolated, ' : ''}${c.size.join('x')} @${c.dsf}${c.rule ? `, only rule ${c.rule}` : ''}${c.xhtml ? ', xhtml' : ''}): ${docHtml(c.page, c.xhtml).slice(0, 1800)}\n  steps: ${JSON.stringify(c.steps).slice(0, 900)}\n  saved ${out}`

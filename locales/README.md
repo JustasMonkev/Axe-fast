@@ -1,6 +1,6 @@
 # Localizations
 
-We welcome any localization for axe-core. For details on how to contribute, see the [Contributing section](../README.md#contributing) of the main README. For details on the message syntax, see [Check Message Template](../doc/check-message-template.md).
+We welcome any localization for axe-core. For details on the message syntax, see [Check Message Template](../doc/check-message-template.md).
 
 To create a new translation for axe, start by running `pnpm run translate -- --lang=<langcode>`. This will create a JSON file with the default English text in it for you to translate. Alternatively, you could copy `_template.json`.
 

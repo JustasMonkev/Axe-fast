@@ -1,4 +1,6 @@
-# axe-core — Claude Code Context
+# fast-axe-core — Claude Code Context
+
+A faster build of axe-core. Every result must stay the same as in axe-core: run `pnpm run test:parity` and `pnpm run fuzz` after a change in `lib/`.
 
 **Last updated:** 2026-03-19
 
@@ -9,7 +11,7 @@
 - **Zero-Exception Testing:** 100% coverage goal. Run `pnpm test` before completion. `feat`/`fix` and other behavior-changing PRs require unit + integration tests where applicable; see `doc/code-submission-guidelines.md` for exceptions (e.g., some `chore`/docs changes).
 - **Import Rule:** Directory-level import restrictions are strictly enforced. See `eslint.config.js`.
 - **Commits:** Angular commit convention is mandatory. PRs with non-conforming commits will be rejected. See `doc/code-submission-guidelines.md`.
-- **Issues:** All unresolved issues tracked in [GitHub Issues](https://github.com/dequelabs/axe-core/issues).
+- **Issues:** All unresolved issues tracked in [GitHub Issues](https://github.com/JustasMonkev/fast-axe-core/issues).
 
 ## 1. Technical Guidelines
 
@@ -92,12 +94,10 @@ Closes: #4957
 
 ## 6. Reference Docs & Help
 
-- **Contributing guide:** `CONTRIBUTING.md`
 - **Import rules detail:** `eslint.config.js`
 - **Code submission standards:** `doc/code-submission-guidelines.md`
 - **Developer guide:** `doc/developer-guide.md`
 - **Rule development:** `doc/rule-development.md`
 - **API reference:** `doc/API.md`
 - **Pull Request Checklist:** `doc/pull-request-checklist.md`
-- **Slack:** [axe-community](https://accessibility.deque.com/axe-community)
-- **Issues:** [GitHub Issues](https://github.com/dequelabs/axe-core/issues)
+- **Issues:** [GitHub Issues](https://github.com/JustasMonkev/fast-axe-core/issues)

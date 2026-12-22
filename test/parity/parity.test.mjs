@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { describe, test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import vm from 'node:vm';
 import { chromium, firefox, webkit } from 'playwright-core';
 
@@ -31,7 +32,16 @@ const layeredPage = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 </body></html>`;
 const dialogPage =
   '<!doctype html><html lang="en"><title>Dialog</title><body><button></button><img src="x.png"><dialog>Open later <button></button></dialog></body></html>';
-const documents = { dialog: dialogPage, layered: layeredPage };
+// WebKit does not sort these overlapping shapes the same way for every array
+const overlappingPage = new URL(
+  'content/patterns/slider/examples/slider-rating.html',
+  pathToFileURL(require.resolve('aria-practices/package.json'))
+);
+const documents = {
+  dialog: dialogPage,
+  layered: layeredPage,
+  overlapping: overlappingPage
+};
 const allRules = Object.fromEntries(
   stock.getRules().map(({ ruleId }) => [ruleId, { enabled: true }])
 );
@@ -43,9 +53,12 @@ const runOptions = [
   }
 ];
 
-async function scan(browser, html, source) {
+async function scan(browser, content, source) {
   const page = await browser.newPage();
-  await page.setContent(html);
+  await page.route(/^https?:/, route => route.abort());
+  await (content instanceof URL
+    ? page.goto(content.href)
+    : page.setContent(content));
   for (const frame of page.frames()) {
     await frame.evaluate(source);
   }
@@ -86,11 +99,14 @@ describe('same results', { concurrency: true }, () => {
     test(`returns the results of axe-core in ${browserType.name()}, also after the page changes`, async () => {
       const browser = await browserType.launch();
       try {
-        for (const html of Object.values(documents)) {
-          const expected = await scan(browser, html, stock.source);
+        for (const content of Object.values(documents)) {
+          const expected = await scan(browser, content, stock.source);
           assert.notEqual(expected[0].violations.length, 0);
           for (const build of builds) {
-            assert.deepEqual(await scan(browser, html, build.source), expected);
+            assert.deepEqual(
+              await scan(browser, content, build.source),
+              expected
+            );
           }
         }
       } finally {

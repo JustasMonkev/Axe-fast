@@ -161,9 +161,6 @@ importers:
       sinon:
         specifier: ^22.0.0
         version: 22.1.0
-      sri-toolbox:
-        specifier: ^0.2.0
-        version: 0.2.0
       start-server-and-test:
         specifier: ^3.0.2
         version: 3.0.12(supports-color@8.1.1)
@@ -3720,10 +3717,6 @@ packages:
   split2@4.2.0:
     resolution: {integrity: sha512-UcjcJOWknrNkF6PLX83qcHM6KHgVKNkV62Y8a5uYDVv9ydGQVwAHMKqHdJje1VTWpljG0WYpCDhrCdAOYH4TWg==}
     engines: {node: '>= 10.x'}
-
-  sri-toolbox@0.2.0:
-    resolution: {integrity: sha512-DQIMWCAr/M7phwo+d3bEfXwSBEwuaJL+SJx9cuqt1Ty7K96ZFoHpYnSbhrQZEr0+0/GtmpKECP8X/R4RyeTAfw==}
-    engines: {node: '>= 0.10.4'}
 
   start-server-and-test@3.0.12:
     resolution: {integrity: sha512-JhW9LiYXqJxyzmgMvBQ6JxVcz16wV+c5IE6rTHofqLBKjSE075Yr9e6sTr8QgrkHMHlHqkDegzKpQfVKxwauJw==}
@@ -8301,8 +8294,6 @@ snapshots:
   spdx-license-ids@3.0.23: {}
 
   split2@4.2.0: {}
-
-  sri-toolbox@0.2.0: {}
 
   start-server-and-test@3.0.12(supports-color@8.1.1):
     dependencies:

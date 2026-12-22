@@ -271,4 +271,15 @@ describe('dom.isOffscreen', () => {
       assert.isTrue(isOffscreen(vNode));
     });
   });
+
+  it('should use the current position after the page scrolls', () => {
+    const vNode = queryFixture(
+      '<div id="target">Text</div><div style="height: 5000px"></div>'
+    );
+    assert.isFalse(isOffscreen(vNode.parent));
+    window.scrollTo(0, 2000);
+    const result = isOffscreen(vNode);
+    window.scrollTo(0, 0);
+    assert.isFalse(result);
+  });
 });

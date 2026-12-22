@@ -298,4 +298,12 @@ describe('axe.utils.getElementSource', () => {
       assert.equal(getElementSource(target), target.outerHTML);
     });
   });
+
+  it('should work when an image is named "createTreeWalker"', () => {
+    const vNode = queryFixture(
+      '<div id="target"><img name="createTreeWalker" alt="" /></div>'
+    );
+    assert.notEqual(document.createTreeWalker, undefined);
+    assert.include(getElementSource(vNode.actualNode), '<div id="target">');
+  });
 });

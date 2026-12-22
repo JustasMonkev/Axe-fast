@@ -30,3 +30,6 @@ typings/axe-core/axe-core-tests.js
 
 # doc
 doc/rule-descriptions.*.md
+
+# fuzz failures
+test/parity/fuzz-fail-*.json

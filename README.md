@@ -1,6 +1,6 @@
 # fast-axe-core
 
-[axe-core](https://github.com/dequelabs/axe-core) 4.14, made faster. Same rules, same API, same results.
+[axe-core](https://github.com/dequelabs/axe-core) 4.14.0, made faster. Same rules, same API, same results.
 
 This is a modified copy of axe-core. It is not made or supported by Deque.
 
@@ -16,23 +16,44 @@ const axe = require('fast-axe-core');
 
 Use it like axe-core. The files have the same names: `axe.js`, `axe.min.js`, `axe.d.ts` and `locales/`.
 
-To use it in a tool that already depends on axe-core, install it under that name:
+### In a tool that uses axe-core
 
-```sh
-npm install axe-core@npm:fast-axe-core
+Tools such as `@axe-core/playwright` and `jest-axe` bring their own axe-core. Replace it with an override in `package.json`:
+
+```json
+"overrides": {
+  "axe-core": "npm:fast-axe-core@4.14.0"
+}
 ```
+
+With pnpm, put `overrides` in `pnpm-workspace.yaml`. Then delete `node_modules` and the lock file, and install again. If you skip that, the tool can keep the old axe-core without a warning. To check, run `npm ls axe-core`: every line must say `fast-axe-core`.
+
+The override also replaces the axe-core version the tool asked for, so its results can change if that version was not 4.14.0.
 
 ## Speed
 
-@@SPEED@@
+Time of one `axe.run()` with all WCAG rules, on saved copies of real pages (Chromium, Apple silicon Mac, middle of 3 runs):
+
+| Page            | axe-core 4.14.0 | fast-axe-core |
+| --------------- | --------------: | ------------: |
+| GitHub          |         3538 ms |       1268 ms |
+| npm docs        |         2191 ms |        922 ms |
+| Wikipedia table |          715 ms |        292 ms |
+| WCAG            |          514 ms |        275 ms |
+| MDN             |          269 ms |        130 ms |
+| Small page      |           46 ms |         30 ms |
+
+Loading the script into a page takes about 17 ms instead of 35 ms.
 
 ## What is different
 
 - It needs Chrome 111, Firefox 115 or Safari 16.4, or newer. It needs Node.js 18 or newer.
 - A form control named like a DOM method, such as `<button name="getBoundingClientRect">`, makes some axe-core rules crash and report `incomplete`. Here the same rule can finish, or name another step in its error.
+- In WebKit, color contrast results for large pages with overlapping elements change from run to run in axe-core. They still do here, but not always in the same way.
+- Classes exported by axe-core, such as `axe.AbstractVirtualNode`, are native classes. Code compiled to ES5 can't extend them.
 - `sri-history.json` is not included, because its hashes are for the axe-core files.
 
-The first two numbers of the version match axe-core. The last number can be higher, for fixes made here.
+The version is the axe-core version it is built from.
 
 ## Work on it
 
@@ -47,8 +68,18 @@ pnpm run fuzz          # same results as axe-core on random pages
 pnpm run test:unit     # the axe-core tests
 ```
 
-To move to a new axe-core release, run `git fetch upstream --tags` and `git merge` with the release tag, set the new version of `axe-core` in `devDependencies`, and run the tests again. `upstream` is `https://github.com/dequelabs/axe-core.git`.
+`test:unit` needs Chrome, in a version close to that of `chromedriver` in `devDependencies`.
+
+To move to a new axe-core release, merge its tag:
+
+```sh
+git remote add upstream https://github.com/dequelabs/axe-core.git
+git fetch upstream --tags
+git merge v4.14.1
+```
+
+Leave out the files that are deleted here, such as the workflows of axe-core. Set the same version of `axe-core` in `devDependencies` and in this README, then run the tests again.
 
 ## License
 
-[MPL-2.0](LICENSE), like axe-core. [LICENSE-3RD-PARTY.txt](LICENSE-3RD-PARTY.txt) lists the libraries inside the built files.
+[MPL-2.0](LICENSE), like axe-core. [LICENSE-3RD-PARTY.txt](LICENSE-3RD-PARTY.txt) covers the libraries inside the built files.

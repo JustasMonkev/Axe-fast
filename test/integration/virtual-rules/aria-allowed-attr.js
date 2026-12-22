@@ -208,4 +208,16 @@ describe('aria-allowed-attr virtual-rule', () => {
     assert.lengthOf(results.violations, 1);
     assert.lengthOf(results.incomplete, 0);
   });
+
+  it('should use the current role of a node that is run again', () => {
+    const vNode = new axe.SerialVirtualNode({
+      nodeName: 'div',
+      attributes: { role: 'button', 'aria-checked': 'true' }
+    });
+    const violations = ['button', 'checkbox', 'link'].map(role => {
+      vNode._attrs.role = role;
+      return axe.runVirtualRule('aria-allowed-attr', vNode).violations.length;
+    });
+    assert.deepEqual(violations, [1, 0, 1]);
+  });
 });

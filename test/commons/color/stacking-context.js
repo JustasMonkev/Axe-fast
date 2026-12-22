@@ -268,6 +268,33 @@ describe('color.stackingContext', () => {
       });
     });
 
+    it('applies mix-blend-mode only to the context that has it', () => {
+      const context = {
+        opacity: 1,
+        bgColor: new Color(255, 128, 0, 1),
+        blendMode: 'normal',
+        descendants: [
+          {
+            opacity: 1,
+            bgColor: new Color(0, 255, 128, 1),
+            blendMode: 'multiply',
+            descendants: []
+          },
+          {
+            opacity: 1,
+            bgColor: new Color(200, 100, 50, 1),
+            blendMode: 'normal',
+            descendants: []
+          }
+        ]
+      };
+
+      assert.deepEqual(stackingContextToColor(context), {
+        color: new Color(200, 100, 50, 1),
+        blendMode: 'normal'
+      });
+    });
+
     it('applies mix-blend-mode from a nested context', () => {
       const context = {
         opacity: 1,

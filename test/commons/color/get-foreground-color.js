@@ -420,6 +420,59 @@ describe('color.getForegroundColor', () => {
       assertSameColor(getForegroundColor(target), new Color(162, 60, 204), 1);
     });
 
+    it('uses the blend mode of a layer behind semi-transparent text', () => {
+      const target = queryFixture(html`
+        <div style="position: relative; background-color: #4080c0">
+          <div
+            style="position: absolute; inset: 0; background-color: #c0c0c0; mix-blend-mode: multiply"
+          ></div>
+          <p
+            id="target"
+            style="position: relative; color: rgb(255 255 0 / 50%)"
+          >
+            Hello World
+          </p>
+        </div>
+      `).actualNode;
+      assertSameColor(getForegroundColor(target), new Color(152, 176, 72), 1);
+    });
+
+    it('uses the blend mode of a layer behind text with opacity', () => {
+      const target = queryFixture(html`
+        <div style="position: relative; background-color: #4080c0">
+          <div
+            style="position: absolute; inset: 0; background-color: #c0c0c0; mix-blend-mode: multiply"
+          ></div>
+          <p
+            id="target"
+            style="position: relative; color: #f0c080; opacity: 0.5"
+          >
+            Hello World
+          </p>
+        </div>
+      `).actualNode;
+      assertSameColor(getForegroundColor(target), new Color(144, 144, 136), 1);
+    });
+
+    it('does not use the blend mode of a layer for text in the same group', () => {
+      const target = queryFixture(html`
+        <div
+          style="position: relative; background-color: #4080c0; opacity: 0.9"
+        >
+          <div
+            style="position: absolute; inset: 0; background-color: #c0c0c0; mix-blend-mode: multiply"
+          ></div>
+          <p
+            id="target"
+            style="position: relative; color: rgb(255 255 0 / 50%)"
+          >
+            Hello World
+          </p>
+        </div>
+      `).actualNode;
+      assertSameColor(getForegroundColor(target), new Color(162, 184, 91), 1);
+    });
+
     it('returns the same color every time', () => {
       const target = queryFixture(html`
         <div style="position: relative; background-color: #36c">

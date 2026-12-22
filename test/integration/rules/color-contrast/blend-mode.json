@@ -1,7 +1,7 @@
 {
   "description": "color-contrast blend-mode test",
   "rule": "color-contrast",
-  "violations": [["#fail1"]],
+  "violations": [["#fail1"], ["#fail2"]],
   "passes": [["#pass1"], ["#pass2"]],
   "incomplete": [["#canttell1"]]
 }

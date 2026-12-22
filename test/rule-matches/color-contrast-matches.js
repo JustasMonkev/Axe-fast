@@ -421,6 +421,41 @@ describe('color-contrast-matches', () => {
     assert.isFalse(rule.matches(target, axe.utils.getNodeFromTree(target)));
   });
 
+  it("should not match a disabled control's label - ariaLabelledByElements", function () {
+    if (!('ariaLabelledByElements' in window.Element.prototype)) {
+      this.skip();
+    }
+    fixture.innerHTML = '<div>Test</div><button disabled></button>';
+    const target = fixture.querySelector('div');
+    fixture.querySelector('button').ariaLabelledByElements = [target];
+    axe.testUtils.flatTreeSetup(fixture);
+    assert.isFalse(rule.matches(target, axe.utils.getNodeFromTree(target)));
+  });
+
+  it("should not match a disabled control's label - elementInternals", () => {
+    fixture.innerHTML = '<div>Test</div><x-control></x-control>';
+    const target = fixture.querySelector('div');
+    axe.testUtils.flatTreeSetup(fixture);
+    axe.utils.getNodeFromTree(
+      fixture.querySelector('x-control')
+    ).elementInternals = {
+      ariaDisabled: 'true',
+      ariaLabelledByElements: [target]
+    };
+    assert.isFalse(rule.matches(target, axe.utils.getNodeFromTree(target)));
+  });
+
+  it('should match the label of an enabled control - ariaLabelledByElements', function () {
+    if (!('ariaLabelledByElements' in window.Element.prototype)) {
+      this.skip();
+    }
+    fixture.innerHTML = '<div>Test</div><button></button>';
+    const target = fixture.querySelector('div');
+    fixture.querySelector('button').ariaLabelledByElements = [target];
+    axe.testUtils.flatTreeSetup(fixture);
+    assert.isTrue(rule.matches(target, axe.utils.getNodeFromTree(target)));
+  });
+
   it('should not match a descendant of a disabled fieldset', () => {
     fixture.innerHTML =
       '<fieldset disabled><label>hi <input type="checkbox"></label></fieldset>';

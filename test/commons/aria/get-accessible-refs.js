@@ -174,4 +174,106 @@ describe('aria.getAccessibleRefs', () => {
     assert.deepEqual(getAccessibleRefs(outsideNode), [outsideRef]);
     assert.deepEqual(getAccessibleRefs(insideNode), [insideRef]);
   });
+
+  describe('element references without an ID', () => {
+    const { queryFixture, flatTreeSetup } = axe.testUtils;
+
+    before(function () {
+      if (!('ariaLabelledByElements' in window.Element.prototype)) {
+        this.skip();
+      }
+    });
+
+    it('returns nodes that use an ARIA element reflection property', () => {
+      const target = queryFixture(html`
+        <div id="target"></div>
+        <button id="ref"></button>
+      `).actualNode;
+      const ref = document.getElementById('ref');
+      ref.ariaLabelledByElements = [target];
+      assert.deepEqual(getAccessibleRefs(target), [ref]);
+    });
+
+    it('returns nodes that use a property with a single element', () => {
+      const target = queryFixture(html`
+        <div id="target"></div>
+        <div id="ref"></div>
+      `).actualNode;
+      const ref = document.getElementById('ref');
+      ref.ariaActiveDescendantElement = target;
+      assert.deepEqual(getAccessibleRefs(target), [ref]);
+    });
+
+    it('returns nodes that use elementInternals', () => {
+      const target = queryFixture(html`
+        <div id="target"></div>
+        <x-refs id="ref"></x-refs>
+      `);
+      const ref = document.getElementById('ref');
+      axe.utils.getNodeFromTree(ref).elementInternals = {
+        ariaLabelledByElements: [target.actualNode]
+      };
+      assert.deepEqual(getAccessibleRefs(target), [ref]);
+    });
+
+    it('ignores elementInternals when the attribute is set', () => {
+      const target = queryFixture(html`
+        <div id="target"></div>
+        <x-refs id="ref" aria-labelledby="foo"></x-refs>
+      `);
+      const ref = document.getElementById('ref');
+      axe.utils.getNodeFromTree(ref).elementInternals = {
+        ariaLabelledByElements: [target.actualNode]
+      };
+      assert.isEmpty(getAccessibleRefs(target));
+    });
+
+    it('returns nodes for an element without an ID', () => {
+      queryFixture('<i id="target"></i><b></b><button></button>');
+      const target = fixture.querySelector('b');
+      const ref = fixture.querySelector('button');
+      ref.ariaLabelledByElements = [target];
+      assert.deepEqual(getAccessibleRefs(target), [ref]);
+    });
+
+    it('returns a node inside shadow DOM that references an outside element', () => {
+      fixture.innerHTML = '<div id="host"></div><b id="target"></b>';
+      const target = document.getElementById('target');
+      const shadow = document
+        .getElementById('host')
+        .attachShadow({ mode: 'open' });
+      shadow.innerHTML = '<div><button></button></div>';
+      const ref = shadow.querySelector('button');
+      ref.ariaLabelledByElements = [target];
+      flatTreeSetup(fixture);
+      assert.deepEqual(getAccessibleRefs(target), [ref]);
+    });
+
+    it('returns a node once when it references the element in two ways', () => {
+      const target = queryFixture(html`
+        <div id="target"></div>
+        <button id="ref" aria-describedby="target"></button>
+      `).actualNode;
+      const ref = document.getElementById('ref');
+      ref.ariaLabelledByElements = [target];
+      assert.deepEqual(getAccessibleRefs(target), [ref]);
+    });
+
+    it('only returns nodes that use the attr option', () => {
+      const target = queryFixture(html`
+        <div id="target"></div>
+        <button id="ref1" aria-labelledby="foo target"></button>
+        <button id="ref2" aria-describedby="target"></button>
+        <button id="ref3"></button>
+        <button id="ref4"></button>
+      `).actualNode;
+      const [ref1, , ref3, ref4] = fixture.querySelectorAll('button');
+      ref3.ariaLabelledByElements = [target];
+      ref4.ariaDescribedByElements = [target];
+      assert.deepEqual(getAccessibleRefs(target, { attr: 'aria-labelledby' }), [
+        ref1,
+        ref3
+      ]);
+    });
+  });
 });

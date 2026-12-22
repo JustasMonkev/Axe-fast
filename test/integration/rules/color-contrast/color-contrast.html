@@ -632,3 +632,11 @@ Hello world</textarea>
   value="hello"
   style="background: #fff; color: #eee"
 />
+<div id="ignore-internals" style="background: #fff; color: #eee">
+  Label of a disabled control
+</div>
+<testutils-element
+  with-role="textbox"
+  with-aria-disabled="true"
+  with-aria-labelledby="ignore-internals"
+></testutils-element>

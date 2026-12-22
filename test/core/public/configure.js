@@ -425,6 +425,21 @@ describe('axe.configure', () => {
       });
     });
 
+    it('keeps the default fail messages that the locale does not have', () => {
+      axe._audit.data.checks.banana.messages.fail = { foo: 'a', bar: 'b' };
+      axe.configure({
+        locale: {
+          lang: 'lol',
+          checks: { banana: { fail: { foo: 'icecream' } } }
+        }
+      });
+
+      assert.deepEqual(axe._audit.data.checks.banana.messages.fail, {
+        foo: 'icecream',
+        bar: 'b'
+      });
+    });
+
     it('sets the lang property', () => {
       axe.configure({
         locale: {

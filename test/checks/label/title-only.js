@@ -71,6 +71,31 @@ describe('title-only', () => {
     );
   });
 
+  it('should return false if the element is visually hidden', () => {
+    const params = checkSetup(html`
+      <input
+        type="file"
+        id="target"
+        title="Upload a file"
+        style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0)"
+      />
+    `);
+    assert.isFalse(checkEvaluate.apply(null, params));
+  });
+
+  it('should return true if the element is visible and its label is visually hidden', () => {
+    const params = checkSetup(html`
+      <div
+        id="label"
+        style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0)"
+      >
+        Upload a file
+      </div>
+      <input type="file" id="target" title="File" aria-labelledby="label" />
+    `);
+    assert.isTrue(checkEvaluate.apply(null, params));
+  });
+
   describe('ElementInternals', () => {
     it('should return false if an element only has elementInternals aria-describedby', () => {
       const params = checkSetup(html`

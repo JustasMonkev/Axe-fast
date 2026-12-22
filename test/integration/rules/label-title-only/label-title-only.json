@@ -1,7 +1,7 @@
 {
   "description": "label-title-only test",
   "rule": "label-title-only",
-  "violations": [["#fail1"], ["#fail2"], ["#fail3"]],
+  "violations": [["#fail1"], ["#fail2"], ["#fail3"], ["#fail4"]],
   "passes": [
     ["#pass1"],
     ["#pass2"],
@@ -15,6 +15,8 @@
     ["#pass10"],
     ["#pass11"],
     ["#pass12"],
-    ["#pass13"]
+    ["#pass13"],
+    ["#pass14"],
+    ["#pass15"]
   ]
 }

@@ -1,0 +1,6 @@
+{
+  "description": "color-contrast negative z-index test",
+  "rule": "color-contrast",
+  "violations": [["#fail1"]],
+  "passes": [["#pass1"]]
+}

@@ -1,0 +1,33 @@
+<style>
+  .scroller {
+    width: 200px;
+    height: 60px;
+    background: #fff;
+    color: #777;
+  }
+</style>
+<div class="scroller" style="overflow-x: hidden" tabindex="0">
+  <p id="fail1">First row</p>
+  <p id="fail2">Second row</p>
+  <p id="fail3">Third row, below the fold</p>
+</div>
+<div class="scroller" style="overflow-y: hidden; width: 100px" tabindex="0">
+  <p id="fail4" style="width: 400px">
+    A long row that can be scrolled sideways
+  </p>
+</div>
+<div style="height: 200px">
+  <div
+    class="scroller"
+    style="
+      height: 80px;
+      overflow-x: hidden;
+      transform: scale(2);
+      transform-origin: 0 0;
+    "
+    tabindex="0"
+  >
+    <p id="fail5">First row, scaled up</p>
+    <p id="fail6">Second row, scaled up</p>
+  </div>
+</div>

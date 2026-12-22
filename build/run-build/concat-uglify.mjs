@@ -67,14 +67,14 @@ export function runUglify(ctx, langs) {
       indent_level: 2,
       braces: true,
       quote_style: 1,
-      comments: /^\/*! axe/
+      comments: /^!|@license|@preserve/
     }
   };
 
   const minifyOpts = {
     output: {
       ascii_only: true,
-      comments: /^\/*! axe/
+      comments: /^!|@license|@preserve/
     },
     mangle: {
       reserved: ['commons', 'utils', 'axe', 'window', 'document']
@@ -94,9 +94,13 @@ export function runUglify(ctx, langs) {
     if (min.error) {
       throw min.error;
     }
+    const legalComments = beautified.code.match(/\/\*![^]*?\*\//g) ?? [];
+    const lostComments = legalComments.filter(
+      comment => !min.code.includes(comment)
+    );
     fs.writeFileSync(
       path.join(ctx.root, `axe${suffix}.min.js`),
-      min.code,
+      [min.code, ...lostComments].join('\n'),
       'utf8'
     );
   }

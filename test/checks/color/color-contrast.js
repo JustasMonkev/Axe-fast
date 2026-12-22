@@ -268,7 +268,26 @@ describe('color-contrast', () => {
       </div>
     `);
     assert.isUndefined(contrastEvaluate.apply(checkContext, params));
-    assert.deepEqual(checkContext._relatedNodes, []);
+    assert.deepEqual(checkContext._relatedNodes, [
+      fixture.querySelector('[style*="position:absolute"]')
+    ]);
+  });
+
+  it('should add the elements that differ between lines of text to the related nodes', () => {
+    const params = checkSetup(html`
+      <div style="position: relative; width: 80px; line-height: 20px">
+        <div
+          id="behind"
+          style="position: absolute; width: 80px; height: 20px; background: #eee"
+        ></div>
+        <div id="target" style="position: relative">Text on<br />two lines</div>
+      </div>
+    `);
+    assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+    assert.equal(checkContext._data.messageKey, 'elmPartiallyObscuring');
+    assert.deepEqual(checkContext._relatedNodes, [
+      fixture.querySelector('#behind')
+    ]);
   });
 
   it('should return true for truncated inline elements', () => {

@@ -121,6 +121,53 @@ describe('aria-prohibited-attr', () => {
     });
   });
 
+  describe('SVG elements', () => {
+    it('should use the svgNoRole message (singular)', () => {
+      const params = checkSetup(
+        '<svg><image id="target" aria-label="foo"></image></svg>'
+      );
+      assert.isTrue(checkEvaluate.apply(checkContext, params));
+      assert.deepEqual(checkContext._data, {
+        nodeName: 'image',
+        role: null,
+        messageKey: 'svgNoRoleSingular',
+        prohibited: ['aria-label']
+      });
+    });
+
+    it('should use the svgNoRole message (plural)', () => {
+      const params = checkSetup(
+        '<svg><rect id="target" aria-label="foo" aria-labelledby="foo"></rect></svg>'
+      );
+      assert.isTrue(checkEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.messageKey, 'svgNoRolePlural');
+    });
+
+    it('should return undefined with the svgNoRole message when there is text content', () => {
+      const params = checkSetup(
+        '<svg><text id="target" aria-label="foo">Contents</text></svg>'
+      );
+      assert.isUndefined(checkEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.messageKey, 'svgNoRoleSingular');
+    });
+
+    it('should not say that href is missing on an SVG link', () => {
+      const params = checkSetup(
+        '<svg><a id="target" xlink:href="#" aria-label="foo"></a></svg>'
+      );
+      assert.isTrue(checkEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.messageKey, 'svgNoRoleSingular');
+    });
+
+    it('should use the noRole message for an HTML element in an SVG', () => {
+      const params = checkSetup(
+        '<svg><foreignObject><div id="target" aria-label="foo"></div></foreignObject></svg>'
+      );
+      assert.isTrue(checkEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.messageKey, 'noRoleSingular');
+    });
+  });
+
   describe('elements without an href', () => {
     it('should use the noHref message for an anchor (singular)', () => {
       const params = checkSetup('<a id="target" aria-label="foo"></a>');

@@ -435,9 +435,18 @@ describe('has-widget-role', () => {
     );
   });
 
-  it('should return false for role=row', () => {
+  it('should return true for role=row', () => {
     const vNode = queryFixture('<div id="target" role="row"></div>');
-    assert.isFalse(
+    assert.isTrue(
+      axe.testUtils
+        .getCheckEvaluate('has-widget-role')
+        .call(checkContext, null, null, vNode)
+    );
+  });
+
+  it('should return true for role=separator', () => {
+    const vNode = queryFixture('<div id="target" role="separator"></div>');
+    assert.isTrue(
       axe.testUtils
         .getCheckEvaluate('has-widget-role')
         .call(checkContext, null, null, vNode)

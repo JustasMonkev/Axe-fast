@@ -104,7 +104,7 @@ Axe supports the following CSS selectors:
   - However descendant and child combinators will only match IDs within the same shadow DOM tree. E.g. `#shadow-host #h1` will not match.
 - Attribute selectors `=`, `^=`, `$=`, `*=`. E.g `a[href^="#"]`
 
-Attribute values are compared exactly, with one exception: `[role=value]` compares the `role` attribute trimmed and case-insensitively, the same way axe resolves explicit roles. For example, `[role=img]` matches `role="IMG"` and `role=" img "`, but not `role="img button"`. Other operators on `role` (`~=`, `^=`, `$=`, `*=`) are not normalized and work as they do for any other attribute. This differs from `document.querySelectorAll`, which is also what `axe.run` uses for context `include` and `exclude` selectors.
+The value of `type` is compared case-insensitively, as browsers do for HTML elements. Other attribute values are compared exactly, with one exception: `[role=value]` compares the `role` attribute trimmed and case-insensitively, the same way axe resolves explicit roles. For example, `[role=img]` matches `role="IMG"` and `role=" img "`, but not `role="img button"`. Other operators on `role` (`~=`, `^=`, `$=`, `*=`) are not normalized and work as they do for any other attribute. This differs from `document.querySelectorAll`, which is also what `axe.run` uses for context `include` and `exclude` selectors.
 
 The following CSS selectors are unsupported and will throw an error if used
 

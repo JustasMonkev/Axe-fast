@@ -154,6 +154,44 @@ describe('utils.matches', () => {
       assert.isFalse(matches(virtualNode, '[foo=baz]'));
     });
 
+    describe('type', () => {
+      it('ignores case, like browsers do', () => {
+        for (const type of ['SUBMIT', 'Submit', 'submit']) {
+          const virtualNode = queryFixture(
+            `<input id="target" type="${type}" />`
+          );
+          const { actualNode } = virtualNode;
+          for (const selector of [
+            '[type="submit"]',
+            '[type="SUBMIT"]',
+            '[type^="sub"]',
+            '[type$="mit"]',
+            '[type*="bmi"]',
+            '[type~="submit"]'
+          ]) {
+            assert.isTrue(actualNode.matches(selector), selector);
+            assert.isTrue(matches(virtualNode, selector), selector);
+          }
+          assert.isFalse(matches(virtualNode, 'input:not([type="submit"])'));
+        }
+      });
+
+      it('does not trim', () => {
+        const virtualNode = queryFixture(
+          '<input id="target" type=" submit" />'
+        );
+        assert.isFalse(matches(virtualNode, '[type="submit"]'));
+      });
+
+      it('finds mixed-case values through the selector cache', () => {
+        const virtualNode = queryFixture('<input id="target" type="SUBMIT" />');
+        assert.deepEqual(
+          axe.utils.querySelectorAll(axe._tree, 'input[type="submit"]'),
+          [virtualNode]
+        );
+      });
+    });
+
     describe('role', () => {
       it('matches a role value regardless of case', () => {
         const virtualNode = queryFixture(

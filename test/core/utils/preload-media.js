@@ -111,4 +111,21 @@ describe('axe.utils.preloadMedia', () => {
     ]);
     assert.equal(result, 'waiting');
   });
+
+  it('leaves no listeners on media nodes once it settles', async () => {
+    fixtureSetup(html`
+      <audio id="ready" src="/test/assets/moon-speech.mp3" autoplay></audio>
+    `);
+    const signals = [];
+    const audio = document.querySelector('#ready');
+    const addEventListener = audio.addEventListener;
+    audio.addEventListener = function (type, listener, options) {
+      signals.push(options?.signal);
+      return addEventListener.call(this, type, listener, options);
+    };
+
+    await axe.utils.preloadMedia({ treeRoot: axe._tree[0] });
+    assert.lengthOf(signals, 2);
+    assert.isTrue(signals.every(signal => signal?.aborted));
+  });
 });

@@ -849,6 +849,59 @@ describe('color-contrast-matches', () => {
     });
   });
 
+  describe('text hidden inside a visible element', () => {
+    function matchesTarget(content) {
+      fixture.innerHTML = content;
+      const target = fixture.querySelector('#target');
+      axe.testUtils.flatTreeSetup(fixture);
+      return rule.matches(target, axe.utils.getNodeFromTree(target));
+    }
+
+    it('should not match text directly in a closed details', () => {
+      assert.isFalse(
+        matchesTarget('<details id="target">Hello world</details>')
+      );
+    });
+
+    it('should match text directly in an open details', () => {
+      assert.isTrue(
+        matchesTarget('<details id="target" open>Hello world</details>')
+      );
+    });
+
+    it('should match the summary of a closed details', () => {
+      assert.isTrue(
+        matchesTarget(
+          '<details><summary id="target">Hello</summary>world</details>'
+        )
+      );
+    });
+
+    it('should not match text directly in content-visibility: hidden', () => {
+      assert.isFalse(
+        matchesTarget(
+          '<p id="target" style="content-visibility: hidden">Hello world</p>'
+        )
+      );
+    });
+
+    it('should match text in an inline element, where content-visibility does not apply', () => {
+      assert.isTrue(
+        matchesTarget(
+          '<span id="target" style="content-visibility: hidden">Hello world</span>'
+        )
+      );
+    });
+
+    it('should match text in content-visibility: auto', () => {
+      assert.isTrue(
+        matchesTarget(
+          '<p id="target" style="content-visibility: auto">Hello world</p>'
+        )
+      );
+    });
+  });
+
   describe('with font icons', () => {
     before(async () => {
       const materialFont = new FontFace(

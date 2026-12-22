@@ -5,7 +5,8 @@
     "impact": "serious",
     "messages": {
       "pass": "Description list item has a <dl> parent element",
-      "fail": "Description list item does not have a <dl> parent element"
+      "fail": "Description list item does not have a <dl> parent element",
+      "incomplete": "Unable to determine if description list item has a <dl> parent element"
     }
   }
 }

@@ -5,7 +5,8 @@
     "impact": "moderate",
     "messages": {
       "pass": "The ${data.role} landmark is at the top level.",
-      "fail": "The ${data.role} landmark is contained in another landmark."
+      "fail": "The ${data.role} landmark is contained in another landmark.",
+      "incomplete": "Unable to determine if the ${data.role} landmark is contained in another landmark."
     }
   }
 }

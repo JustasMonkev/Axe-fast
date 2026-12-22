@@ -133,4 +133,13 @@ describe('dlitem', () => {
     const checkArgs = checkSetup(node, 'dt');
     assert.isTrue(checks.dlitem.evaluate.apply(null, checkArgs));
   });
+
+  it('should return true in the fallback content of a slot', () => {
+    const node = document.createElement('div');
+    const shadow = node.attachShadow({ mode: 'open' });
+    shadow.innerHTML = '<dl><slot><dt>My list item </dt></slot></dl>';
+
+    const checkArgs = checkSetup(node, 'dt');
+    assert.isTrue(checks.dlitem.evaluate.apply(null, checkArgs));
+  });
 });

@@ -762,7 +762,8 @@
     },
     "landmark-is-top-level": {
       "pass": "The ${data.role} landmark is at the top level.",
-      "fail": "The ${data.role} landmark is contained in another landmark."
+      "fail": "The ${data.role} landmark is contained in another landmark.",
+      "incomplete": "Unable to determine if the ${data.role} landmark is contained in another landmark."
     },
     "no-focusable-content": {
       "pass": "Element does not have focusable descendants",
@@ -861,7 +862,8 @@
     },
     "dlitem": {
       "pass": "Description list item has a <dl> parent element",
-      "fail": "Description list item does not have a <dl> parent element"
+      "fail": "Description list item does not have a <dl> parent element",
+      "incomplete": "Unable to determine if description list item has a <dl> parent element"
     },
     "listitem": {
       "pass": "List item has a <ul>, <ol> or role=\"list\" parent element",

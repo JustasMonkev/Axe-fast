@@ -957,6 +957,51 @@ describe('color.getBackgroundColor', () => {
       );
     });
 
+    it('uses the originating row for text between the rows', () => {
+      fixture.innerHTML = html`
+        <table cellspacing="10" style="line-height: 6px">
+          <tr style="background: #333" id="origin">
+            <td rowspan="2" id="target">Text</td>
+            <td>First</td>
+          </tr>
+          <tr style="background: white">
+            <td>Second</td>
+          </tr>
+        </table>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const target = fixture.querySelector('#target');
+      const backgrounds = [];
+
+      const color = axe.commons.color.getBackgroundColor(target, backgrounds);
+
+      assert.equal(color?.toHexString(), '#333333');
+      assert.deepEqual(backgrounds, [fixture.querySelector('#origin')]);
+    });
+
+    it('ignores the originating row for a cell moved with a transform', () => {
+      fixture.innerHTML = html`
+        <table cellspacing="0" style="line-height: 20px">
+          <tr style="background: #333">
+            <td rowspan="2" id="target" style="transform: translateY(100px)">
+              Text
+            </td>
+            <td>First</td>
+          </tr>
+          <tr>
+            <td>Second</td>
+          </tr>
+        </table>
+        <div style="height: 200px"></div>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const target = fixture.querySelector('#target');
+
+      const color = axe.commons.color.getBackgroundColor(target);
+
+      assert.equal(color?.toHexString(), '#ffffff');
+    });
+
     it('ignores a hidden originating row', () => {
       fixture.innerHTML = html`
         <table cellspacing="0" style="background: #333">

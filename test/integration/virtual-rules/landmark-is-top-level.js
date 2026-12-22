@@ -51,5 +51,15 @@ describe('landmark-*-is-top-level virtual-rules', () => {
       const vNode = build(['body', 'article', nodeName]);
       assertResult(axe.runVirtualRule(ruleId, vNode), null);
     });
+
+    it(`throws for a ${nodeName} without a role when the ancestors are not known`, () => {
+      const ruleId = `landmark-${nodeName === 'header' ? 'banner' : 'contentinfo'}-is-top-level`;
+      const vNode = build([nodeName]);
+      vNode.parent = undefined;
+      assert.throws(
+        () => axe.runVirtualRule(ruleId, vNode),
+        'Cannot resolve parent for non-DOM nodes'
+      );
+    });
   });
 });

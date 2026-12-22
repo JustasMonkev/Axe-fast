@@ -1071,6 +1071,28 @@ describe('text.accessibleTextVirtual', () => {
         assert.equal(accessibleTextVirtual(queryFixture(content)), 'Name');
       });
     });
+
+    it('keeps the title when CSS adds a symbol to the label', () => {
+      const vNode = queryFixture(
+        '<style>label::before { content: "?" }</style><label for="target"></label><input id="target" title="Name">'
+      );
+      assert.equal(accessibleTextVirtual(vNode), 'Name');
+    });
+
+    it('ignores the labels property of a custom element', () => {
+      const vNode = queryFixture(
+        '<label>Size <my-toggle id="target" role="img" title="Name"></my-toggle></label>'
+      );
+      vNode.actualNode.labels = { on: 'On', off: 'Off' };
+      assert.equal(accessibleTextVirtual(vNode), 'Name');
+    });
+
+    it('ignores a control named labels in a form', () => {
+      const vNode = queryFixture(
+        '<label for="target"></label><form id="target" title="Name"><input name="labels"></form>'
+      );
+      assert.equal(accessibleTextVirtual(vNode), 'Name');
+    });
   });
 
   describe('tables', () => {

@@ -9,7 +9,9 @@
     ["#violation5"],
     ["#violation6"],
     ["#violation7"],
-    ["#violation8"]
+    ["#violation8"],
+    ["#empty-label-alt-for"],
+    ["#empty-label-alt-wrap"]
   ],
   "passes": [
     ["#pass1"],

@@ -11,6 +11,7 @@
       "fail": {
         "noAttr": "Element has no placeholder attribute",
         "emptyAttr": "Element has an empty placeholder attribute",
+        "emptyLabel": "Element has an empty <label>, which stops some browsers from using its placeholder attribute as the name",
         "unsupportedType": "Element's input type does not use the placeholder attribute as its accessible name"
       }
     }

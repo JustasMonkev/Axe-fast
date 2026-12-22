@@ -20,6 +20,17 @@ describe('implicit-label', () => {
     assert.isFalse(checkEvaluate.apply(checkContext, params));
   });
 
+  it('returns false when only the control itself has text', () => {
+    [
+      '<label><button id="target">Text</button></label>',
+      '<label><input id="target" title="Text"></label>',
+      '<label><input id="target" placeholder="Text"></label>'
+    ].forEach(content => {
+      const params = checkSetup(content);
+      assert.isFalse(checkEvaluate.apply(checkContext, params), content);
+    });
+  });
+
   it('returns false if an invisible non-empty label is present', () => {
     const params = checkSetup(
       '<label><span style="display: none">Text</span> <input type="text" id="target"></label>'

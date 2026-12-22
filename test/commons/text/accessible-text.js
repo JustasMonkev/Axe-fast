@@ -1044,6 +1044,35 @@ describe('text.accessibleTextVirtual', () => {
     });
   });
 
+  describe('empty labels', () => {
+    const { queryFixture } = axe.testUtils;
+    const { accessibleTextVirtual } = axe.commons.text;
+
+    [
+      '<label for="target"></label><input id="target" title="Name">',
+      '<label for="target"></label><input id="target" placeholder="Name">',
+      '<label for="target"></label><input type="button" id="target" value="Name">',
+      '<label for="target"></label><button id="target">Name</button>',
+      '<label><button id="target">Name</button></label>'
+    ].forEach(content => {
+      it(`gives an empty name to ${content}`, () => {
+        assert.equal(accessibleTextVirtual(queryFixture(content)), '');
+      });
+    });
+
+    [
+      '<label for="target"></label><input id="target" aria-label="Name">',
+      '<label for="target"></label><i id="ref">Name</i><input id="target" aria-labelledby="ref">',
+      '<label for="target"></label><label for="target">Name</label><input id="target" title="Title">',
+      '<label for="target" hidden></label><input id="target" title="Name">',
+      '<input id="target" aria-label="" title="Name">'
+    ].forEach(content => {
+      it(`still names ${content}`, () => {
+        assert.equal(accessibleTextVirtual(queryFixture(content)), 'Name');
+      });
+    });
+  });
+
   describe('tables', () => {
     it('uses the table title instead of row text in strict mode', () => {
       const table = axe.testUtils.queryFixture(html`

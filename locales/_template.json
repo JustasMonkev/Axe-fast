@@ -1025,7 +1025,10 @@
     },
     "button-has-visible-text": {
       "pass": "Element has inner text that is visible to screen readers",
-      "fail": "Element does not have inner text that is visible to screen readers",
+      "fail": {
+        "default": "Element does not have inner text that is visible to screen readers",
+        "emptyLabel": "Element has an empty <label>, which stops some browsers from using its inner text as the name"
+      },
       "incomplete": {
         "default": "Unable to determine if element has children",
         "cssSymbol": "Element's only text is a symbol added with CSS, which screen readers may not announce"
@@ -1087,7 +1090,8 @@
       "pass": "Element has a non-empty alt attribute",
       "fail": {
         "noAttr": "Element has no alt attribute",
-        "emptyAttr": "Element has an empty alt attribute"
+        "emptyAttr": "Element has an empty alt attribute",
+        "emptyLabel": "Element has an empty <label>, which stops some browsers from using its alt attribute as the name"
       }
     },
     "non-empty-if-present": {
@@ -1102,6 +1106,7 @@
       "fail": {
         "noAttr": "Element has no placeholder attribute",
         "emptyAttr": "Element has an empty placeholder attribute",
+        "emptyLabel": "Element has an empty <label>, which stops some browsers from using its placeholder attribute as the name",
         "unsupportedType": "Element's input type does not use the placeholder attribute as its accessible name"
       }
     },
@@ -1109,14 +1114,16 @@
       "pass": "Element has a title attribute",
       "fail": {
         "noAttr": "Element has no title attribute",
-        "emptyAttr": "Element has an empty title attribute"
+        "emptyAttr": "Element has an empty title attribute",
+        "emptyLabel": "Element has an empty <label>, which stops some browsers from using its title attribute as the name"
       }
     },
     "non-empty-value": {
       "pass": "Element has a non-empty value attribute",
       "fail": {
         "noAttr": "Element has no value attribute",
-        "emptyAttr": "Element has an empty value attribute"
+        "emptyAttr": "Element has an empty value attribute",
+        "emptyLabel": "Element has an empty <label>, which stops some browsers from using its value attribute as the name"
       }
     },
     "presentational-role": {

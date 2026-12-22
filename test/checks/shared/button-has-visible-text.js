@@ -138,4 +138,18 @@ describe('button-has-visible-text', () => {
       );
     });
   });
+
+  it('should return false if the button only has empty labels', () => {
+    [
+      '<label for="target"></label><button id="target">Name</button>',
+      '<label><button id="target">Name</button></label>'
+    ].forEach(content => {
+      assert.isFalse(
+        axe.testUtils
+          .getCheckEvaluate('button-has-visible-text')
+          .apply(checkContext, checkSetup(content))
+      );
+      assert.deepEqual(checkContext._data, { messageKey: 'emptyLabel' });
+    });
+  });
 });

@@ -10,7 +10,8 @@
       "pass": "Element has a non-empty alt attribute",
       "fail": {
         "noAttr": "Element has no alt attribute",
-        "emptyAttr": "Element has an empty alt attribute"
+        "emptyAttr": "Element has an empty alt attribute",
+        "emptyLabel": "Element has an empty <label>, which stops some browsers from using its alt attribute as the name"
       }
     }
   }

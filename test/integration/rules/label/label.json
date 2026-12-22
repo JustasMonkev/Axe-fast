@@ -21,7 +21,11 @@
     ["#fail17"],
     ["#fail18"],
     ["#fail19"],
-    ["#fail20"]
+    ["#fail20"],
+    ["#empty-label-placeholder-for"],
+    ["#empty-label-placeholder-wrap"],
+    ["#empty-label-title-for"],
+    ["#empty-label-title-wrap"]
   ],
   "passes": [
     ["#pass1"],
@@ -42,6 +46,9 @@
     ["#pass16"],
     ["#pass17"],
     ["#pass18"],
-    ["#pass19"]
+    ["#pass19"],
+    ["#empty-aria-label"],
+    ["#empty-aria-labelledby"],
+    ["#empty-label-aria-label"]
   ]
 }

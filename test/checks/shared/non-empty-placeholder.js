@@ -62,4 +62,27 @@ describe('non-empty-placeholder', () => {
     assert.isFalse(checkEvaluate.apply(checkContext, params));
     assert.equal(checkContext._data.messageKey, 'emptyAttr');
   });
+
+  it('should return false if the element only has empty labels', () => {
+    [
+      '<label for="target"> </label><input id="target" placeholder="woohoo" />',
+      '<label><input id="target" placeholder="woohoo" /></label>'
+    ].forEach(content => {
+      const params = checkSetup(content);
+      assert.isFalse(checkEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.messageKey, 'emptyLabel');
+    });
+  });
+
+  it('should return true if a label has text, is hidden or names another element', () => {
+    [
+      '<label for="target"></label><label for="target">Text</label><input id="target" placeholder="woohoo" />',
+      '<label for="target" hidden></label><input id="target" placeholder="woohoo" />',
+      '<label for="target" aria-labelledby="ref"></label><i id="ref">Text</i><input id="target" placeholder="woohoo" />',
+      '<label><input /><input id="target" placeholder="woohoo" /></label>'
+    ].forEach(content => {
+      const params = checkSetup(content);
+      assert.isTrue(checkEvaluate.apply(checkContext, params), content);
+    });
+  });
 });

@@ -1710,6 +1710,80 @@ x
     });
   });
 
+  describe('with content-visibility: auto', () => {
+    async function setup(section) {
+      const params = checkSetup(html`
+        <div style="height: 6000px"></div>
+        ${section}
+        <p id="after" style="color: #222">After</p>
+      `);
+      await new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve))
+      );
+      return params;
+    }
+
+    it('should use the background of a section that is not rendered and has the wrong size', async () => {
+      const params = await setup(html`
+        <section
+          style="content-visibility: auto; contain-intrinsic-size: 10px 20px; background: #000"
+        >
+          <p>One</p>
+          <p id="target" style="color: #eee">Two</p>
+        </section>
+      `);
+      assert.isTrue(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.bgColor, '#000000');
+    });
+
+    it('should return false for real failures in such a section', async () => {
+      const params = await setup(html`
+        <section
+          style="content-visibility: auto; contain-intrinsic-size: 10px 20px; background: #000"
+        >
+          <p>One</p>
+          <p id="target" style="color: #333">Two</p>
+        </section>
+      `);
+      assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.bgColor, '#000000');
+    });
+
+    it('should return undefined when the section has no height', async () => {
+      const params = await setup(html`
+        <section style="content-visibility: auto; background: #000">
+          <p>One</p>
+          <p id="target" style="color: #eee">Two</p>
+        </section>
+      `);
+      assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.messageKey, 'outsideViewport');
+    });
+
+    it('should not use the overflow of such a section as the background of later text', async () => {
+      const [, options] = await setup(html`
+        <section
+          style="content-visibility: auto; contain-intrinsic-size: 10px 20px"
+        >
+          <div style="background: #000; color: #fff">
+            <p>One</p>
+            <p id="target">Two</p>
+            <p>Three</p>
+          </div>
+        </section>
+      `);
+      const after = document.querySelector('#after');
+      const actual = contrastEvaluate.call(
+        checkContext,
+        after,
+        options,
+        axe.utils.getNodeFromTree(after)
+      );
+      assert.isTrue(actual);
+      assert.equal(checkContext._data.bgColor, '#ffffff');
+    });
+  });
+
   describe('opacity message', () => {
     const contrastEnhancedEvaluate = axe.testUtils.getCheckEvaluate(
       'color-contrast-enhanced'

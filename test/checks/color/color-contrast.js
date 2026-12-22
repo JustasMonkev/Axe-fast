@@ -752,14 +752,72 @@ x
       assert.isFalse(contrastEvaluate.apply(checkContext, params));
     });
 
+    describe('fixed in one part of the window', () => {
+      function setup(pseudoStyle, textTop = '100px', parentStyle = '') {
+        return checkSetup(html`
+          <style>
+            .foo:before {
+              content: '';
+              position: fixed;
+              inset: 0;
+              background: #024;
+              ${pseudoStyle}
+            }
+          </style>
+          <div class="foo" style="background: #fff; ${parentStyle}">
+            <p
+              id="target"
+              style="color: #ddd; position: absolute; top: ${textTop}"
+            >
+              Content
+            </p>
+          </div>
+        `);
+      }
+
+      it('should not return undefined if the pseudo element is away from the text', () => {
+        const params = setup('height: 4px');
+        assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      });
+
+      it('should return undefined if the pseudo element is behind the text', () => {
+        const params = setup('top: 90px; height: 80px');
+        assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+      });
+
+      it('should return undefined if the text scrolls over a full-page pseudo element', () => {
+        const params = setup('', '6000px');
+        assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+      });
+
+      it('should not return undefined if text further down the page only scrolls past the pseudo element', () => {
+        ['height: 4px', 'top: auto; height: 40px'].forEach(style => {
+          const params = setup(style, '6000px');
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.isFalse(actual, style);
+        });
+      });
+
+      it('should not return undefined if the place of the pseudo element is unknown', () => {
+        const params = setup('transform: translateX(-100%)');
+        assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      });
+
+      it('should not return undefined if the pseudo element is not fixed to the window', () => {
+        const params = setup('', '100px', 'transform: translateX(0)');
+        assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      });
+    });
+
     describe('in a grid', () => {
-      function setup(pseudoPlacement, itemPlacement) {
+      function setup(pseudoPlacement, itemPlacement, gridStyle = '') {
         return checkSetup(html`
           <style>
             .foo {
               display: grid;
               grid-template: 100px auto / 1fr 1fr;
               background: #fff;
+              ${gridStyle}
             }
             .foo:before {
               content: '';
@@ -793,6 +851,41 @@ x
           'grid-area: 1 / 1'
         );
         assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+      });
+
+      it('should return undefined if the pseudo element and the item share a cell', () => {
+        [
+          ['grid-area: 1 / 1 / 2 / -1', 'grid-area: 1 / 2'],
+          ['grid-area: 1 / 1 / 2 / span 2', 'grid-area: 1 / 2'],
+          ['grid-area: 1 / 3 / 2 / 1', 'grid-area: 1 / 2'],
+          ['grid-area: stack', 'grid-area: stack']
+        ].forEach(([pseudoPlacement, itemPlacement]) => {
+          const params = setup(pseudoPlacement, itemPlacement);
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.isUndefined(actual, pseudoPlacement);
+        });
+      });
+
+      it('should not return undefined if the pseudo element is in another cell', () => {
+        [
+          ['grid-area: 1 / 1', 'grid-area: 1 / 2'],
+          ['grid-area: 1 / 1', 'grid-area: 2 / 1'],
+          ['grid-area: 1 / 1', 'grid-area: 1 / -2'],
+          ['grid-area: icon', 'grid-area: text']
+        ].forEach(([pseudoPlacement, itemPlacement]) => {
+          const params = setup(pseudoPlacement, itemPlacement);
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.isFalse(actual, itemPlacement);
+        });
+      });
+
+      it('should not count columns that the grid adds for an item as part of 1 / -1', () => {
+        const params = setup(
+          'grid-area: 1 / 1 / 2 / -1',
+          'grid-area: 1 / 2',
+          'grid-template-columns: none'
+        );
+        assert.isFalse(contrastEvaluate.apply(checkContext, params));
       });
 
       it('should not return undefined if the pseudo element has no set place', () => {

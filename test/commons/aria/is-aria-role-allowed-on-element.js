@@ -121,6 +121,36 @@ describe('aria.isAriaRoleAllowedOnElement', () => {
     assert.isTrue(axe.commons.aria.isAriaRoleAllowedOnElement(node, role));
   });
 
+  for (const type of ['button', 'submit', 'reset', 'image']) {
+    it(`returns true for INPUT with type ${type} and the roles of a button`, () => {
+      const vNode = axe.testUtils.queryFixture(
+        `<input id="target" type="${type}" />`
+      );
+      for (const role of [
+        'checkbox',
+        'gridcell',
+        'link',
+        'option',
+        'separator',
+        'slider',
+        'tab',
+        'treeitem'
+      ]) {
+        assert.isTrue(
+          axe.commons.aria.isAriaRoleAllowedOnElement(vNode, role),
+          role
+        );
+      }
+      assert.isFalse(
+        axe.commons.aria.isAriaRoleAllowedOnElement(vNode, 'heading')
+      );
+      assert.equal(
+        axe.commons.aria.isAriaRoleAllowedOnElement(vNode, 'combobox'),
+        type !== 'image'
+      );
+    });
+  }
+
   it('returns true for HEADER with role none', () => {
     const node = document.createElement('header');
     const role = 'none';

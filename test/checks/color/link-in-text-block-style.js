@@ -209,4 +209,131 @@ ${cssLines}
       assert.isFalse(result);
     });
   });
+
+  describe('links distinguished through a wrapper', () => {
+    function check(content) {
+      const link = queryFixture(html`
+        <style>
+          a {
+            text-decoration: none;
+          }
+        </style>
+        <p>Some text ${content} and more text</p>
+      `).actualNode;
+      return linkInBlockStyleCheck.call(checkContext, link);
+    }
+    const link = '<a href="#" id="target">link</a>';
+
+    [
+      ['an underline', 'text-decoration: underline'],
+      ['a border', 'border-bottom: 1px solid'],
+      ['an outline', 'outline: 1px solid'],
+      ['a box-shadow', 'box-shadow: 0 1px black'],
+      ['a background image', 'background-image: linear-gradient(red, blue)']
+    ].forEach(([name, style]) => {
+      it(`returns true if the wrapper has ${name}`, () => {
+        assert.isTrue(check(`<span style="${style}">${link}</span>`));
+      });
+    });
+
+    it('returns true if an outer wrapper is underlined', () => {
+      assert.isTrue(check(`<u><span>${link}</span></u>`));
+    });
+
+    it('returns true if the wrapper also has punctuation, other links and hidden text', () => {
+      assert.isTrue(
+        check(
+          `<u>${link}, <a href="#">other</a>.<i style="display:none">x</i></u>`
+        )
+      );
+    });
+
+    it('returns false if the wrapper has other text', () => {
+      assert.isFalse(check(`<u>underlined ${link}</u>`));
+    });
+
+    it('returns false if the wrapper has other text in a shadow tree', () => {
+      fixture.innerHTML =
+        '<p>Some text <span style="border-bottom: 1px solid"></span> and more text</p>';
+      const shadow = fixture
+        .querySelector('span')
+        .attachShadow({ mode: 'open' });
+      shadow.innerHTML = `other text <a href="#" style="text-decoration: none">link</a>`;
+      axe.testUtils.flatTreeSetup(fixture);
+      assert.isFalse(
+        linkInBlockStyleCheck.call(checkContext, shadow.querySelector('a'))
+      );
+    });
+
+    it('returns false if the link resets the bold font of the wrapper', () => {
+      assert.isFalse(
+        check(
+          '<b><a href="#" id="target" style="font-weight: normal">link</a></b>'
+        )
+      );
+    });
+
+    it('returns false if the wrapper has a transparent border', () => {
+      assert.isFalse(
+        check(
+          `<span style="border-bottom: 1px solid transparent">${link}</span>`
+        )
+      );
+    });
+
+    it('returns false if the wrapper has no box', () => {
+      assert.isFalse(
+        check(
+          `<span style="display: contents; border-bottom: 1px solid">${link}</span>`
+        )
+      );
+    });
+  });
+
+  describe('links distinguished through graphics', () => {
+    function check(content) {
+      const link = queryFixture(html`
+        <p>
+          Some text
+          <a href="#" id="target" style="text-decoration: none"
+            >${content} link</a
+          >
+          and more text
+        </p>
+      `).actualNode;
+      return linkInBlockStyleCheck.call(checkContext, link);
+    }
+
+    [
+      '<img width="16" height="16" alt="">',
+      '<svg width="16" height="16"></svg>',
+      '<canvas width="16" height="16"></canvas>',
+      '<object width="16" height="16"></object>',
+      '<span role="img" aria-label="link">&#x1F517;</span>'
+    ].forEach(graphic => {
+      it(`returns true for ${graphic}`, () => {
+        assert.isTrue(check(graphic));
+      });
+    });
+
+    it('returns false for a hidden graphic', () => {
+      assert.isFalse(
+        check('<svg width="16" height="16" style="display: none"></svg>')
+      );
+    });
+
+    it('returns false for a 1px image', () => {
+      assert.isFalse(check('<img width="1" height="1" alt="">'));
+    });
+
+    it('returns false for a graphic next to the link', () => {
+      const link = queryFixture(html`
+        <p>
+          Some text <svg width="16" height="16"></svg>
+          <a href="#" id="target" style="text-decoration: none">link</a>
+        </p>
+      `).actualNode;
+      assert.isFalse(linkInBlockStyleCheck.call(checkContext, link));
+    });
+  });
 });

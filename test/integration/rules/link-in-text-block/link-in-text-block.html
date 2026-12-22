@@ -180,6 +180,47 @@
   </a>
 </p>
 
+<div style="color: #000">
+  <style>
+    .low-contrast {
+      text-decoration: none;
+      color: #222;
+    }
+  </style>
+  <p>
+    paragraph of text (pass: link is underlined by its wrapper)
+    <u
+      ><a href="#" class="low-contrast" id="pass-underlined-wrapper">link</a
+      >.</u
+    >
+  </p>
+  <p>
+    paragraph of text (pass: link has an image)
+    <a href="#" class="low-contrast" id="pass-image"
+      ><img src="" alt="" width="16" height="16" /> link</a
+    >
+  </p>
+  <p>
+    paragraph of text (pass: link has an icon)
+    <a href="#" class="low-contrast" id="pass-svg"
+      ><svg width="16" height="16"><circle r="8" cx="8" cy="8" /></svg> link</a
+    >
+  </p>
+  <p>
+    paragraph of text
+    <u
+      >(fail: the text around the link is underlined too)
+      <a href="#" class="low-contrast" id="fail-underlined-sentence">link</a></u
+    >
+  </p>
+  <p>
+    paragraph of text (fail: image is too small to see)
+    <a href="#" class="low-contrast" id="fail-tiny-image"
+      ><img src="" alt="" width="1" height="1" /> link</a
+    >
+  </p>
+</div>
+
 <h1>Incomplete tests</h1>
 
 <p style="color: black; background-image: linear-gradient(red, yellow)">

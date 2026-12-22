@@ -5,7 +5,9 @@
     ["#fail-insufficient-text-contrast"],
     ["#fail-insufficient-background-contrast"],
     ["#fail-distinct-low-contrast-text"],
-    ["#fail-style-in-link"]
+    ["#fail-style-in-link"],
+    ["#fail-underlined-sentence"],
+    ["#fail-tiny-image"]
   ],
   "passes": [
     ["#pass-default-styling"],
@@ -15,7 +17,10 @@
     ["#pass-background-color"],
     ["#pass-text-color"],
     ["#pass-same-colors"],
-    ["#pass-box-shadow"]
+    ["#pass-box-shadow"],
+    ["#pass-underlined-wrapper"],
+    ["#pass-image"],
+    ["#pass-svg"]
   ],
   "incomplete": [
     ["#incomplete-low-contrast-parent-has-gradient"],

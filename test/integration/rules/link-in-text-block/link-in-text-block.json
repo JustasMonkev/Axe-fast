@@ -4,7 +4,8 @@
   "violations": [
     ["#fail-insufficient-text-contrast"],
     ["#fail-insufficient-background-contrast"],
-    ["#fail-distinct-low-contrast-text"]
+    ["#fail-distinct-low-contrast-text"],
+    ["#fail-style-in-link"]
   ],
   "passes": [
     ["#pass-default-styling"],

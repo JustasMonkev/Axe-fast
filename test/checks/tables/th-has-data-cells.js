@@ -252,6 +252,32 @@ describe('th-has-data-cells', () => {
     );
   });
 
+  it('ignores a header that only holds a style element', () => {
+    fixture.innerHTML = html`
+      <table>
+        <tr>
+          <th>hi</th>
+          <td>hello</td>
+          <th>
+            <style>
+              .unused {
+                color: red;
+              }
+            </style>
+          </th>
+        </tr>
+      </table>
+    `;
+
+    axe.testUtils.flatTreeSetup(fixture);
+    const node = fixture.querySelector('table');
+    assert.isTrue(
+      axe.testUtils
+        .getCheckEvaluate('th-has-data-cells')
+        .call(checkContext, node)
+    );
+  });
+
   (shadowSupport ? it : xit)('recognizes shadow tree content', () => {
     fixture.innerHTML = '<div id="shadow"> <b>data</b> </div>';
     const shadow = fixture

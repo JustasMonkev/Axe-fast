@@ -162,6 +162,24 @@
   >
 </p>
 
+<p style="color: black">
+  paragraph of text (fail: css inside the link is not link text)
+  <a
+    style="text-decoration: none; color: blue"
+    href="#"
+    id="fail-style-in-link"
+  >
+    Link text
+    <style>
+      .unused-in-link {
+        color: red;
+        background: blue;
+        border: 1px solid black;
+      }
+    </style>
+  </a>
+</p>
+
 <h1>Incomplete tests</h1>
 
 <p style="color: black; background-image: linear-gradient(red, yellow)">

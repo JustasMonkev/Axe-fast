@@ -1,7 +1,7 @@
 {
   "description": "p-as-heading test",
   "rule": "p-as-heading",
-  "violations": [["#failed1"], ["#failed2"], ["#failed3"]],
+  "violations": [["#failed1"], ["#failed2"], ["#failed3"], ["#failed4"]],
   "passes": [
     ["#passed1"],
     ["#passed2"],

@@ -202,6 +202,20 @@ describe('dom.isInTextBlock', () => {
     assert.isFalse(isInTextBlock(link));
   });
 
+  ['style', 'script', 'noscript'].forEach(nodeName => {
+    it(`ignores ${nodeName} tags inside the link`, () => {
+      const link = queryFixture(`
+        <p>
+          Some paragraph with text
+          <a href="" id="target">
+            link<${nodeName}>/* some code that is longer than the text */</${nodeName}>
+          </a>
+        </p>
+      `);
+      assert.isTrue(isInTextBlock(link));
+    });
+  });
+
   it('can reach outside a shadow tree', () => {
     const div = document.createElement('div');
     div.innerHTML = 'Some paragraph with text <span></span> ';

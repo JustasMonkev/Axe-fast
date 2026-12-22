@@ -637,6 +637,25 @@ describe('color-contrast-matches', () => {
     });
   }
 
+  it('should still report other nodes when a labelled part of the page is removed during the run', async () => {
+    fixture.innerHTML = html`
+      <div id="removed">
+        <label for="input">Name</label>
+        <input id="input" />
+      </div>
+      <p id="kept" style="background: #fff; color: #aaa">Hello</p>
+    `;
+    const run = axe.run(fixture, { runOnly: ['color-contrast'] });
+    fixture.querySelector('#removed').remove();
+    const { violations, incomplete } = await run;
+
+    assert.lengthOf(incomplete, 0);
+    assert.deepEqual(
+      violations.map(({ nodes }) => nodes.map(({ target }) => target)),
+      [[['#kept']]]
+    );
+  });
+
   describe('with font icons', () => {
     before(async () => {
       const materialFont = new FontFace(

@@ -21,6 +21,11 @@ describe('axe.utils.getRootNode', () => {
     const node = document.createElement('div');
     assert.isTrue(axe.utils.getRootNode(node) === document);
   });
+  it('should return the document when the node is inside a disconnected element', () => {
+    const parent = document.createElement('div');
+    const node = parent.appendChild(document.createElement('span'));
+    assert.isTrue(axe.utils.getRootNode(node) === document);
+  });
   it('should return the shadow root when it is inside the shadow DOM', () => {
     let shadEl;
     // shadow DOM v1 - note: v0 is compatible with this code, so no need

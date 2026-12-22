@@ -157,6 +157,37 @@ describe('focusable-content tests', () => {
     assert.isTrue(actual);
   });
 
+  it('returns undefined when the element uses scroll snap', () => {
+    const params = checkSetup(html`
+      <div id="target" style="overflow-x: auto; scroll-snap-type: x mandatory">
+        <div>Content</div>
+      </div>
+    `);
+    const actual = check.evaluate.apply(checkContext, params);
+    assert.isUndefined(actual);
+    assert.deepEqual(checkContext._data, { messageKey: 'scrollsnap' });
+  });
+
+  it('returns false when scroll-snap-type is none', () => {
+    const params = checkSetup(html`
+      <div id="target" style="overflow-x: auto; scroll-snap-type: none">
+        <div style="scroll-snap-align: start">Content</div>
+      </div>
+    `);
+    const actual = check.evaluate.apply(checkContext, params);
+    assert.isFalse(actual);
+  });
+
+  it('returns true when an element with scroll snap has tabbable content', () => {
+    const params = checkSetup(html`
+      <div id="target" style="overflow-x: auto; scroll-snap-type: x mandatory">
+        <button>Content</button>
+      </div>
+    `);
+    const actual = check.evaluate.apply(checkContext, params);
+    assert.isTrue(actual);
+  });
+
   describe('aria-activedescendant', () => {
     it('returns undefined when a focusable element references content with aria-activedescendant', () => {
       const params = checkSetup(html`

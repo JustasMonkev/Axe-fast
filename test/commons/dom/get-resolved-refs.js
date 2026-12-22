@@ -243,6 +243,23 @@ describe('dom.getResolvedRefs', () => {
     assert.deepEqual(getResolvedRefs(vNode, 'aria-labelledby'), expected);
   });
 
+  it('should split the attribute on any whitespace', () => {
+    const vNode = queryFixture(html`
+      <div aria-labelledby="target1&#10;target2&#9;target3" id="target"></div>
+      <div id="target1"></div>
+      <div id="target2"></div>
+      <div id="target3"></div>
+    `);
+
+    const expected = [
+      getNodeFromTree(document.getElementById('target1')),
+      getNodeFromTree(document.getElementById('target2')),
+      getNodeFromTree(document.getElementById('target3'))
+    ];
+
+    assert.deepEqual(getResolvedRefs(vNode, 'aria-labelledby'), expected);
+  });
+
   it('should not read the idrefs property when the attribute has a value', () => {
     customElements.define(
       'aria-throwing-refs-elm',

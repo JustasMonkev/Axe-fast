@@ -287,6 +287,34 @@ describe('color.getBackgroundColor', () => {
     assert.equal(axe.commons.color.incompleteData.get('bgColor'), 'bgImage');
   });
 
+  it('should treat filter: opacity() like opacity', () => {
+    fixture.innerHTML = html`
+      <div style="background-color: #36c">
+        <p id="target" style="background-color: #fff; filter: opacity(0.5)">
+          Hello World
+        </p>
+      </div>
+    `;
+    const target = fixture.querySelector('#target');
+    axe.testUtils.flatTreeSetup(fixture);
+    const actual = axe.commons.color.getBackgroundColor(target, []);
+    assertColorsClose(actual, new axe.commons.color.Color(153, 179, 230, 1), 1);
+  });
+
+  it('should look for images behind a background with filter: opacity()', () => {
+    fixture.innerHTML = html`
+      <div style="background: linear-gradient(red, blue)">
+        <p id="target" style="background-color: #fff; filter: opacity(0.5)">
+          Hello World
+        </p>
+      </div>
+    `;
+    const target = fixture.querySelector('#target');
+    axe.testUtils.flatTreeSetup(fixture);
+    assert.isNull(axe.commons.color.getBackgroundColor(target, []));
+    assert.equal(axe.commons.color.incompleteData.get('bgColor'), 'bgGradient');
+  });
+
   it('should return null if the background uses mask-image', () => {
     fixture.innerHTML = html`
       <div

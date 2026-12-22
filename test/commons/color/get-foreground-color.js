@@ -196,6 +196,32 @@ describe('color.getForegroundColor', () => {
     });
   });
 
+  describe('with filter: opacity()', () => {
+    it('treats it like opacity', () => {
+      const target = queryFixture(html`
+        <div style="background-color: #800000;">
+          <div style="filter: opacity(80%)">
+            <div
+              id="target"
+              style="color: #000080; background-color: green; filter: opacity(0.5) opacity(150%)"
+            >
+              This is my text
+            </div>
+          </div>
+        </div>
+      `).actualNode;
+      const fgColor = getForegroundColor(target);
+      assertSameColor(fgColor, new Color(77, 0, 51), 1);
+    });
+
+    it('ignores filters that use other functions', () => {
+      const target = queryFixture(
+        '<div id="target" style="color: rgb(0 0 128); filter: opacity(0.5) invert(1)">Hello World</div>'
+      ).actualNode;
+      assertSameColor(getForegroundColor(target), new Color(0, 0, 128));
+    });
+  });
+
   describe('with mix-blend-mode', () => {
     it('blends the text with what is behind the element', () => {
       const target = queryFixture(html`

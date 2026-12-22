@@ -213,6 +213,17 @@ describe('matches.fromDefinition', () => {
     );
   });
 
+  it('matches a definition with an `inSelectButton` property', () => {
+    const select = document.createElement('select');
+    const button = document.createElement('button');
+    const other = document.createElement('button');
+    select.append(button, other);
+    fixture.appendChild(select);
+    axe.setup(fixture);
+    assert.isTrue(fromDefinition(button, { inSelectButton: true }));
+    assert.isFalse(fromDefinition(other, { inSelectButton: true }));
+  });
+
   it('matches a definition with an `isSummaryForDetails` property', () => {
     const virtualNode = queryFixture(
       '<details><summary id="target"></summary><summary id="other"></summary></details>'

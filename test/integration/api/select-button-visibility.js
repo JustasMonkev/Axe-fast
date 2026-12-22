@@ -29,6 +29,23 @@ describe('select button visibility', () => {
     assert.equal(results.inapplicable[0].id, 'button-name');
   });
 
+  it('should flag roles on the button of a select and its selectedcontent for review', async () => {
+    const button = createSelect('auto').querySelector('#first-button');
+    button.setAttribute('role', 'link');
+    const content = document.createElement('selectedcontent');
+    content.id = 'content';
+    content.setAttribute('role', 'img');
+    button.appendChild(content);
+    const results = await axe.run(fixture, { runOnly: ['aria-allowed-role'] });
+
+    assert.lengthOf(results.violations, 0);
+    assert.lengthOf(results.passes, 0);
+    assert.deepEqual(
+      results.incomplete[0].nodes.map(node => node.target),
+      [['#first-button'], ['#content']]
+    );
+  });
+
   (CSS.supports('appearance: base-select') ? it : xit)(
     'should check later and wrapped buttons in a customizable select',
     async () => {

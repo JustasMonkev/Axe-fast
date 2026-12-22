@@ -48,6 +48,18 @@ describe('table.isDataTable', () => {
     assert.isFalse(axe.commons.table.isDataTable(node));
   });
 
+  it('should be true if contenteditable is not lowercase', () => {
+    for (const markup of [
+      '<table contenteditable="TRUE"><tr><td>1</td><td>2</td></tr></table>',
+      '<div contenteditable="True"><table><tr><td>1</td><td>2</td></tr></table></div>'
+    ]) {
+      fixture.innerHTML = markup;
+      const node = fixture.querySelector('table');
+      axe.testUtils.flatTreeSetup(fixture.firstElementChild);
+      assert.isTrue(axe.commons.table.isDataTable(node), markup);
+    }
+  });
+
   it('should be true if the table is inside an editable area', () => {
     fixture.innerHTML = html`
       <div contenteditable="true">

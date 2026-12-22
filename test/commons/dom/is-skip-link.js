@@ -88,6 +88,16 @@ describe('dom.isSkipLink', () => {
     assert.isTrue(axe.commons.dom.isSkipLink(node));
   });
 
+  it('should ignore javascript links in any letter case', () => {
+    for (const href of ['JavaScript:void', 'JAVASCRIPT:void', ' javascript:']) {
+      fixture.innerHTML = `<a href="${href}">Menu</a><a id="skip-link" href="#target">Click Here</a>`;
+      axe._tree = axe.utils.getFlattenedTree(fixture);
+      const node = fixture.querySelector('#skip-link');
+      assert.isTrue(axe.commons.dom.isSkipLink(node), href);
+      axe._cache.clear();
+    }
+  });
+
   it('should return true for hash href that resolves to current page', () => {
     fixture.innerHTML = html`<a href="${window.location.pathname}#target"
       >Click Here</a

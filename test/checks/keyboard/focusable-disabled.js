@@ -219,4 +219,37 @@ describe('focusable-disabled', () => {
     );
     assert.isUndefined(check.evaluate.apply(checkContext, params));
   });
+
+  describe('visually hidden controls', () => {
+    const style =
+      'position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip: rect(0, 0, 0, 0)';
+
+    it('returns undefined for an empty, hidden button (focus guard)', () => {
+      const params = checkSetup(
+        `<button id="target" aria-hidden="true" style="${style}"></button>`
+      );
+      assert.isUndefined(check.evaluate.apply(checkContext, params));
+    });
+
+    it('returns false for a hidden button with content', () => {
+      const params = checkSetup(
+        `<button id="target" aria-hidden="true" style="${style}">Next</button>`
+      );
+      assert.isFalse(check.evaluate.apply(checkContext, params));
+    });
+
+    it('returns false for an empty, visible button', () => {
+      const params = checkSetup(
+        '<button id="target" aria-hidden="true"></button>'
+      );
+      assert.isFalse(check.evaluate.apply(checkContext, params));
+    });
+
+    it('returns false for a hidden input', () => {
+      const params = checkSetup(
+        `<input id="target" aria-hidden="true" style="${style}">`
+      );
+      assert.isFalse(check.evaluate.apply(checkContext, params));
+    });
+  });
 });

@@ -105,6 +105,22 @@ describe('dom.focus-disabled', () => {
     assert.isTrue(focusDisabled(vNode));
   });
 
+  (CSS.supports('appearance: base-select') ? it : xit)(
+    'returns true for the button part of a customizable select',
+    () => {
+      const select = document.createElement('select');
+      select.style.appearance = 'base-select';
+      const button = document.createElement('button');
+      const other = document.createElement('button');
+      select.append(button, other);
+      document.querySelector('#fixture').appendChild(select);
+      axe.setup(select);
+
+      assert.isTrue(focusDisabled(button));
+      assert.isFalse(focusDisabled(other));
+    }
+  );
+
   it('returns false for disabled fieldset outside shadow tree', () => {
     const vNode = queryShadowFixture(
       '<fieldset disabled><div id="shadow"></div></fieldset>',

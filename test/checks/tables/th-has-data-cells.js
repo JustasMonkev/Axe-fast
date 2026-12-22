@@ -278,6 +278,39 @@ describe('th-has-data-cells', () => {
     );
   });
 
+  it('works with a form whose controls hide its DOM properties', () => {
+    fixture.innerHTML = html`
+      <table>
+        <tr>
+          <th>
+            <form>
+              <input type="hidden" name="matches" />
+              <input type="hidden" name="querySelector" />
+              <input type="hidden" name="childNodes" />
+              <input type="hidden" name="nodeType" />
+              <input type="hidden" name="localName" />
+              <style>
+                .unused {
+                  color: red;
+                }
+              </style>
+              Search
+            </form>
+          </th>
+          <td>hello</td>
+        </tr>
+      </table>
+    `;
+
+    axe.testUtils.flatTreeSetup(fixture);
+    const node = fixture.querySelector('table');
+    assert.isTrue(
+      axe.testUtils
+        .getCheckEvaluate('th-has-data-cells')
+        .call(checkContext, node)
+    );
+  });
+
   (shadowSupport ? it : xit)('recognizes shadow tree content', () => {
     fixture.innerHTML = '<div id="shadow"> <b>data</b> </div>';
     const shadow = fixture

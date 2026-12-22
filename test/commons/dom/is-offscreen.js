@@ -293,4 +293,283 @@ describe('dom.isOffscreen', () => {
     window.scrollTo(0, 0);
     assert.isFalse(result);
   });
+
+  describe('inside a scroll region', () => {
+    const scroll = (top, left) => {
+      const region = fixture.querySelector('#region');
+      region.scrollTop = top;
+      region.scrollLeft = left;
+    };
+
+    it('should not detect absolute elements scrolled above the viewport', () => {
+      const vNode = queryFixture(html`
+        <div id="region" style="overflow: scroll; height: 200px">
+          <div style="position: relative; height: 5000px">
+            <div id="target" style="position: absolute; top: 0">Visible</div>
+          </div>
+        </div>
+      `);
+      scroll(4000, 0);
+      assert.isFalse(isOffscreen(vNode));
+    });
+
+    it('should detect absolute elements positioned above the scroll area', () => {
+      const vNode = queryFixture(html`
+        <div
+          id="region"
+          style="overflow: scroll; height: 200px; position: relative"
+        >
+          <div style="height: 5000px"></div>
+          <div id="target" style="position: absolute; top: -2000px">
+            Offscreen?
+          </div>
+        </div>
+      `);
+      assert.isTrue(isOffscreen(vNode));
+      scroll(4000, 0);
+      assert.isTrue(isOffscreen(vNode));
+    });
+
+    it('should detect absolute elements the scroll region does not move', () => {
+      const vNode = queryFixture(html`
+        <div id="region" style="overflow: scroll; height: 200px">
+          <div style="height: 5000px"></div>
+          <div id="target" style="position: absolute; top: -50px; height: 50px">
+            Offscreen?
+          </div>
+        </div>
+      `);
+      scroll(4000, 0);
+      assert.isTrue(isOffscreen(vNode));
+    });
+
+    it('should not detect elements scrolled past the left edge', () => {
+      const vNode = queryFixture(html`
+        <div id="region" style="overflow: scroll; width: 200px">
+          <div style="width: 5000px">
+            <div id="target" style="width: 100px">Visible</div>
+          </div>
+        </div>
+      `);
+      scroll(0, 4000);
+      assert.isFalse(isOffscreen(vNode));
+    });
+
+    it('should detect elements positioned left of the scroll area', () => {
+      const vNode = queryFixture(html`
+        <div
+          id="region"
+          style="overflow: scroll; width: 200px; position: relative"
+        >
+          <div style="width: 20000px">Text</div>
+          <div id="target" style="position: absolute; left: -9999px">
+            Offscreen?
+          </div>
+        </div>
+      `);
+      assert.isTrue(isOffscreen(vNode));
+      scroll(0, 15000);
+      assert.isTrue(isOffscreen(vNode));
+    });
+
+    it('should not detect elements scrolled past the right edge on RTL documents', () => {
+      document.body.style.direction = 'rtl';
+      const vNode = queryFixture(html`
+        <div id="region" style="overflow: scroll; width: 200px">
+          <div style="width: 5000px">
+            <div id="target" style="width: 100px">Visible</div>
+          </div>
+        </div>
+      `);
+      scroll(0, -4000);
+      assert.isFalse(isOffscreen(vNode));
+    });
+
+    it('should not detect elements past the left edge of an RTL scroll region', () => {
+      const vNode = queryFixture(html`
+        <div id="region" style="overflow: scroll; width: 200px" dir="rtl">
+          <div style="width: 5000px">
+            <div id="target" style="width: 100px; margin-right: 4000px">
+              Visible
+            </div>
+          </div>
+        </div>
+      `);
+      assert.isFalse(isOffscreen(vNode));
+    });
+
+    it('should not detect elements above a reversed column', () => {
+      const vNode = queryFixture(html`
+        <div
+          style="overflow: auto; height: 200px; display: flex; flex-direction: column-reverse"
+        >
+          <div style="flex: none; height: 5000px"></div>
+          <div id="target">Visible</div>
+        </div>
+      `);
+      assert.isFalse(isOffscreen(vNode));
+    });
+
+    it('should not detect elements in nested scroll regions', () => {
+      const vNode = queryFixture(html`
+        <div id="region" style="overflow: scroll; height: 200px">
+          <div style="overflow: auto; height: 100px">
+            <div id="target">Visible</div>
+            <div style="height: 200px"></div>
+          </div>
+          <div style="height: 5000px"></div>
+        </div>
+      `);
+      scroll(4000, 0);
+      assert.isFalse(isOffscreen(vNode));
+    });
+
+    it('should detect elements in a scroll region that is offscreen', () => {
+      const vNode = queryFixture(html`
+        <div
+          id="region"
+          style="overflow: scroll; width: 200px; height: 100px; position: absolute; left: -9999px"
+        >
+          <div id="target">Offscreen?</div>
+          <div style="height: 5000px"></div>
+        </div>
+      `);
+      assert.isTrue(isOffscreen(vNode));
+    });
+  });
+
+  describe('inside a position: fixed ancestor', () => {
+    it('should not detect elements below the scrollport of a vertical scroller', () => {
+      const vNode = queryFixture(html`
+        <div style="position: fixed; inset: 0">
+          <div style="height: 100px; overflow: auto">
+            <div style="height: 200vh"></div>
+            <div id="target">Offscreen?</div>
+          </div>
+        </div>
+      `);
+      assert.isFalse(isOffscreen(vNode));
+    });
+
+    it('should not detect elements right of the scrollport of a horizontal scroller', () => {
+      const vNode = queryFixture(html`
+        <div style="position: fixed; inset: 0">
+          <div style="width: 100px; overflow-x: auto">
+            <div style="width: 300vw; height: 20px; position: relative">
+              <span id="target" style="position: absolute; left: 200vw">
+                Offscreen?
+              </span>
+            </div>
+          </div>
+        </div>
+      `);
+      assert.isFalse(isOffscreen(vNode));
+    });
+
+    it('should not detect elements below the scrollport when the fixed ancestor scrolls', () => {
+      const vNode = queryFixture(html`
+        <div style="position: fixed; inset: 0; overflow: auto">
+          <div style="height: 200vh"></div>
+          <div id="target">Offscreen?</div>
+        </div>
+      `);
+      assert.isFalse(isOffscreen(vNode));
+    });
+
+    it('should detect elements below the viewport without a scroller', () => {
+      const vNode = queryFixture(html`
+        <div style="position: fixed; inset: 0; overflow: hidden">
+          <div style="height: 200vh"></div>
+          <div id="target">Offscreen?</div>
+        </div>
+      `);
+      assert.isTrue(isOffscreen(vNode));
+    });
+
+    it('should detect elements below a scroller that only scrolls horizontally', () => {
+      const vNode = queryFixture(html`
+        <div style="position: fixed; inset: 0">
+          <div style="height: 100px; overflow-x: auto; overflow-y: hidden">
+            <div style="width: 200vw; height: 200vh"></div>
+            <div id="target">Offscreen?</div>
+          </div>
+        </div>
+      `);
+      assert.isTrue(isOffscreen(vNode));
+    });
+
+    it('should detect absolute elements the scroller does not move', () => {
+      const vNode = queryFixture(html`
+        <div style="position: fixed; inset: 0">
+          <div style="height: 100px; overflow: auto">
+            <div style="height: 300vh"></div>
+            <div id="target" style="position: absolute; top: 200vh">
+              Offscreen?
+            </div>
+          </div>
+        </div>
+      `);
+      assert.isTrue(isOffscreen(vNode));
+    });
+
+    it('should detect elements in a fixed scroll region that is offscreen', () => {
+      const vNode = queryFixture(html`
+        <div style="position: fixed; top: 100vh; height: 50px; overflow: auto">
+          <div style="height: 200px"></div>
+          <div id="target">Offscreen?</div>
+        </div>
+      `);
+      assert.isTrue(isOffscreen(vNode));
+    });
+
+    it('should detect elements positioned outside the left edge in a fixed scroll region', () => {
+      const vNode = queryFixture(html`
+        <div style="position: fixed; inset: 0; overflow: auto">
+          <div style="height: 200vh"></div>
+          <div id="target" style="position: absolute; left: -9999px">
+            Offscreen?
+          </div>
+        </div>
+      `);
+      assert.isTrue(isOffscreen(vNode));
+    });
+
+    it('should detect fixed elements below the viewport in a fixed scroll region', () => {
+      const vNode = queryFixture(html`
+        <div style="position: fixed; inset: 0; overflow: auto">
+          <div style="height: 200vh"></div>
+          <div id="target" style="position: fixed; top: 100vh">Offscreen?</div>
+        </div>
+      `);
+      assert.isTrue(isOffscreen(vNode));
+    });
+
+    it('should detect fixed elements below the viewport that scroll themselves', () => {
+      const vNode = queryFixture(html`
+        <div
+          id="target"
+          style="position: fixed; top: 100vh; height: 20px; overflow: auto"
+        >
+          <div style="height: 200px"></div>
+        </div>
+      `);
+      assert.isTrue(isOffscreen(vNode));
+    });
+
+    it('should detect shadow DOM elements below the viewport with no scroller in between', () => {
+      fixtureSetup(html`
+        <div style="position: fixed; inset: 0">
+          <div style="height: 100vh"></div>
+          <div id="host"></div>
+        </div>
+      `);
+      const shadow = fixture
+        .querySelector('#host')
+        .attachShadow({ mode: 'open' });
+      shadow.innerHTML = '<div id="target">Offscreen?</div>';
+      flatTreeSetup(fixture);
+
+      assert.isTrue(isOffscreen(shadow.querySelector('#target')));
+    });
+  });
 });

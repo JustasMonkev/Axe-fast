@@ -133,6 +133,35 @@ describe('color.getForegroundColor', () => {
     assertSameColor(fgColor, new Color(0, 0, 255));
   });
 
+  describe('with forced colors', () => {
+    beforeEach(() => {
+      sinon
+        .stub(window, 'matchMedia')
+        .withArgs('(forced-colors: active)')
+        .returns({ matches: true });
+    });
+
+    afterEach(() => {
+      sinon.restore();
+    });
+
+    it('returns `color` over `-webkit-text-fill-color` and the text stroke', () => {
+      const target = queryFixture(
+        '<div id="target" style="-webkit-text-fill-color: rgb(0 0 255); -webkit-text-stroke: 0.2em #CCC; color: rgb(0 0 128)">Hello World</div>'
+      ).actualNode;
+      const fgColor = getForegroundColor(target);
+      assertSameColor(fgColor, new Color(0, 0, 128));
+    });
+
+    it('returns `-webkit-text-fill-color` with forced-color-adjust: none', () => {
+      const target = queryFixture(
+        '<div id="target" style="-webkit-text-fill-color: rgb(0 0 255); color: rgb(0 0 128); forced-color-adjust: none">Hello World</div>'
+      ).actualNode;
+      const fgColor = getForegroundColor(target);
+      assertSameColor(fgColor, new Color(0, 0, 255));
+    });
+  });
+
   describe('text-stroke', () => {
     it('ignores stroke when equal to 0', () => {
       const target = queryFixture(

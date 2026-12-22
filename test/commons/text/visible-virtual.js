@@ -78,6 +78,19 @@ describe('text.visible', () => {
       assert.equal(visibleVirtual(tree[0]), '');
     });
 
+    it('includes text with a transparent fill color when colors are forced', () => {
+      sinon
+        .stub(window, 'matchMedia')
+        .withArgs('(forced-colors: active)')
+        .returns({ matches: true });
+      fixture.innerHTML =
+        '<span style="color: black; -webkit-text-fill-color: transparent">Hello</span>';
+      const tree = axe.testUtils.flatTreeSetup(fixture);
+      const actual = visibleVirtual(tree[0]);
+      sinon.restore();
+      assert.equal(actual, 'Hello');
+    });
+
     it('should handle implicitly recursive calls', () => {
       fixture.innerHTML = 'Hello<span><span>Hi</span></span>';
       const tree = axe.utils.getFlattenedTree(fixture);

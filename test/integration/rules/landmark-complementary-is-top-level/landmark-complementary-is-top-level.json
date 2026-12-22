@@ -1,0 +1,6 @@
+{
+  "description": "landmark-complementary-is-top-level tests",
+  "rule": "landmark-complementary-is-top-level",
+  "violations": [["#fail1"], ["#fail2"]],
+  "passes": [["#pass1"], ["#pass2"]]
+}

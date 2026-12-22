@@ -1026,7 +1026,10 @@
     "button-has-visible-text": {
       "pass": "Element has inner text that is visible to screen readers",
       "fail": "Element does not have inner text that is visible to screen readers",
-      "incomplete": "Unable to determine if element has children"
+      "incomplete": {
+        "default": "Unable to determine if element has children",
+        "cssSymbol": "Element's only text is a symbol added with CSS, which screen readers may not announce"
+      }
     },
     "doc-has-title": {
       "pass": "Document has a non-empty <title> element",
@@ -1047,7 +1050,10 @@
     "has-visible-text": {
       "pass": "Element has text that is visible to screen readers",
       "fail": "Element does not have text that is visible to screen readers",
-      "incomplete": "Unable to determine if element has children"
+      "incomplete": {
+        "default": "Unable to determine if element has children",
+        "cssSymbol": "Element's only text is a symbol added with CSS, which screen readers may not announce"
+      }
     },
     "important-letter-spacing": {
       "pass": "Letter-spacing in the style attribute is not set to !important, or meets the minimum",

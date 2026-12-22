@@ -18,6 +18,43 @@ describe('button-has-visible-text', () => {
     );
   });
 
+  it('should return true if CSS adds text to an empty button', () => {
+    const checkArgs = checkSetup(
+      '<style>#target::before { content: "Name" }</style><button id="target"></button>'
+    );
+
+    assert.isTrue(
+      axe.testUtils
+        .getCheckEvaluate('button-has-visible-text')
+        .apply(checkContext, checkArgs)
+    );
+  });
+
+  it('should return undefined if CSS only adds a symbol', () => {
+    const checkArgs = checkSetup(
+      '<style>#target::before { content: "?" }</style><button id="target"></button>'
+    );
+
+    assert.isUndefined(
+      axe.testUtils
+        .getCheckEvaluate('button-has-visible-text')
+        .apply(checkContext, checkArgs)
+    );
+    assert.deepEqual(checkContext._data, { messageKey: 'cssSymbol' });
+  });
+
+  it('should return false if CSS only adds an icon font character', () => {
+    const checkArgs = checkSetup(
+      '<style>#target::before { content: "\\e900" }</style><button id="target"></button>'
+    );
+
+    assert.isFalse(
+      axe.testUtils
+        .getCheckEvaluate('button-has-visible-text')
+        .apply(checkContext, checkArgs)
+    );
+  });
+
   it('should return true if a button element has text', () => {
     const checkArgs = checkSetup('<button>Name</button>', 'button');
 

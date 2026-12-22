@@ -1,0 +1,28 @@
+<style>
+  .css-text::before {
+    content: 'Hello world';
+  }
+  .css-alt::before {
+    content: '\2715' / 'Close';
+  }
+  .css-symbol::before {
+    content: '?';
+  }
+  .css-icon::before {
+    content: '\e900';
+  }
+  .css-hidden::before {
+    content: 'Text';
+    display: none;
+  }
+</style>
+<button id="css-pass1" class="css-text"></button>
+<button id="css-pass2" class="css-alt"></button>
+<button id="css-pass3" class=""><span class="css-text"></span></button>
+<button id="css-incomplete1" class="css-symbol"></button>
+<button id="css-fail1" class="css-icon"></button>
+<button id="css-fail2" class="css-hidden"></button>
+<button id="css-fail3" class="">
+  <i class="css-text" aria-hidden="true"></i>
+</button>
+<button id="css-fail4" class=""><img class="css-text" src="#" alt="" /></button>

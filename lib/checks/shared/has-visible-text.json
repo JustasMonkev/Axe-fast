@@ -6,7 +6,10 @@
     "messages": {
       "pass": "Element has text that is visible to screen readers",
       "fail": "Element does not have text that is visible to screen readers",
-      "incomplete": "Unable to determine if element has children"
+      "incomplete": {
+        "default": "Unable to determine if element has children",
+        "cssSymbol": "Element's only text is a symbol added with CSS, which screen readers may not announce"
+      }
     }
   }
 }

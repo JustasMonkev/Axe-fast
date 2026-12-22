@@ -1266,6 +1266,72 @@ describe('color.getBackgroundColor', () => {
     assertColorsClose(actual, expected);
   });
 
+  describe('with a negative z-index element and content directly inside a body with a background', () => {
+    let content;
+    beforeEach(() => {
+      content = document.createElement('div');
+      content.style.display = 'contents';
+      document.body.appendChild(content);
+    });
+
+    afterEach(() => {
+      content.remove();
+    });
+
+    it('returns the color of the negative z-index element', () => {
+      content.innerHTML = html`
+        <div
+          style="z-index: -1; position: absolute; width: 100%; height: 40px; background: #000"
+        ></div>
+        <p id="target" style="margin: 0">Some text</p>
+      `;
+      axe.testUtils.flatTreeSetup(document.documentElement);
+      const target = content.querySelector('#target');
+
+      const color = axe.commons.color.getBackgroundColor(target);
+
+      assert.equal(color?.toHexString(), '#000000');
+    });
+
+    it('returns null when only some lines of text are over the element', () => {
+      content.innerHTML = html`
+        <div
+          style="z-index: -1; position: absolute; width: 100%; height: 20px; background: #123"
+        ></div>
+        <p id="target" style="margin: 0; line-height: 20px">Some<br />text</p>
+      `;
+      axe.testUtils.flatTreeSetup(document.documentElement);
+      const target = content.querySelector('#target');
+
+      const color = axe.commons.color.getBackgroundColor(target);
+
+      assert.isNull(color);
+      assert.equal(
+        axe.commons.color.incompleteData.get('bgColor'),
+        'elmPartiallyObscuring'
+      );
+    });
+
+    it('returns the color of the element for text of the body', () => {
+      content.innerHTML = html`
+        <div
+          style="z-index: -1; position: fixed; inset: 0; background: #000"
+        ></div>
+      `;
+      const text = document.createTextNode('Some text');
+      document.body.appendChild(text);
+      try {
+        axe.testUtils.flatTreeSetup(document.documentElement);
+
+        const color = axe.commons.color.getBackgroundColor(document.body);
+
+        assert.equal(color?.toHexString(), '#000000');
+      } finally {
+        text.remove();
+      }
+    });
+  });
+
   it('should return null for negative z-index element when html and body have a background', () => {
     fixture.innerHTML = html`
       <div style="width: 200px; height: 200px;"></div>

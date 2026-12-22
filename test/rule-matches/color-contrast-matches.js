@@ -863,6 +863,19 @@ describe('color-contrast-matches', () => {
       );
     });
 
+    (CSS.supports('selector(::details-content)') ? it : xit)(
+      'should match text in a closed details that CSS forces open',
+      () => {
+        ['content-visibility: visible', 'display: contents'].forEach(style => {
+          const actual = matchesTarget(`
+            <style>#target::details-content { ${style} }</style>
+            <details id="target">Hello world</details>
+          `);
+          assert.isTrue(actual, style);
+        });
+      }
+    );
+
     it('should match text directly in an open details', () => {
       assert.isTrue(
         matchesTarget('<details id="target" open>Hello world</details>')

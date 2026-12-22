@@ -1,6 +1,6 @@
 # fast-axe-core
 
-[axe-core](https://github.com/dequelabs/axe-core) 4.14.0, made faster. Same rules, same API, same results.
+[axe-core](https://github.com/dequelabs/axe-core) 4.14.1, made faster. Same rules, same API, same results.
 
 This is a modified copy of axe-core. It is not made or supported by Deque.
 
@@ -22,13 +22,13 @@ Tools such as `@axe-core/playwright` and `jest-axe` bring their own axe-core. Re
 
 ```json
 "overrides": {
-  "axe-core": "npm:fast-axe-core@4.14.0"
+  "axe-core": "npm:fast-axe-core@4.14.1"
 }
 ```
 
 With pnpm, put `overrides` in `pnpm-workspace.yaml`. Then delete `node_modules` and the lock file, and install again. If you skip that, the tool can keep the old axe-core without a warning. To check, run `npm ls axe-core`: every line must say `fast-axe-core`.
 
-The override also replaces the axe-core version the tool asked for, so its results can change if that version was not 4.14.0.
+The override also replaces the axe-core version the tool asked for, so its results can change if that version was not 4.14.1.
 
 ## Speed
 

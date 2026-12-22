@@ -90,6 +90,44 @@ describe('dom.isModalOpen', () => {
     assert.isTrue(isModalOpen());
   });
 
+  it('returns undefined if the large element is painted behind the page', () => {
+    fixtureSetup(html`
+      <div
+        style="position: fixed; inset: 0; z-index: -1; background: black"
+      ></div>
+      <h1>Hello</h1>
+    `);
+    assert.isUndefined(isModalOpen());
+  });
+
+  it('returns undefined if the large element is inside a container painted behind the page', () => {
+    fixtureSetup(html`
+      <div style="position: fixed; inset: 0 90% 90% 0; z-index: -1">
+        <div style="position: fixed; inset: 0; z-index: 10"></div>
+      </div>
+      <h1>Hello</h1>
+    `);
+    assert.isUndefined(isModalOpen());
+  });
+
+  it('returns true if a backdrop with a negative z-index is inside a container above the page', () => {
+    fixtureSetup(html`
+      <div style="position: fixed; inset: 40%; z-index: 100">
+        <div style="position: fixed; inset: 0; z-index: -1"></div>
+        <div>Modal</div>
+      </div>
+    `);
+    assert.isTrue(isModalOpen());
+  });
+
+  it('returns true if a modal is open above a background that is behind the page', () => {
+    fixtureSetup(html`
+      <div style="position: fixed; inset: 0; z-index: -1"></div>
+      <div style="position: fixed; inset: 0; z-index: 10">Modal</div>
+    `);
+    assert.isTrue(isModalOpen());
+  });
+
   it('returns undefined if there is no modal', () => {
     fixtureSetup('<div>Modal</div>');
     assert.isUndefined(isModalOpen());

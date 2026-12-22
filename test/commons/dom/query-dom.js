@@ -3,10 +3,15 @@ describe('dom.queryDom', () => {
   const queryDom = axe.commons.dom.queryDom;
   let dom;
 
-  function setShadowId(vNode, shadowId) {
+  function setShadowId(
+    vNode,
+    shadowId,
+    root = document.createDocumentFragment()
+  ) {
     vNode.shadowId = shadowId;
+    vNode.actualNode.getRootNode = () => root;
     for (var i = 0; i < vNode.children.length; i++) {
-      setShadowId(vNode.children[i], shadowId);
+      setShadowId(vNode.children[i], shadowId, root);
     }
   }
 
@@ -40,7 +45,7 @@ describe('dom.queryDom', () => {
               <button><slot></slot></button>
               <button id="in-shadow"></button>
             </template>
-            <span></span>
+            <span id="slotted"></span>
           </main>
         </section>
       `,
@@ -167,6 +172,17 @@ describe('dom.queryDom', () => {
       it('should find light DOM nodes in shadow DOM using id', () => {
         const result = queryDom(dom, '#shadow span');
         assert.equal(result.length, 1);
+      });
+
+      it('should find slotted light DOM nodes by their own id', () => {
+        const expected = [
+          axe.utils.getNodeFromTree(
+            dom[0].actualNode.querySelector('.fifth span')
+          )
+        ];
+        assert.deepEqual(queryDom(dom, '#slotted'), expected);
+        assert.deepEqual(queryDom(dom, '.fifth #slotted'), expected);
+        assert.deepEqual(queryDom(dom, 'button > #slotted'), expected);
       });
 
       it('should NOT find node across shadow DOM boundary using id', () => {

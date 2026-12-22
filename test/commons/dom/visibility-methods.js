@@ -568,6 +568,94 @@ describe('dom.visibility-methods', () => {
       assert.isTrue(overflowHidden(vNode));
     });
 
+    it('should return true for element in a scroll region that only touches the border of the ancestor', () => {
+      const vNode = queryFixture(html`
+        <div
+          style="overflow: hidden; height: 40px; border-bottom: 1px solid #000"
+        >
+          <div style="height: 40px"></div>
+          <div style="overflow: auto; height: 100px;">
+            <div style="height: 200px"></div>
+            <div id="target">Hello world</div>
+          </div>
+        </div>
+      `);
+      assert.isTrue(overflowHidden(vNode));
+    });
+
+    it('should return true for element that a partly hidden scroll region cannot scroll far enough', () => {
+      const vNode = queryFixture(html`
+        <div style="overflow: hidden; height: 100px;">
+          <div style="overflow: auto; height: 600px;">
+            <div style="height: 110px"></div>
+            <div id="reachable" style="height: 40px">Hello world</div>
+            <div style="height: 400px"></div>
+            <div id="target" style="height: 90px">Hello world</div>
+          </div>
+        </div>
+      `);
+      const reachable = axe.utils.getNodeFromTree(
+        document.querySelector('#reachable')
+      );
+      assert.isTrue(overflowHidden(vNode));
+      assert.isFalse(overflowHidden(reachable));
+    });
+
+    it('should return false for element that was scrolled out of view', () => {
+      const vNode = queryFixture(html`
+        <div style="overflow: hidden; height: 100px;">
+          <div id="region" style="overflow: auto; height: 100px;">
+            <div id="target">Hello world</div>
+            <div style="height: 1000px"></div>
+          </div>
+        </div>
+      `);
+      document.querySelector('#region').scrollTop = 900;
+      assert.isFalse(overflowHidden(vNode));
+    });
+
+    it('should return false for element in a scaled scroll region', () => {
+      for (const style of ['zoom: 2', 'transform: scale(2)']) {
+        const vNode = queryFixture(html`
+          <div style="overflow: hidden; height: 200px;">
+            <div
+              style="overflow: auto; height: 100px; transform-origin: 0 0; ${style}"
+            >
+              <div style="height: 1000px"></div>
+              <div id="target">Hello world</div>
+            </div>
+          </div>
+        `);
+        assert.isFalse(overflowHidden(vNode), style);
+      }
+    });
+
+    it('should return false for element in a scroll region that starts at its right or bottom', () => {
+      for (const style of [
+        'direction: rtl',
+        'flex-direction: row-reverse',
+        'flex-direction: column-reverse',
+        'writing-mode: vertical-rl; display: block',
+        'writing-mode: vertical-lr; direction: rtl'
+      ]) {
+        const vNode = queryFixture(html`
+          <div
+            style="overflow: hidden; height: 100px; width: 100px; margin: 50px 500px;"
+          >
+            <div
+              style="overflow: auto; height: 100px; width: 100px; display: flex; ${style}"
+            >
+              <div style="flex: none; width: 500px; height: 500px"></div>
+              <div id="target" style="flex: none; width: 50px; height: 50px">
+                Hello
+              </div>
+            </div>
+          </div>
+        `);
+        assert.isFalse(overflowHidden(vNode), style);
+      }
+    });
+
     it('should return true for element outside an ancestor that is itself inside the scroll region', () => {
       const vNode = queryFixture(html`
         <div style="overflow: auto; height: 100px">

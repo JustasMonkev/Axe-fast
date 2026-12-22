@@ -6,6 +6,11 @@ describe('dom.isVisibleOnScreen', () => {
   const isIE11 = axe.testUtils.isIE11;
   const isVisibleOnScreen = axe.commons.dom.isVisibleOnScreen;
 
+  afterEach(() => {
+    document.body.removeAttribute('style');
+    document.documentElement.removeAttribute('style');
+  });
+
   it('should return true on statically-positioned, visible elements', () => {
     const vNode = queryFixture('<div id="target">Hello!</div>');
 
@@ -452,10 +457,53 @@ describe('dom.isVisibleOnScreen', () => {
     const vNode = queryFixture(
       '<div style="position: relative; top: 200px;"><button id="target">Error</button></div>'
     );
-    const isVisible = isVisibleOnScreen(vNode);
-    document.body.removeAttribute('style');
+    assert.isTrue(isVisibleOnScreen(vNode));
+  });
 
-    assert.isTrue(isVisible);
+  it('should return true for element in "position:absolute" container with an empty "overflow:hidden" body', () => {
+    document.body.style.cssText = 'overflow: hidden; height: 0';
+    const vNode = queryFixture(
+      '<div style="position: absolute; top: 200px;"><div id="target">Hello world</div></div>'
+    );
+
+    assert.isTrue(isVisibleOnScreen(vNode));
+  });
+
+  it('should return false for element outside the viewport with "overflow:hidden" on body', () => {
+    document.body.style.overflow = 'hidden';
+    for (const container of [
+      'position: relative; left: 100vw',
+      'position: absolute; left: 100vw; width: 100px',
+      'position: absolute; top: 0; right: 0; transform: translateX(110%)'
+    ]) {
+      const vNode = queryFixture(
+        `<div style="${container}"><div id="target">Hello world</div></div>`
+      );
+      assert.isFalse(isVisibleOnScreen(vNode), container);
+    }
+  });
+
+  it('should return false for element outside the viewport with "overflow:hidden" on html', () => {
+    document.documentElement.style.overflow = 'hidden';
+    const vNode = queryFixture(
+      '<div style="position: absolute; left: 100vw; width: 100px"><div id="target">Hello world</div></div>'
+    );
+
+    assert.isFalse(isVisibleOnScreen(vNode));
+  });
+
+  it('should return false for element outside an "overflow:hidden" body that does not apply to the viewport', () => {
+    for (const style of [
+      'contain: layout',
+      'container-type: inline-size',
+      'content-visibility: auto'
+    ]) {
+      document.body.style.cssText = `overflow: hidden; height: 20px; ${style}`;
+      const vNode = queryFixture(
+        '<div style="position: relative; top: 200px;"><button id="target">Error</button></div>'
+      );
+      assert.isFalse(isVisibleOnScreen(vNode), style);
+    }
   });
 
   describe('SerialVirtualNode', () => {

@@ -1,7 +1,7 @@
 describe('dom.getOverflowHiddenAncestors', () => {
   const html = axe.testUtils.html;
   const { getOverflowHiddenAncestors } = axe.commons.dom;
-  const { queryFixture, flatTreeSetup } = axe.testUtils;
+  const { queryFixture } = axe.testUtils;
 
   afterEach(() => {
     document.body.removeAttribute('style');
@@ -10,6 +10,10 @@ describe('dom.getOverflowHiddenAncestors', () => {
 
   function ids(vNodes) {
     return vNodes.map(vNode => vNode.props.id);
+  }
+
+  function nodeNames(vNodes) {
+    return vNodes.map(vNode => vNode.props.nodeName);
   }
 
   it('returns parent node', () => {
@@ -102,43 +106,20 @@ describe('dom.getOverflowHiddenAncestors', () => {
     assert.deepEqual(getOverflowHiddenAncestors(vNode), []);
   });
 
-  it('ignores body if its overflow applies to the viewport', () => {
+  it('returns body for nodes that break out of it if its overflow applies to the viewport', () => {
     document.body.style.overflow = 'hidden';
-    const vNode = queryFixture(html`<div id="target"></div>`);
-    assert.deepEqual(getOverflowHiddenAncestors(vNode), []);
+    const vNode = queryFixture(html`
+      <div style="position: absolute"><div id="target"></div></div>
+    `);
+    assert.deepEqual(nodeNames(getOverflowHiddenAncestors(vNode)), ['body']);
   });
 
-  it('ignores body if the tree starts at body', () => {
-    document.body.style.overflow = 'hidden';
-    const [vNode] = flatTreeSetup(document.body);
-    assert.deepEqual(getOverflowHiddenAncestors(vNode), []);
-  });
-
-  it('ignores html', () => {
-    document.documentElement.style.overflow = 'hidden';
-    const vNode = queryFixture(html`<div id="target"></div>`);
-    assert.deepEqual(getOverflowHiddenAncestors(vNode), []);
-  });
-
-  it('returns body if the overflow of html applies to the viewport', () => {
+  it('ignores body for nodes that break out of it if html has its own overflow', () => {
     document.documentElement.style.overflow = 'auto';
     document.body.style.overflow = 'hidden';
-    const vNode = queryFixture(html`<div id="target"></div>`);
-    const actual = getOverflowHiddenAncestors(vNode);
-    assert.deepEqual(
-      actual.map(({ props }) => props.nodeName),
-      ['body']
-    );
-  });
-
-  it('returns body if containment keeps its overflow from the viewport', () => {
-    document.body.style.overflow = 'hidden';
-    document.body.style.contain = 'layout';
-    const vNode = queryFixture(html`<div id="target"></div>`);
-    const actual = getOverflowHiddenAncestors(vNode);
-    assert.deepEqual(
-      actual.map(({ props }) => props.nodeName),
-      ['body']
-    );
+    const vNode = queryFixture(html`
+      <div style="position: absolute"><div id="target"></div></div>
+    `);
+    assert.deepEqual(getOverflowHiddenAncestors(vNode), []);
   });
 });

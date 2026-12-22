@@ -10,7 +10,12 @@
   <div aria-busy="blah" id="violation5">hi</div>
 
   <div aria-checked="stuff" id="violation6">hi</div>
-  <div role="combobox" aria-controls="stuff" aria-expanded="true" id="violation7">
+  <div
+    role="combobox"
+    aria-controls="stuff"
+    aria-expanded="true"
+    id="violation7"
+  >
     hi
   </div>
   <div aria-disabled="stuff" id="violation10">hi</div>
@@ -39,10 +44,6 @@
   <div aria-valuemax="stuff" id="violation32">hi</div>
   <div aria-valuemin="stuff" id="violation33">hi</div>
   <div aria-valuenow="stuff" id="violation34">hi</div>
-  <div aria-errormessage="violation35-ref" aria-invalid="true" id="violation35">
-    hi
-  </div>
-  <div id="violation35-ref"></div>
   <!-- don't allow empty aria-valuetext -->
 
   <div aria-level="0" id="violation36">hi</div>
@@ -412,6 +413,21 @@
   <div id="incomplete9" aria-controls="stuff" aria-haspopup="true">
     May have injected html to control dynamically later, who knows!
   </div>
+  <div
+    aria-errormessage="incomplete14-ref"
+    aria-invalid="true"
+    id="incomplete14"
+  >
+    hi
+  </div>
+  <div id="incomplete14-ref"></div>
+  <form>
+    <div role="alert">The form has 1 error</div>
+    <input id="pass205" aria-invalid="true" aria-errormessage="pass205-ref" />
+    <div id="pass205-ref">Enter your name</div>
+  </form>
+  <input id="pass206" aria-invalid="true" aria-errormessage="pass206-ref" />
+  <div role="status"><div id="pass206-ref">Enter your email</div></div>
   <div role="switch" id="incomplete10" aria-checked="mixed">I'm off</div>
   <div id="incomplete11" aria-owns="stuff">hi</div>
   <div id="incomplete12" role="tab" aria-controls="stuff" aria-selected="true">

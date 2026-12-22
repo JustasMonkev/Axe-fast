@@ -1,0 +1,5 @@
+{
+  "description": "aria-valid-attr-value aria-errormessage without a live region",
+  "rule": "aria-valid-attr-value",
+  "violations": [["#violation35"]]
+}

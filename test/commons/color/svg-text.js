@@ -28,7 +28,11 @@ describe('color.svgText', () => {
       '<image width="200" height="50" fill="none" />',
       '<foreignObject width="200" height="50" fill="none"></foreignObject>',
       '<line x2="200" y1="28" y2="28" stroke="#000" />',
-      '<line x2="200" y1="10" y2="10" stroke="#000" stroke-width="30" />'
+      '<line x2="200" y1="10" y2="10" stroke="#000" stroke-width="30" />',
+      '<marker id="marker"></marker><path d="M150 0H160" fill="none" marker-end="url(#marker)" />',
+      '<g style="marker-start: url(#marker)"><line x1="150" x2="160" stroke="#000" /></g>',
+      '<rect x="150" width="20" height="20" style="filter: drop-shadow(0 0 90px #000)" />',
+      '<g filter="url(#blur)"><rect x="150" width="20" height="20" /></g>'
     ].forEach(shape => {
       it(`is unknown on top of ${shape}`, () => {
         assert.equal(getMessageKey(svgWith(shape)), 'imgNode');
@@ -36,6 +40,7 @@ describe('color.svgText', () => {
     });
 
     [
+      '<rect x="150" width="20" height="20" />',
       '<rect width="200" height="50" style="display: none" />',
       '<rect width="200" height="50" style="visibility: hidden" />',
       '<mask><rect width="200" height="50" /></mask>',

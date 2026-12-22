@@ -1667,6 +1667,52 @@ x
       assert.equal(checkContext._data.expectedContrastRatio, '3:1');
     });
 
+    it('ignores a CSS transform outside the svg, as for other text', () => {
+      const params = checkSetup(html`
+        <div style="transform: scale(0.5)">
+          <svg
+            viewBox="0 0 100 50"
+            width="200"
+            height="100"
+            style="transform: scale(0.5)"
+          >
+            <text id="target" x="5" y="20" fill="#888" font-size="15">
+              Hello
+            </text>
+          </svg>
+        </div>
+      `);
+
+      assert.isTrue(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.fontSize, '22.5pt (30px)');
+    });
+
+    it('uses the size of text in a nested svg', () => {
+      const params = checkSetup(html`
+        <div style="transform: scale(0.5)">
+          <svg viewBox="0 0 100 50" width="200" height="100">
+            <g transform="scale(3)">
+              <svg viewBox="0 0 50 25" width="100" height="50">
+                <text
+                  id="target"
+                  x="1"
+                  y="5"
+                  fill="#888"
+                  font-size="5"
+                  transform="scale(0.5)"
+                >
+                  Hello
+                </text>
+              </svg>
+            </g>
+          </svg>
+        </div>
+      `);
+
+      assert.isTrue(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.fontSize, '22.5pt (30px)');
+    });
+
     it('is incomplete when a painted shape sits behind the text', () => {
       const params = checkSetup(html`
         <svg width="200" height="50">

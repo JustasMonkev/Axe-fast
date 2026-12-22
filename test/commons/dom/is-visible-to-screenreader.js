@@ -39,6 +39,27 @@ describe('dom.isVisibleToScreenReaders', () => {
     assert.isTrue(actual);
   });
 
+  for (const root of [document.documentElement, document.body]) {
+    it(`should ignore aria-hidden on ${root.localName}`, () => {
+      root.setAttribute('aria-hidden', 'true');
+      try {
+        fixture.innerHTML = html`
+          <p id="visible">Visible</p>
+          <div aria-hidden="true"><p id="hidden">Hidden</p></div>
+        `;
+        axe.testUtils.flatTreeSetup(document.documentElement);
+        assert.isTrue(
+          isVisibleToScreenReaders(fixture.querySelector('#visible'))
+        );
+        assert.isFalse(
+          isVisibleToScreenReaders(fixture.querySelector('#hidden'))
+        );
+      } finally {
+        root.removeAttribute('aria-hidden');
+      }
+    });
+  }
+
   it('should return true for visible element', () => {
     const vNode = queryFixture('<div id="target">Visible</div>');
     assert.isTrue(isVisibleToScreenReaders(vNode));

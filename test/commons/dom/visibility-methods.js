@@ -160,6 +160,37 @@ describe('dom.visibility-methods', () => {
       );
       assert.isTrue(ariaHidden(vNode));
     });
+
+    it('should return false for html and body of the top-level page', () => {
+      for (const root of [document.documentElement, document.body]) {
+        root.setAttribute('aria-hidden', 'true');
+        try {
+          assert.isFalse(ariaHidden(new axe.VirtualNode(root)), root.localName);
+        } finally {
+          root.removeAttribute('aria-hidden');
+        }
+      }
+    });
+
+    it('should return false for html and body without a DOM element', () => {
+      for (const nodeName of ['html', 'body']) {
+        const vNode = new axe.SerialVirtualNode({
+          nodeName,
+          attributes: { 'aria-hidden': 'true' }
+        });
+        assert.isFalse(ariaHidden(vNode), nodeName);
+      }
+    });
+
+    it('should return true for html and body of a frame', () => {
+      const iframe = document.createElement('iframe');
+      document.querySelector('#fixture').appendChild(iframe);
+      const { documentElement, body } = iframe.contentDocument;
+      for (const root of [documentElement, body]) {
+        root.setAttribute('aria-hidden', 'true');
+        assert.isTrue(ariaHidden(new axe.VirtualNode(root)), root.localName);
+      }
+    });
   });
 
   describe('opacityHidden', () => {

@@ -68,4 +68,13 @@ describe('fallbackrole', () => {
       checks.fallbackrole.evaluate(virtualNode.actualNode, null, virtualNode)
     );
   });
+
+  it('should ignore the case of the none and presentation roles', () => {
+    const virtualNode = queryFixture(
+      '<div id="target" role="NONE Presentation">Foo</div>'
+    );
+    assert.isUndefined(
+      checks.fallbackrole.evaluate(virtualNode.actualNode, null, virtualNode)
+    );
+  });
 });

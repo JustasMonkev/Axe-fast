@@ -144,6 +144,24 @@ ${cssLines}
         });
       });
 
+      [50, 100].forEach(width => {
+        [
+          ['another link', '<a href="/">other</a>'],
+          ['a wrapped link', '<b><a href="/">other</a></b>'],
+          ['a line break', '<br>']
+        ].forEach(([description, sibling]) => {
+          it(`checks surrounding text next to ${description} at ${width}ch`, () => {
+            const result = evaluate(
+              `<span>This paragraph contains the ${link} and ${sibling} that is important.</span>`,
+              width
+            );
+
+            assert.isFalse(result);
+            assert.equal(checkContext._data.messageKey, 'fgContrast');
+          });
+        });
+      });
+
       it('uses the foreground color of the surrounding inline text', () => {
         const result = evaluate(html`
           <span style="color: white"

@@ -149,7 +149,11 @@ describe('utils.matches', () => {
     [
       ['button link', '[role=button]', true],
       ['foo Button', '[role=button]', true],
-      ['widget doc-noteref link', '[role=link]', true],
+      ['BUTTON', '[role=button]', true],
+      [' button ', '[role=button]', true],
+      ['doc-foo link', '[role=link]', true],
+      ['doc-noteref link', '[role=link]', false],
+      ['doc-noteref link', '[role=doc-noteref]', true],
       ['graphics-document document', '[role="graphics-document"]', true],
       ['button link', '[role="button link"]', true],
       ['button link', '[role=link]', false],

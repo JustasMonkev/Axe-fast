@@ -100,6 +100,21 @@ describe('aria.getExplicitRole', () => {
   });
 
   describe('fallback', () => {
+    it('ignores a list that starts with a DPUB role by default', () => {
+      const node = document.createElement('p');
+      node.setAttribute('role', 'foo doc-subtitle heading');
+      const vNode = flatTreeSetup(node)[0];
+      assert.isNull(aria.getExplicitRole(vNode));
+      assert.equal(aria.getExplicitRole(vNode, { dpub: true }), 'doc-subtitle');
+    });
+
+    it('skips an unknown DPUB role by default', () => {
+      const node = document.createElement('p');
+      node.setAttribute('role', 'doc-foo heading');
+      const vNode = flatTreeSetup(node)[0];
+      assert.equal(aria.getExplicitRole(vNode), 'heading');
+    });
+
     it('ignores a list of roles with `fallback: false`', () => {
       const node = document.createElement('div');
       node.setAttribute('role', 'link button');

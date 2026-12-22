@@ -355,6 +355,19 @@ describe('aria.getRole', () => {
   });
 
   describe('fallback', () => {
+    it('keeps the default apart from `fallback: true` during a run', () => {
+      const node = document.createElement('button');
+      node.setAttribute('role', 'doc-chapter region');
+      flatTreeSetup(node);
+      axe._cache.set('isRunning', true);
+      assert.equal(aria.getRole(node), 'button');
+      assert.equal(aria.getRole(node, { fallback: true }), 'region');
+      node.setAttribute('role', 'region foo');
+      flatTreeSetup(node);
+      assert.equal(aria.getRole(node), 'region');
+      assert.equal(aria.getRole(node, { fallback: false }), 'button');
+    });
+
     it('ignores a list of roles with `fallback: false`', () => {
       const node = document.createElement('div');
       node.setAttribute('role', 'link button');

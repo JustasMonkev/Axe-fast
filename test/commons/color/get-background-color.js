@@ -322,6 +322,52 @@ describe('color.getBackgroundColor', () => {
     assert.isNull(actual);
   });
 
+  describe('with an element that paints nothing above the target', () => {
+    function getColorUnder(overlay) {
+      fixture.innerHTML = html`
+        <div style="position: relative; width: 200px; background: #000">
+          <div id="target">foo</div>
+          ${overlay}
+        </div>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      return axe.commons.color.getBackgroundColor(
+        fixture.querySelector('#target'),
+        []
+      );
+    }
+
+    ['div', 'span', 'a'].forEach(nodeName => {
+      it(`returns the background color below an empty ${nodeName}`, () => {
+        const actual = getColorUnder(
+          `<${nodeName} style="position: absolute; inset: 0"></${nodeName}>`
+        );
+        assertColorsClose(actual, new axe.commons.color.Color(0, 0, 0, 1));
+      });
+    });
+
+    it('returns null when the element has a shadow root', () => {
+      fixture.innerHTML = html`
+        <div style="position: relative; width: 200px; background: #000">
+          <div id="target">foo</div>
+          <div id="host" style="position: absolute; inset: 0"></div>
+        </div>
+      `;
+      const host = fixture.querySelector('#host');
+      host.attachShadow({ mode: 'open' }).innerHTML = '<br />';
+      axe.testUtils.flatTreeSetup(fixture);
+      const actual = axe.commons.color.getBackgroundColor(
+        fixture.querySelector('#target'),
+        []
+      );
+      assert.isNull(actual);
+      assert.equal(
+        axe.commons.color.incompleteData.get('bgColor'),
+        'bgOverlap'
+      );
+    });
+  });
+
   it('should return null if something non-opaque is obscuring it, scrolled out of view', () => {
     fixture.innerHTML = html`
       <div style="height: 1em; overflow: auto; position: relative;">

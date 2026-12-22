@@ -1,0 +1,83 @@
+<style>
+  .card {
+    position: relative;
+    width: 300px;
+    height: 40px;
+    margin: 10px 0;
+    background: #fff;
+    color: #ccc;
+  }
+  .card > :not(p) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .card > p {
+    margin: 0;
+  }
+  .pseudo::before {
+    content: '';
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: #000;
+  }
+</style>
+<div class="card" style="color: #000">
+  <p id="pass1">Text</p>
+  <div></div>
+</div>
+<div class="card">
+  <p id="fail1">Text</p>
+  <span><!-- comment --> </span>
+</div>
+<div class="card">
+  <p id="fail2">Text</p>
+  <a href="#" aria-hidden="true" tabindex="-1"></a>
+</div>
+<div class="card">
+  <p id="canttell1">Text</p>
+  <div style="background: rgba(0, 0, 0, 0.5)"></div>
+</div>
+<div class="card">
+  <p id="canttell2">Text</p>
+  <div style="background-image: linear-gradient(#000, #fff)"></div>
+</div>
+<div class="card">
+  <p id="canttell3">Text</p>
+  <div class="pseudo"></div>
+</div>
+<div class="card">
+  <p id="canttell4">Text</p>
+  <div style="outline: 1px solid"></div>
+</div>
+<div class="card">
+  <p id="canttell5">Text</p>
+  <div style="border-bottom: 30px solid; box-sizing: border-box"></div>
+</div>
+<div class="card">
+  <p id="canttell6">Text</p>
+  <div style="box-shadow: inset 0 0 0 30px #000"></div>
+</div>
+<div class="card">
+  <p id="canttell7">Text</p>
+  <div style="backdrop-filter: brightness(0.2)"></div>
+</div>
+<div class="card">
+  <p id="canttell8">Text</p>
+  <div><b id="fail3">Other</b></div>
+</div>
+<div class="card">
+  <p id="canttell9">Text</p>
+  <canvas></canvas>
+</div>
+<div class="card">
+  <p id="canttell10">Text</p>
+  <div style="overflow: scroll"></div>
+</div>
+<div class="card">
+  <p id="canttell11">Text</p>
+  <div style="display: list-item"></div>
+</div>

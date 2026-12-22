@@ -379,6 +379,47 @@ describe('dom.isInTextBlock', () => {
     assert.isFalse(isInTextBlock(link));
   });
 
+  [
+    'display: inline-block',
+    'display: inline-flex',
+    'display: inline-table',
+    'float: left'
+  ].forEach(style => {
+    it(`does not treat a br in a child with "${style}" as a break before the element`, () => {
+      const link = queryFixture(html`
+        <p>
+          Some paragraph with text
+          <a href="" id="target"
+            ><span style="${style}"><br />x</span> link</a
+          >
+        </p>
+      `);
+      assert.isTrue(isInTextBlock(link));
+    });
+
+    it(`does not treat a br in a child with "${style}" as a break after the element`, () => {
+      const link = queryFixture(html`
+        <p>
+          <a href="" id="target"
+            >link <span style="${style}">x<br /></span
+          ></a>
+          Some paragraph with text
+        </p>
+      `);
+      assert.isTrue(isInTextBlock(link));
+    });
+  });
+
+  it('does not treat a br in an inline-table link as a line break', () => {
+    const link = queryFixture(html`
+      <p>
+        Some paragraph with text
+        <a href="" id="target" style="display: inline-table"><br />link</a>
+      </p>
+    `);
+    assert.isTrue(isInTextBlock(link));
+  });
+
   it('treats a slotted br at the start of the element as a line break', () => {
     const div = document.createElement('div');
     div.innerHTML = '<br>link';

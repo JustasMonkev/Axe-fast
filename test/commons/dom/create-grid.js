@@ -79,6 +79,15 @@ describe('create-grid', () => {
     ]);
   });
 
+  it('is created again after the tree is rebuilt', () => {
+    fixtureSetup('<span>Hello world</span>');
+    createGrid();
+    const tree = axe.utils.getFlattenedTree(document.documentElement);
+    createGrid();
+
+    assert.isDefined(tree[0]._grid);
+  });
+
   describe('stackingOrder', () => {
     it('adds stacking context information', () => {
       fixture = fixtureSetup('<span>Hello world</span>');

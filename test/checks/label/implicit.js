@@ -64,6 +64,17 @@ describe('implicit-label', () => {
       checkEvaluate.apply(checkContext, params);
       assert.deepEqual(checkContext._data, { implicitLabel: '' });
     });
+
+    it('explains that aria-labelledby on the label is not supported', () => {
+      const params = checkSetup(
+        '<label aria-labelledby="lbl"><input type="text" id="target"></label><span id="lbl">Text</span>'
+      );
+      assert.isFalse(checkEvaluate.apply(checkContext, params));
+      assert.deepEqual(checkContext._data, {
+        implicitLabel: '',
+        messageKey: 'labelledbyLabel'
+      });
+    });
   });
 
   describe('relatedNodes', () => {

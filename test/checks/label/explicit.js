@@ -164,6 +164,30 @@ describe('explicit-label', () => {
       checkEvaluate.apply(checkContext, params);
       assert.deepEqual(checkContext._data, { explicitLabel: '' });
     });
+
+    it('explains that aria-labelledby on the label is not supported', () => {
+      const params = checkSetup(html`
+        <input type="text" id="target" />
+        <label for="target" aria-labelledby="lbl"></label>
+        <span id="lbl">aria label</span>
+      `);
+      assert.isFalse(checkEvaluate.apply(checkContext, params));
+      assert.deepEqual(checkContext._data, {
+        explicitLabel: '',
+        messageKey: 'labelledbyLabel'
+      });
+    });
+
+    it('does not mention aria-labelledby if another label has text', () => {
+      const params = checkSetup(html`
+        <input type="text" id="target" />
+        <label for="target" aria-labelledby="lbl"></label>
+        <label for="target">text</label>
+        <span id="lbl">aria label</span>
+      `);
+      assert.isTrue(checkEvaluate.apply(checkContext, params));
+      assert.deepEqual(checkContext._data, { explicitLabel: 'text' });
+    });
   });
 
   describe('related nodes', () => {

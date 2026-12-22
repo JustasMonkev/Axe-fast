@@ -806,7 +806,10 @@
     },
     "explicit-label": {
       "pass": "Element has an explicit <label>",
-      "fail": "Element does not have an explicit <label>",
+      "fail": {
+        "default": "Element does not have an explicit <label>",
+        "labelledbyLabel": "Element has an explicit <label> with no text of its own. Do not use aria-labelledby on the <label>, use it on the element instead"
+      },
       "incomplete": "Unable to determine if form element has an explicit <label>"
     },
     "help-same-as-label": {
@@ -820,7 +823,10 @@
     },
     "implicit-label": {
       "pass": "Element has an implicit (wrapped) <label>",
-      "fail": "Element does not have an implicit (wrapped) <label>",
+      "fail": {
+        "default": "Element does not have an implicit (wrapped) <label>",
+        "labelledbyLabel": "Element has an implicit (wrapped) <label> with no text of its own. Do not use aria-labelledby on the <label>, use it on the element instead"
+      },
       "incomplete": "Unable to determine if form element has an implicit (wrapped) <label>"
     },
     "label-content-name-mismatch": {

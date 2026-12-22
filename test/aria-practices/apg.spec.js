@@ -38,10 +38,8 @@ describe('aria-practices', function () {
       'heading-order', // w3c/aria-practices#2119
       'scrollable-region-focusable' // w3c/aria-practices#2114
     ],
-    // axe recognizes the aria-actions attribute (dequelabs/axe-core#5199) but
-    // not yet the authoring pattern: action controls associated via aria-actions
-    // still trip these structural rules. Tracked in dequelabs/axe-core#5215.
-    'tabs/examples/tabs-actions.html': ['aria-required-children'],
+    // the options only reference their buttons with aria-actions while they
+    // are active, the other options have an empty aria-actions
     'listbox/examples/listbox-actions.html': ['nested-interactive'],
     // all landmark pages have a sidebar link that uses the visible text label of
     // "Asst. Tech." with an aria-label of "Assistive Technology" which fails

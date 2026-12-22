@@ -533,6 +533,44 @@ describe('aria-required-children', () => {
     assert.deepEqual(checkContext._data, ['rowgroup', 'row']);
   });
 
+  it('should pass when an unallowed child is an action of a required child', () => {
+    const params = checkSetup(html`
+      <div role="tablist" id="target">
+        <div role="tab" aria-actions="close more">Tab</div>
+        <div><button id="close">Close</button></div>
+        <div role="menu" id="more"></div>
+      </div>
+    `);
+    assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
+  });
+
+  it('should fail when an unallowed child is not an action of a required child', () => {
+    const params = checkSetup(html`
+      <div role="tablist" id="target" aria-actions="button1">
+        <div role="tab" aria-actions="button2">Tab</div>
+        <button id="button1">Button</button>
+        <button id="button2">Button</button>
+      </div>
+      <div aria-actions="button1"></div>
+    `);
+    assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
+    const button1 = axe.utils.querySelectorAll(axe._tree, '#button1')[0];
+    assert.deepEqual(checkContext._relatedNodes, [button1]);
+  });
+
+  it('should ignore aria-actions on a child without a DOM node', () => {
+    const vNode = new axe.SerialVirtualNode({
+      nodeName: 'div',
+      attributes: { role: 'tablist' }
+    });
+    const child = new axe.SerialVirtualNode({
+      nodeName: 'div',
+      attributes: { role: 'tab', 'aria-actions': 'close' }
+    });
+    vNode.children = [child];
+    assert.isTrue(requiredChildrenCheck.call(checkContext, null, {}, vNode));
+  });
+
   describe('when children are owned by another element', () => {
     it('should pass when unallowed children are owned by a row', () => {
       const params = checkSetup(html`

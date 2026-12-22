@@ -131,4 +131,29 @@ describe('no-focusable-content tests', () => {
     `);
     assert.isTrue(noFocusableContent(null, null, vNode));
   });
+
+  it('should return true if the focusable content is an action of the element', () => {
+    const vNode = queryFixture(html`
+      <div id="target" role="option" aria-actions="up more">
+        Option
+        <span><button id="up" tabindex="-1">Up</button></span>
+        <div id="more" role="menu">
+          <div role="menuitem" tabindex="-1">Remove</div>
+        </div>
+      </div>
+    `);
+    assert.isTrue(noFocusableContent.call(checkContext, null, null, vNode));
+  });
+
+  it('should return false if some focusable content is not an action of the element', () => {
+    const params = checkSetup(html`
+      <div id="target" role="option" aria-actions="up">
+        <button id="up">Up</button><button id="down">Down</button>
+      </div>
+      <div role="option" aria-actions="down"></div>
+    `);
+    assert.isFalse(noFocusableContent.apply(checkContext, params));
+    const down = axe.utils.querySelectorAll(axe._tree, '#down')[0];
+    assert.deepEqual(checkContext._relatedNodes, [down]);
+  });
 });

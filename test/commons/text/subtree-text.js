@@ -229,6 +229,19 @@ describe('text.subtreeText', () => {
     );
   });
 
+  it('does not add spacing around hidden br and hr elements', () => {
+    fixtureSetup('foo<br hidden>bar<hr style="display: none">baz');
+    const fixture = axe.commons.dom.queryDom(axe._tree, '#fixture')[0];
+    assert.equal(subtreeText(fixture), 'foobarbaz');
+  });
+
+  it('adds spacing around br and hr elements in a hidden reference', () => {
+    const vNode = axe.testUtils.queryFixture(
+      '<div id="ref" hidden>foo<br>bar<hr>baz</div><button id="target" aria-labelledby="ref"></button>'
+    );
+    assert.equal(axe.commons.text.accessibleTextVirtual(vNode), 'foo bar baz');
+  });
+
   it('returns `` for embedded content', () => {
     const fixture = fixtureSetup(
       `<video>foo</video>` +

@@ -218,6 +218,18 @@ describe('label-content-name-mismatch tests', () => {
     assert.isFalse(actual);
   });
 
+  it('returns true when a hidden separator is between parts of a word', () => {
+    ['<hr hidden>', '<br style="display: none">'].forEach(separator => {
+      const vNode = queryFixture(
+        `<div id="target" role="button" tabindex="0" aria-label="foobar">foo${separator}bar</div>`
+      );
+      assert.isTrue(
+        checkEvaluate.call(checkContext, vNode.actualNode, options, vNode),
+        separator
+      );
+    });
+  });
+
   it('returns true when text contains <br/>', () => {
     const vNode = queryFixture(
       '<button id="target" aria-label="button label">button<br>label</button>'

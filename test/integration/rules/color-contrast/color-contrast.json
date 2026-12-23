@@ -16,7 +16,12 @@
     ["#fail14"],
     ["#fail15"],
     ["#fail16"],
-    ["#fail17"]
+    ["#fail17"],
+    ["#fail17-contrast"],
+    ["#fail18"],
+    ["#fail19"],
+    ["#fail20"],
+    ["#fail21"]
   ],
   "passes": [
     ["#pass1"],
@@ -54,7 +59,10 @@
     ["#pass32"],
     ["#pass33"],
     ["#pass34"],
-    ["#pass35"]
+    ["#pass35"],
+    ["#pass35-contrast"],
+    ["#pass36"],
+    ["#pass37"]
   ],
   "incomplete": [
     ["#canttell1"],
@@ -81,6 +89,10 @@
     ["#canttell25"],
     ["#canttell26"],
     ["#canttell27"],
-    ["#canttell27-color"]
+    ["#canttell27-color"],
+    ["#canttell27-contrast"],
+    ["#canttell28"],
+    ["#canttell29"],
+    ["#canttell30"]
   ]
 }

@@ -116,6 +116,16 @@
 <input id="disabled1" disabled />
 <div id="disabled2">Hello</div>
 <input aria-labelledby="disabled2" disabled />
+<p id="disabled-description" style="background: #fff; color: #aaa">Help text</p>
+<p id="disabled-error" style="background: #fff; color: #aaa">Error text</p>
+<textarea
+  aria-describedby="disabled-description"
+  aria-errormessage="disabled-error"
+  disabled
+></textarea>
+<p id="fail18" style="background: #fff; color: #aaa">Shared help text</p>
+<input aria-describedby="fail18" disabled />
+<input id="pass35-contrast" aria-describedby="fail18" value="hello" />
 <div
   id="disabled3"
   style="background: #000; color: #000"
@@ -686,3 +696,97 @@ Hello world</textarea>
     Service is operational.
   </p>
 </div>
+
+<div style="position: relative; background-color: #fff">
+  <span id="canttell27-contrast" style="color: #ddd">1</span>
+  <div
+    style="
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    "
+  ></div>
+</div>
+<div style="position: relative">
+  <input
+    id="canttell28"
+    type="text"
+    style="background-color: #fff; color: #eee"
+  />
+  <div
+    style="
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    "
+  ></div>
+</div>
+
+<p
+  id="fail17-contrast"
+  lang="ar"
+  dir="rtl"
+  style="background: #fff; color: #bbb; font-family: Tahoma, Arial"
+>
+  رقم الطلب
+</p>
+
+<details style="background: #fff; color: #bbb">
+  Text in a closed details
+</details>
+<p style="background: #fff; color: #bbb; content-visibility: hidden">
+  Text hidden with content-visibility
+</p>
+
+<style>
+  .grid-pseudo {
+    display: grid;
+    grid-template-rows: 100px auto;
+    background: #fff;
+  }
+  .grid-pseudo::before {
+    content: '';
+    grid-area: 1 / 1 / 2 / -1;
+    background: linear-gradient(#306, #036);
+  }
+</style>
+<div class="grid-pseudo">
+  <p id="canttell29" style="grid-area: 1 / 1; color: #eee">Dashboard</p>
+  <p id="fail19" style="color: #ccc">Below the pseudo element</p>
+  <p id="fail21" style="grid-area: 1 / 2; color: #ccc">Beside it</p>
+</div>
+
+<div style="height: 6000px"></div>
+<section
+  style="
+    content-visibility: auto;
+    contain-intrinsic-size: 10px 20px;
+    background: #000;
+  "
+>
+  <p>&nbsp;</p>
+  <p id="pass36" style="color: #eee">Not rendered yet</p>
+  <p id="fail20" style="color: #333">Not rendered yet</p>
+</section>
+<section style="content-visibility: auto; background: #000">
+  <p>&nbsp;</p>
+  <p id="canttell30" style="color: #eee">Not rendered, no known size</p>
+</section>
+<section
+  style="
+    content-visibility: auto;
+    contain-intrinsic-size: 10px 20px;
+    background: #000;
+  "
+>
+  <div style="height: 20px">
+    &nbsp;
+    <p id="pass37" style="color: #eee">Not rendered, nested</p>
+  </div>
+</section>

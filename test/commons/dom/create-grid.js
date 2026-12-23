@@ -304,6 +304,54 @@ describe('create-grid', () => {
     });
   });
 
+  describe('with content-visibility: auto', () => {
+    async function setup(size, content = '<div style="height: 300px">x</div>') {
+      fixture = fixtureSetup(html`
+        <div style="height: 6000px"></div>
+        <section
+          style="content-visibility: auto; contain-intrinsic-size: 10px ${size}px"
+        >
+          ${content}
+        </section>
+      `);
+      await new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve))
+      );
+      createGrid();
+      return fixture.children.find(({ props }) => props.nodeName === 'section');
+    }
+
+    it('keeps content that overflows a section that is not rendered out of the root grid', async () => {
+      const vSection = await setup(20);
+      const vContent = vSection.children.find(
+        ({ props }) => props.nodeName === 'div'
+      );
+      assert.equal(vContent._grid, vSection._subGrid);
+      assert.isEmpty(findPositions(fixture._grid, vContent));
+    });
+
+    it('does not create a subGrid when the content fits', async () => {
+      const vSection = await setup(300);
+      assert.isUndefined(vSection._subGrid);
+    });
+
+    it('creates a subGrid when only nested content overflows', async () => {
+      const vSection = await setup(
+        20,
+        '<div style="height: 20px"><div style="height: 300px">x</div></div>'
+      );
+      assert.isTrue(vSection._subGrid.skippedOverflow);
+    });
+
+    it('does not create a subGrid when the nested overflow is clipped', async () => {
+      const vSection = await setup(
+        20,
+        '<div style="height: 20px; overflow: auto"><div style="height: 300px">x</div></div>'
+      );
+      assert.isUndefined(vSection._subGrid);
+    });
+  });
+
   const scrollerStyle = 'overflow: auto; height: 50px; width: 100px;';
   const absStyle =
     'position: absolute; top: 0; left: 0; width: 20px; height: 20px;';

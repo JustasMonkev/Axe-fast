@@ -392,6 +392,99 @@ describe('color-contrast-matches', () => {
     assert.isTrue(rule.matches(target, axe.utils.getNodeFromTree(target)));
   });
 
+  ['aria-describedby', 'aria-errormessage'].forEach(attr => {
+    describe(`text referenced with ${attr}`, () => {
+      function matchesTarget(content) {
+        fixture.innerHTML = content;
+        const target = fixture.querySelector('#target');
+        axe.testUtils.flatTreeSetup(fixture);
+        return rule.matches(target, axe.utils.getNodeFromTree(target));
+      }
+
+      it('should not match when used only by a disabled control', () => {
+        assert.isFalse(
+          matchesTarget(html`
+            <p id="target">Help text</p>
+            <textarea ${attr}="before target after" disabled></textarea>
+          `)
+        );
+      });
+
+      it('should not match a descendant when used only by an aria-disabled control', () => {
+        assert.isFalse(
+          matchesTarget(html`
+            <p id="hint"><span id="target">Help text</span></p>
+            <div role="textbox" aria-disabled="true" ${attr}="hint"></div>
+          `)
+        );
+      });
+
+      it('should not match inside a focusable container', () => {
+        assert.isFalse(
+          matchesTarget(html`
+            <div role="dialog" tabindex="-1">
+              <p id="target">Help text</p>
+              <input ${attr}="target" disabled />
+            </div>
+          `)
+        );
+      });
+
+      it('should match when used by an enabled control too', () => {
+        assert.isTrue(
+          matchesTarget(html`
+            <p id="target">Help text</p>
+            <input ${attr}="target" disabled />
+            <input ${attr}="target" />
+          `)
+        );
+      });
+
+      it('should match when it labels an enabled control with aria-labelledby', () => {
+        assert.isTrue(
+          matchesTarget(html`
+            <p id="target">Help text</p>
+            <input ${attr}="target" disabled />
+            <input aria-labelledby="target" />
+          `)
+        );
+      });
+
+      it('should match when it is the explicit label of an enabled control', () => {
+        assert.isTrue(
+          matchesTarget(html`
+            <label id="target" for="enabled">Help text</label>
+            <input id="enabled" />
+            <input ${attr}="target" disabled />
+          `)
+        );
+      });
+
+      it('should match when it is the implicit label of an enabled button', () => {
+        assert.isTrue(
+          matchesTarget(html`
+            <label id="hint"
+              ><button type="button"></button
+              ><span id="target">Search</span></label
+            >
+            <textarea ${attr}="hint" disabled></textarea>
+          `)
+        );
+      });
+
+      it('should match text inside an enabled link', () => {
+        assert.isTrue(
+          matchesTarget(html`
+            <p id="hint">
+              Help text <a href="#guide"><span id="target">Guide</span></a>
+            </p>
+            <textarea ${attr}="hint" disabled></textarea>
+          `)
+        );
+      });
+    });
+  });
+
   it('should not match when inputs are disabled by an ancestor - aria-labelledby', () => {
     fixture.innerHTML = html`
       <div id="t1">Test</div>
@@ -648,6 +741,191 @@ describe('color-contrast-matches', () => {
       assert.isTrue(rule.matches(input, axe.utils.getNodeFromTree(input)));
     });
   }
+
+  it('should still report other nodes when a labelled part of the page is removed during the run', async () => {
+    fixture.innerHTML = html`
+      <div id="removed">
+        <label for="input">Name</label>
+        <input id="input" />
+      </div>
+      <p id="kept" style="background: #fff; color: #aaa">Hello</p>
+    `;
+    const run = axe.run(fixture, { runOnly: ['color-contrast'] });
+    fixture.querySelector('#removed').remove();
+    const { violations, incomplete } = await run;
+
+    assert.lengthOf(incomplete, 0);
+    assert.deepEqual(
+      violations.map(({ nodes }) => nodes.map(({ target }) => target)),
+      [[['#kept']]]
+    );
+  });
+
+  describe('form-associated custom elements', () => {
+    before(() => {
+      if (!customElements.get('color-contrast-form-associated')) {
+        customElements.define(
+          'color-contrast-form-associated',
+          class extends HTMLElement {
+            static formAssociated = true;
+          }
+        );
+        customElements.define(
+          'color-contrast-custom',
+          class extends HTMLElement {}
+        );
+        customElements.define(
+          'color-contrast-form-associated-input',
+          class extends HTMLElement {
+            static formAssociated = true;
+            connectedCallback() {
+              if (!this.shadowRoot) {
+                this.attachShadow({ mode: 'open' }).innerHTML =
+                  '<input id="shadow-input" value="Typed text" style="color:#cccccc">';
+              }
+            }
+          }
+        );
+      }
+    });
+
+    it('should not match a disabled form-associated custom element', () => {
+      fixture.innerHTML =
+        '<color-contrast-form-associated id="target" disabled>Name</color-contrast-form-associated>';
+      const target = fixture.querySelector('#target');
+      axe.testUtils.flatTreeSetup(fixture);
+      assert.isFalse(rule.matches(target, axe.utils.getNodeFromTree(target)));
+    });
+
+    it('should match an enabled form-associated custom element', () => {
+      fixture.innerHTML =
+        '<color-contrast-form-associated id="target">Name</color-contrast-form-associated>';
+      const target = fixture.querySelector('#target');
+      axe.testUtils.flatTreeSetup(fixture);
+      assert.isTrue(rule.matches(target, axe.utils.getNodeFromTree(target)));
+    });
+
+    it('should match a disabled custom element that is not form-associated', () => {
+      fixture.innerHTML =
+        '<color-contrast-custom id="target" disabled>Name</color-contrast-custom>';
+      const target = fixture.querySelector('#target');
+      axe.testUtils.flatTreeSetup(fixture);
+      assert.isTrue(rule.matches(target, axe.utils.getNodeFromTree(target)));
+    });
+
+    it("should not match a disabled form-associated custom element's implicit label", () => {
+      fixture.innerHTML =
+        '<label id="target" style="color:#ccc">Name <color-contrast-form-associated disabled></color-contrast-form-associated></label>';
+      const target = fixture.querySelector('#target');
+      axe.testUtils.flatTreeSetup(fixture);
+      assert.isFalse(rule.matches(target, axe.utils.getNodeFromTree(target)));
+    });
+
+    it("should match an enabled form-associated custom element's implicit label", () => {
+      fixture.innerHTML =
+        '<label id="target" style="color:#ccc">Name <color-contrast-form-associated></color-contrast-form-associated></label>';
+      const target = fixture.querySelector('#target');
+      axe.testUtils.flatTreeSetup(fixture);
+      assert.isTrue(rule.matches(target, axe.utils.getNodeFromTree(target)));
+    });
+
+    it('should match an implicit label when an enabled form-associated custom element precedes a disabled input', () => {
+      fixture.innerHTML = html`
+        <label id="target" style="color: #ccc">
+          Name
+          <color-contrast-form-associated></color-contrast-form-associated>
+          <input disabled />
+        </label>
+      `;
+      const target = fixture.querySelector('#target');
+      axe.testUtils.flatTreeSetup(fixture);
+      assert.isTrue(rule.matches(target, axe.utils.getNodeFromTree(target)));
+    });
+
+    it("should not match a disabled form-associated custom element's explicit label", () => {
+      fixture.innerHTML =
+        '<label id="target" for="control" style="color:#ccc">Name</label><color-contrast-form-associated id="control" disabled></color-contrast-form-associated>';
+      const target = fixture.querySelector('#target');
+      axe.testUtils.flatTreeSetup(fixture);
+      assert.isFalse(rule.matches(target, axe.utils.getNodeFromTree(target)));
+    });
+
+    it('should not match an input inside a disabled form-associated custom element', () => {
+      fixture.innerHTML =
+        '<color-contrast-form-associated-input disabled></color-contrast-form-associated-input>';
+      const target = fixture
+        .querySelector('color-contrast-form-associated-input')
+        .shadowRoot.querySelector('#shadow-input');
+      axe.testUtils.flatTreeSetup(fixture);
+      assert.isFalse(rule.matches(target, axe.utils.getNodeFromTree(target)));
+    });
+  });
+
+  describe('text hidden inside a visible element', () => {
+    function matchesTarget(content) {
+      fixture.innerHTML = content;
+      const target = fixture.querySelector('#target');
+      axe.testUtils.flatTreeSetup(fixture);
+      return rule.matches(target, axe.utils.getNodeFromTree(target));
+    }
+
+    it('should not match text directly in a closed details', () => {
+      assert.isFalse(
+        matchesTarget('<details id="target">Hello world</details>')
+      );
+    });
+
+    (CSS.supports('selector(::details-content)') ? it : xit)(
+      'should match text in a closed details that CSS forces open',
+      () => {
+        ['content-visibility: visible', 'display: contents'].forEach(style => {
+          const actual = matchesTarget(`
+            <style>#target::details-content { ${style} }</style>
+            <details id="target">Hello world</details>
+          `);
+          assert.isTrue(actual, style);
+        });
+      }
+    );
+
+    it('should match text directly in an open details', () => {
+      assert.isTrue(
+        matchesTarget('<details id="target" open>Hello world</details>')
+      );
+    });
+
+    it('should match the summary of a closed details', () => {
+      assert.isTrue(
+        matchesTarget(
+          '<details><summary id="target">Hello</summary>world</details>'
+        )
+      );
+    });
+
+    it('should not match text directly in content-visibility: hidden', () => {
+      assert.isFalse(
+        matchesTarget(
+          '<p id="target" style="content-visibility: hidden">Hello world</p>'
+        )
+      );
+    });
+
+    it('should match text in an inline element, where content-visibility does not apply', () => {
+      assert.isTrue(
+        matchesTarget(
+          '<span id="target" style="content-visibility: hidden">Hello world</span>'
+        )
+      );
+    });
+
+    it('should match text in content-visibility: auto', () => {
+      assert.isTrue(
+        matchesTarget(
+          '<p id="target" style="content-visibility: auto">Hello world</p>'
+        )
+      );
+    });
+  });
 
   describe('with font icons', () => {
     before(async () => {

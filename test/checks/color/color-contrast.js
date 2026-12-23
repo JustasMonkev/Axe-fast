@@ -790,6 +790,199 @@ x
       assert.isTrue(contrastEvaluate.apply(checkContext, params));
     });
 
+    it('should return undefined if pseudo element is fixed', () => {
+      const params = checkSetup(html`
+        <style>
+          .foo:before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background: #024;
+          }
+        </style>
+        <div id="background" class="foo">
+          <p id="target" style="color: #ddd">Content</p>
+        </div>
+      `);
+
+      assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.messageKey, 'pseudoContent');
+      assert.equal(
+        checkContext._relatedNodes[0],
+        document.querySelector('#background')
+      );
+    });
+
+    it('should not return undefined if a fixed pseudo element is fully transparent', () => {
+      const params = checkSetup(html`
+        <style>
+          .foo:before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            opacity: 0;
+            background: #024;
+          }
+        </style>
+        <div class="foo" style="background: #fff">
+          <p id="target" style="color: #ddd">Content</p>
+        </div>
+      `);
+
+      assert.isFalse(contrastEvaluate.apply(checkContext, params));
+    });
+
+    describe('fixed in one part of the window', () => {
+      function setup(pseudoStyle, textTop = '100px', parentStyle = '') {
+        return checkSetup(html`
+          <style>
+            .foo:before {
+              content: '';
+              position: fixed;
+              inset: 0;
+              background: #024;
+              ${pseudoStyle}
+            }
+          </style>
+          <div class="foo" style="background: #fff; ${parentStyle}">
+            <p
+              id="target"
+              style="color: #ddd; position: absolute; top: ${textTop}"
+            >
+              Content
+            </p>
+          </div>
+        `);
+      }
+
+      it('should not return undefined if the pseudo element is away from the text', () => {
+        const params = setup('height: 4px');
+        assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      });
+
+      it('should return undefined if the pseudo element is behind the text', () => {
+        const params = setup('top: 90px; height: 80px');
+        assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+      });
+
+      it('should return undefined if the text scrolls over a full-page pseudo element', () => {
+        const params = setup('', '6000px');
+        assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+      });
+
+      it('should not return undefined if text further down the page only scrolls past the pseudo element', () => {
+        ['height: 4px', 'top: auto; height: 40px'].forEach(style => {
+          const params = setup(style, '6000px');
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.isFalse(actual, style);
+        });
+      });
+
+      it('should not return undefined if the place of the pseudo element is unknown', () => {
+        const params = setup('transform: translateX(-100%)');
+        assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      });
+
+      it('should not return undefined if the pseudo element is not fixed to the window', () => {
+        const params = setup('', '100px', 'transform: translateX(0)');
+        assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      });
+    });
+
+    describe('in a grid', () => {
+      function setup(pseudoPlacement, itemPlacement, gridStyle = '') {
+        return checkSetup(html`
+          <style>
+            .foo {
+              display: grid;
+              grid-template: 100px auto / 1fr 1fr;
+              background: #fff;
+              ${gridStyle}
+            }
+            .foo:before {
+              content: '';
+              background: #024;
+              ${pseudoPlacement}
+            }
+            .foo p {
+              ${itemPlacement}
+            }
+          </style>
+          <div id="background" class="foo">
+            <p><span id="target" style="color: #ddd">Content</span></p>
+          </div>
+        `);
+      }
+
+      it('should return undefined if the pseudo element and the item have a set place', () => {
+        const params = setup('grid-area: 1 / 1 / 2 / -1', 'grid-area: 1 / 1');
+        const actual = contrastEvaluate.apply(checkContext, params);
+        assert.isUndefined(actual);
+        assert.equal(checkContext._data.messageKey, 'pseudoContent');
+        assert.equal(
+          checkContext._relatedNodes[0],
+          document.querySelector('#background')
+        );
+      });
+
+      it('should return undefined if only the end lines are set', () => {
+        const params = setup(
+          'grid-row-end: 2; grid-column: span 2 / -1',
+          'grid-area: 1 / 1'
+        );
+        assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+      });
+
+      it('should return undefined if the pseudo element and the item share a cell', () => {
+        [
+          ['grid-area: 1 / 1 / 2 / -1', 'grid-area: 1 / 2'],
+          ['grid-area: 1 / 1 / 2 / span 2', 'grid-area: 1 / 2'],
+          ['grid-area: 1 / 3 / 2 / 1', 'grid-area: 1 / 2'],
+          ['grid-area: stack', 'grid-area: stack']
+        ].forEach(([pseudoPlacement, itemPlacement]) => {
+          const params = setup(pseudoPlacement, itemPlacement);
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.isUndefined(actual, pseudoPlacement);
+        });
+      });
+
+      it('should not return undefined if the pseudo element is in another cell', () => {
+        [
+          ['grid-area: 1 / 1', 'grid-area: 1 / 2'],
+          ['grid-area: 1 / 1', 'grid-area: 2 / 1'],
+          ['grid-area: 1 / 1', 'grid-area: 1 / -2'],
+          ['grid-area: icon', 'grid-area: text']
+        ].forEach(([pseudoPlacement, itemPlacement]) => {
+          const params = setup(pseudoPlacement, itemPlacement);
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.isFalse(actual, itemPlacement);
+        });
+      });
+
+      it('should not count columns that the grid adds for an item as part of 1 / -1', () => {
+        const params = setup(
+          'grid-area: 1 / 1 / 2 / -1',
+          'grid-area: 1 / 2',
+          'grid-template-columns: none'
+        );
+        assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      });
+
+      it('should not return undefined if the pseudo element has no set place', () => {
+        ['', 'grid-row: 1', 'grid-area: 1 / span 2'].forEach(placement => {
+          const params = setup(placement, 'grid-area: 1 / 1');
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.isFalse(actual, placement);
+        });
+      });
+
+      it('should not return undefined if the item has no set place', () => {
+        const params = setup('grid-area: 1 / 1', '');
+        assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      });
+    });
+
     it('should not return undefined if pseudo element is has zero dimension', () => {
       const params = checkSetup(html`
         <style>
@@ -1029,6 +1222,21 @@ x
       const actual = contrastEvaluate.apply(checkContext, params);
       assert.isFalse(actual);
     });
+
+    it('should return undefined with bgOverlap for a single character text with insufficient contrast under an overlay', () => {
+      const params = checkSetup(html`
+        <div style="background-color: #FFF; position: relative;">
+          <div style="color:#DDD;" id="target">X</div>
+          <div
+            style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;"
+          ></div>
+        </div>
+      `);
+
+      const actual = contrastEvaluate.apply(checkContext, params);
+      assert.isUndefined(actual);
+      assert.equal(checkContext._data.messageKey, 'bgOverlap');
+    });
   });
 
   describe('with empty text entry', () => {
@@ -1142,6 +1350,25 @@ x
 
       const actual = contrastEvaluate.apply(checkContext, params);
       assert.isFalse(actual);
+    });
+
+    it('should return undefined with bgOverlap for an empty text input with insufficient contrast under an overlay', () => {
+      const params = checkSetup(html`
+        <div style="position: relative;">
+          <input
+            id="target"
+            type="text"
+            style="background-color: #fff; color: #eee"
+          />
+          <div
+            style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;"
+          ></div>
+        </div>
+      `);
+
+      const actual = contrastEvaluate.apply(checkContext, params);
+      assert.isUndefined(actual);
+      assert.equal(checkContext._data.messageKey, 'bgOverlap');
     });
 
     it('should return undefined for an empty text input in Shadow DOM with insufficient contrast', () => {
@@ -1788,6 +2015,337 @@ x
 
       assert.isUndefined(contrastEvaluate.apply(checkContext, params));
       assert.equal(checkContext._data.messageKey, 'imgNode');
+    });
+  });
+
+  describe('with content-visibility: auto', () => {
+    async function setup(section) {
+      const params = checkSetup(html`
+        <div style="height: 6000px"></div>
+        ${section}
+        <p id="after" style="color: #222">After</p>
+      `);
+      await new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve))
+      );
+      return params;
+    }
+
+    it('should use the background of a section that is not rendered and has the wrong size', async () => {
+      const params = await setup(html`
+        <section
+          style="content-visibility: auto; contain-intrinsic-size: 10px 20px; background: #000"
+        >
+          <p>One</p>
+          <p id="target" style="color: #eee">Two</p>
+        </section>
+      `);
+      assert.isTrue(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.bgColor, '#000000');
+    });
+
+    it('should return false for real failures in such a section', async () => {
+      const params = await setup(html`
+        <section
+          style="content-visibility: auto; contain-intrinsic-size: 10px 20px; background: #000"
+        >
+          <p>One</p>
+          <p id="target" style="color: #333">Two</p>
+        </section>
+      `);
+      assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.bgColor, '#000000');
+    });
+
+    it('should return undefined when the section has no height', async () => {
+      const params = await setup(html`
+        <section style="content-visibility: auto; background: #000">
+          <p>One</p>
+          <p id="target" style="color: #eee">Two</p>
+        </section>
+      `);
+      assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.messageKey, 'outsideViewport');
+    });
+
+    it('should use the background of such a section when only nested content sticks out', async () => {
+      const contents = {
+        floated: html`<div>
+          <div style="float: left">
+            <p>One</p>
+            <p id="target">Two</p>
+          </div>
+        </div>`,
+        absolute: html`<div style="position: relative; height: 20px">
+          <p id="target" style="position: absolute; top: 100px">Two</p>
+        </div>`,
+        'display: contents': html`<div style="display: contents">
+          <p>One</p>
+          <p id="target">Two</p>
+        </div>`
+      };
+      for (const [name, content] of Object.entries(contents)) {
+        const params = await setup(html`
+          <section
+            style="content-visibility: auto; contain-intrinsic-size: 10px 20px; background: #000; color: #eee"
+          >
+            ${content}
+          </section>
+        `);
+        assert.isTrue(contrastEvaluate.apply(checkContext, params), name);
+        assert.equal(checkContext._data.bgColor, '#000000', name);
+      }
+    });
+
+    it('should not use the overflow of such a section as the background of later text', async () => {
+      const [, options] = await setup(html`
+        <section
+          style="content-visibility: auto; contain-intrinsic-size: 10px 20px"
+        >
+          <div style="background: #000; color: #fff">
+            <p>One</p>
+            <p id="target">Two</p>
+            <p>Three</p>
+          </div>
+        </section>
+      `);
+      const after = document.querySelector('#after');
+      const actual = contrastEvaluate.call(
+        checkContext,
+        after,
+        options,
+        axe.utils.getNodeFromTree(after)
+      );
+      assert.isTrue(actual);
+      assert.equal(checkContext._data.bgColor, '#ffffff');
+    });
+  });
+
+  describe('opacity message', () => {
+    const contrastEnhancedEvaluate = axe.testUtils.getCheckEvaluate(
+      'color-contrast-enhanced'
+    );
+
+    function failMessage(checkId = 'color-contrast') {
+      return axe.utils.getCheckMessage(checkId, 'fail', checkContext._data);
+    }
+
+    it('keeps the default fail message when no opacity is applied', () => {
+      const params = checkSetup(html`
+        <div style="background-color: #fff">
+          <span id="target" style="color: #949494">Hello World</span>
+        </div>
+      `);
+
+      assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.fgColor, '#949494');
+      assert.isNull(checkContext._data.messageKey);
+      assert.isUndefined(checkContext._data.opacitySource);
+      assert.notInclude(failMessage(), 'opacity');
+    });
+
+    it('notes parent opacity and keeps the blended foreground color', () => {
+      const params = checkSetup(html`
+        <div style="opacity: 0.85; background-color: #fff">
+          <span id="target" style="color: #0065b9">Hello World</span>
+        </div>
+      `);
+
+      assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      assert.match(checkContext._data.fgColor, /^#267cc[34]$/);
+      assert.equal(checkContext._data.bgColor, '#ffffff');
+      assert.equal(checkContext._data.messageKey, 'opacity');
+      assert.equal(checkContext._data.opacitySource, 'a parent element');
+      assert.include(
+        failMessage(),
+        'Colors include opacity from a parent element'
+      );
+    });
+
+    it('notes opacity from a higher ancestor', () => {
+      const params = checkSetup(html`
+        <div style="opacity: 0.85; background-color: #fff">
+          <div>
+            <span id="target" style="color: #0065b9">Hello World</span>
+          </div>
+        </div>
+      `);
+
+      assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.messageKey, 'opacity');
+      assert.equal(checkContext._data.opacitySource, 'a parent element');
+      assert.include(
+        failMessage(),
+        'Colors include opacity from a parent element'
+      );
+    });
+
+    it('relates the nearest parent with opacity', () => {
+      const params = checkSetup(html`
+        <div style="opacity: 0.95; background-color: #fff">
+          <div id="opacity" style="opacity: 0.85">
+            <div>
+              <span id="target" style="color: #0065b9">Hello World</span>
+            </div>
+          </div>
+        </div>
+      `);
+
+      assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      assert.isTrue(
+        checkContext._relatedNodes.includes(document.querySelector('#opacity'))
+      );
+    });
+
+    it('notes combined opacity from nested ancestors', () => {
+      const params = checkSetup(html`
+        <div style="opacity: 0.9; background-color: #fff">
+          <div style="opacity: 0.9">
+            <span id="target" style="color: #0065b9">Hello World</span>
+          </div>
+        </div>
+      `);
+
+      assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      assert.notEqual(checkContext._data.fgColor, '#0065b9');
+      assert.equal(checkContext._data.messageKey, 'opacity');
+      assert.equal(checkContext._data.opacitySource, 'a parent element');
+    });
+
+    it('notes opacity applied to the element itself', () => {
+      const params = checkSetup(html`
+        <div style="background-color: #fff">
+          <span id="target" style="color: #0065b9; opacity: 0.85"
+            >Hello World</span
+          >
+        </div>
+      `);
+
+      assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      assert.notEqual(checkContext._data.fgColor, '#0065b9');
+      assert.equal(checkContext._data.messageKey, 'opacity');
+      assert.equal(checkContext._data.opacitySource, 'the element');
+      assert.include(failMessage(), 'Colors include opacity from the element');
+    });
+
+    it('prefers the parent source when both the element and a parent have opacity', () => {
+      const params = checkSetup(html`
+        <div style="opacity: 0.9; background-color: #fff">
+          <span id="target" style="color: #0065b9; opacity: 0.9"
+            >Hello World</span
+          >
+        </div>
+      `);
+
+      assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.messageKey, 'opacity');
+      assert.equal(checkContext._data.opacitySource, 'a parent element');
+    });
+
+    it('does not change the pass result when parent opacity still leaves sufficient contrast', () => {
+      const params = checkSetup(html`
+        <div style="opacity: 0.95; background-color: #fff">
+          <span id="target" style="color: #000">Hello World</span>
+        </div>
+      `);
+
+      assert.isTrue(contrastEvaluate.apply(checkContext, params));
+      assert.isUndefined(checkContext._data.opacitySource);
+    });
+
+    it('does not treat opacity: 1 as reduced opacity', () => {
+      const params = checkSetup(html`
+        <div style="opacity: 1; background-color: #fff">
+          <span id="target" style="color: #949494">Hello World</span>
+        </div>
+      `);
+
+      assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.fgColor, '#949494');
+      assert.isNull(checkContext._data.messageKey);
+      assert.isUndefined(checkContext._data.opacitySource);
+    });
+
+    it('keeps the shadowOnBgColor fail message', () => {
+      const params = checkSetup(html`
+        <div style="opacity: 0.85">
+          <div
+            id="target"
+            style="background-color: #aaa; color:#666;
+          text-shadow: 0 0 0.01em #000"
+          >
+            Hello world
+          </div>
+        </div>
+      `);
+
+      assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.messageKey, 'shadowOnBgColor');
+      assert.equal(checkContext._data.opacitySource, 'a parent element');
+    });
+
+    it('keeps the fgOnShadowColor fail message', () => {
+      const params = checkSetup(html`
+        <div style="opacity: 0.85">
+          <div
+            id="target"
+            style="background-color: #000; color: #000; text-shadow: 0 0 0.01em #333"
+          >
+            Hello world
+          </div>
+        </div>
+      `);
+
+      assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.messageKey, 'fgOnShadowColor');
+      assert.equal(checkContext._data.opacitySource, 'a parent element');
+    });
+
+    it('notes shadow host opacity for content inside the shadow tree', () => {
+      const params = checkSetup(html`
+        <div id="shadow" style="opacity: 0.85; background-color: #fff">
+          <template shadowrootmode="open">
+            <span id="target" style="color: #0065b9">Hello World</span>
+          </template>
+        </div>
+      `);
+
+      assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.messageKey, 'opacity');
+      assert.equal(checkContext._data.opacitySource, 'a parent element');
+    });
+
+    it('notes parent opacity for color-contrast-enhanced', () => {
+      const params = checkSetup(html`
+        <div style="opacity: 0.85; background-color: #fff">
+          <span id="target" style="color: #595959">Hello World</span>
+        </div>
+      `);
+
+      assert.isFalse(contrastEnhancedEvaluate.apply(checkContext, params));
+      assert.notEqual(checkContext._data.fgColor, '#595959');
+      assert.equal(checkContext._data.messageKey, 'opacity');
+      assert.equal(checkContext._data.opacitySource, 'a parent element');
+      assert.include(
+        failMessage('color-contrast-enhanced'),
+        'Colors include opacity from a parent element'
+      );
+    });
+
+    it('keeps the default color-contrast-enhanced fail message when no opacity is applied', () => {
+      const params = checkSetup(html`
+        <div
+          id="target"
+          style="background-color: #666; color: white; font-size: 20px"
+        >
+          Hello World
+        </div>
+      `);
+
+      assert.isFalse(contrastEnhancedEvaluate.apply(checkContext, params));
+      assert.isNull(checkContext._data.messageKey);
+      assert.isUndefined(checkContext._data.opacitySource);
+      assert.notInclude(failMessage('color-contrast-enhanced'), 'opacity');
     });
   });
 });

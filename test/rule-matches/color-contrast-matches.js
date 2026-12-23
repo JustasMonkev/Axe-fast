@@ -39,6 +39,18 @@ describe('color-contrast-matches', () => {
     assert.isTrue(rule.matches(target, axe.utils.getNodeFromTree(target)));
   });
 
+  it('should match transparent text only when it has a visible stroke', () => {
+    [
+      ['1px black', true],
+      ['1px transparent', false]
+    ].forEach(([stroke, expected]) => {
+      const vNode = axe.testUtils.queryFixture(
+        `<p id="target" style="color: transparent; -webkit-text-stroke: ${stroke}">My text</p>`
+      );
+      assert.equal(rule.matches(vNode.actualNode, vNode), expected, stroke);
+    });
+  });
+
   it('should not match when text only contains emoji', () => {
     fixture.innerHTML = html`
       <div style="color: yellow; background-color: white;" id="target">🌎</div>

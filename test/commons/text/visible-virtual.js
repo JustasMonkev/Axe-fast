@@ -78,6 +78,62 @@ describe('text.visible', () => {
       assert.equal(visibleVirtual(tree[0]), '');
     });
 
+    [
+      '1px black',
+      '0.2px rgb(0 0 0 / 50%)',
+      '1px currentcolor; -webkit-text-fill-color: transparent; color: black'
+    ].forEach(stroke => {
+      it(`should include transparent text with the stroke: ${stroke}`, () => {
+        fixture.innerHTML = `<b style="color: transparent; -webkit-text-stroke: ${stroke}"><i>Hello</i></b>`;
+        const tree = axe.utils.getFlattenedTree(fixture);
+        assert.equal(visibleVirtual(tree[0]), 'Hello');
+      });
+    });
+
+    ['0 black', '1px transparent', '1px rgb(0 0 0 / 0%)', '1px'].forEach(
+      stroke => {
+        it(`should exclude transparent text with the stroke: ${stroke}`, () => {
+          fixture.innerHTML = `Hello<span style="color: transparent; -webkit-text-stroke: ${stroke}">Hi</span>`;
+          const tree = axe.utils.getFlattenedTree(fixture);
+          assert.equal(visibleVirtual(tree[0]), 'Hello');
+        });
+      }
+    );
+
+    [
+      'color: transparent',
+      '-webkit-text-fill-color: transparent',
+      'fill: none; stroke: black',
+      'fill: transparent; stroke: rgb(0 0 0 / 50%)',
+      'fill: url(#gradient)',
+      'fill: none; stroke: url(#gradient)'
+    ].forEach(style => {
+      it(`should include svg text with the style: ${style}`, () => {
+        fixture.innerHTML = `<svg><text y="20" style="${style}">Hello</text></svg>`;
+        const tree = axe.utils.getFlattenedTree(fixture);
+        assert.equal(visibleVirtual(tree[0]), 'Hello');
+      });
+    });
+
+    [
+      'fill: none',
+      'fill: transparent',
+      'fill-opacity: 0',
+      'fill: url(#gradient); fill-opacity: 0',
+      'fill: currentcolor; color: transparent',
+      'fill: none; stroke: transparent',
+      'fill: none; stroke: black; stroke-width: 0',
+      'fill: none; stroke: black; stroke-opacity: 0',
+      'fill: none; -webkit-text-stroke: 1px black',
+      'fill: none; -webkit-text-fill-color: black'
+    ].forEach(style => {
+      it(`should exclude svg text with the style: ${style}`, () => {
+        fixture.innerHTML = `Hello<svg><text y="20" style="${style}">Hi</text></svg>`;
+        const tree = axe.utils.getFlattenedTree(fixture);
+        assert.equal(visibleVirtual(tree[0]), 'Hello');
+      });
+    });
+
     it('includes text with a transparent fill color when colors are forced', () => {
       sinon
         .stub(window, 'matchMedia')

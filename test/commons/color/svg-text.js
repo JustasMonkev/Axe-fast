@@ -32,7 +32,15 @@ describe('color.svgText', () => {
       '<marker id="marker"></marker><path d="M150 0H160" fill="none" marker-end="url(#marker)" />',
       '<g style="marker-start: url(#marker)"><line x1="150" x2="160" stroke="#000" /></g>',
       '<rect x="150" width="20" height="20" style="filter: drop-shadow(0 0 90px #000)" />',
-      '<g filter="url(#blur)"><rect x="150" width="20" height="20" /></g>'
+      '<g filter="url(#blur)"><rect x="150" width="20" height="20" /></g>',
+      '<g transform="scale(.1)"><path d="M0 0H2000" stroke="#000" stroke-width="80" vector-effect="non-scaling-stroke" /></g>',
+      '<svg viewBox="0 0 2000 500"><path d="M0 0H2000" stroke="#000" stroke-width="80" vector-effect="non-scaling-stroke" /></svg>',
+      '<svg viewBox="0 0 2000 500"><path d="M0 0H2000" stroke="#000" stroke-width="40%" /></svg>',
+      '<line x2="200" stroke="#000" style="stroke-width: calc(50% + 1px)" />',
+      '<path d="M150 20L90 25L150 30" fill="none" stroke="#000" stroke-width="10" stroke-miterlimit="20" />',
+      '<defs><line id="used" x2="200" stroke="#000" stroke-width="50" /></defs><use href="#used" />',
+      '<defs><line id="used" x2="200" stroke-width="50" /></defs><use href="#used" stroke="#000" />',
+      '<defs><g id="used"><line x2="200" stroke="#000" stroke-width="50" /></g></defs><use href="#used" />'
     ].forEach(shape => {
       it(`is unknown on top of ${shape}`, () => {
         assert.equal(getMessageKey(svgWith(shape)), 'imgNode');
@@ -44,7 +52,10 @@ describe('color.svgText', () => {
       '<rect width="200" height="50" style="display: none" />',
       '<rect width="200" height="50" style="visibility: hidden" />',
       '<mask><rect width="200" height="50" /></mask>',
-      '<defs><rect width="200" height="50" /></defs>'
+      '<defs><rect width="200" height="50" /></defs>',
+      '<path d="M0 0H200" stroke="#000" stroke-width="5" vector-effect="non-scaling-stroke" />',
+      '<g transform="scale(10)"><path d="M0 0H20" stroke="#000" stroke-width="5" vector-effect="non-scaling-stroke" /></g>',
+      '<defs><line id="used" x2="200" stroke="#000" /></defs><use href="#used" />'
     ].forEach(shape => {
       it(`ignores ${shape}`, () => {
         assert.isNull(getMessageKey(svgWith(shape)));
@@ -72,6 +83,27 @@ describe('color.svgText', () => {
           <svg width="200" height="50">
             <text id="target" x="10" y="30">Hello</text>
           </svg>
+        </svg>
+      `);
+      assert.equal(getMessageKey(vNode), 'imgNode');
+    });
+
+    it('is unknown on top of a non-scaling stroke that the page scales up', () => {
+      const vNode = queryFixture(html`
+        <svg
+          width="100"
+          height="30"
+          style="display: block; transform: scale(5); transform-origin: 0 0"
+        >
+          <g transform="scale(.1)">
+            <path
+              d="M0 0H1000"
+              stroke="#000"
+              stroke-width="30"
+              vector-effect="non-scaling-stroke"
+            />
+          </g>
+          <text id="target" x="10" y="20" font-size="10">Hello</text>
         </svg>
       `);
       assert.equal(getMessageKey(vNode), 'imgNode');

@@ -895,6 +895,83 @@ x
         });
       });
 
+      it('should return undefined if only a parent of the pseudo element is positioned', () => {
+        const params = checkSetup(html`
+          <style>
+            .foo:before {
+              content: '';
+              position: fixed;
+              inset: 0;
+              background: #024;
+            }
+          </style>
+          <div style="position: relative">
+            <div class="foo">
+              <p id="target" style="background: #eee; color: #767676">
+                Content
+              </p>
+            </div>
+          </div>
+        `);
+        assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+      });
+
+      describe('with a wrapper that makes its own layer', () => {
+        const layerStyles = [
+          'translate: 0 1px',
+          'will-change: opacity, filter',
+          'contain: layout style',
+          'view-transition-name: foo',
+          'animation: pseudo-fade 1ms both'
+        ];
+        function setupLayer(pseudoStyle, layerStyle, cardStyle) {
+          const params = checkSetup(html`
+            <style>
+              @keyframes pseudo-fade {
+                from {
+                  opacity: 0;
+                }
+              }
+              #fixture:after {
+                content: '';
+                position: fixed;
+                inset: 0;
+                background: #024;
+                ${pseudoStyle}
+              }
+            </style>
+            <div style="${layerStyle}">
+              <div style="background: #eee; ${cardStyle}">
+                <p id="target" style="color: #767676">Content</p>
+              </div>
+            </div>
+          `);
+          document.getAnimations().forEach(animation => animation.finish());
+          return params;
+        }
+
+        it('should return undefined if the pseudo element is above the layer', () => {
+          layerStyles.forEach(layerStyle => {
+            const params = setupLayer(
+              'z-index: 1',
+              layerStyle,
+              'position: relative; z-index: 9'
+            );
+            const actual = contrastEvaluate.apply(checkContext, params);
+            assert.isUndefined(actual, layerStyle);
+            assert.equal(checkContext._data.messageKey, 'pseudoContent');
+          });
+        });
+
+        it('should not return undefined if the pseudo element is below the layer', () => {
+          layerStyles.forEach(layerStyle => {
+            const params = setupLayer('z-index: -1', layerStyle);
+            const actual = contrastEvaluate.apply(checkContext, params);
+            assert.isFalse(actual, layerStyle);
+          });
+        });
+      });
+
       it('should only return undefined if a faint pseudo element can change the result', () => {
         const pseudoStyle = 'z-index: 9; opacity: 0.03';
         [
@@ -1060,6 +1137,28 @@ x
           'grid-area: 1 / 1; background: #fff'
         );
         assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      });
+
+      it('should only return undefined if the pseudo element is above the background of the item', () => {
+        const buttonStyle =
+          '} .foo span { display: inline-block; background: #fff';
+        [
+          ['filter: saturate(1.2)', 'background: #fff', undefined],
+          ['will-change: transform', 'background: #fff', undefined],
+          ['order: 1', 'background: #fff', undefined],
+          ['order: 1', buttonStyle, undefined],
+          ['', 'background: #fff; order: -1', undefined],
+          ['', buttonStyle, false],
+          ['order: -1', 'background: #fff', false],
+          ['filter: saturate(1.2)', 'background: #fff; z-index: 1', false]
+        ].forEach(([pseudoStyle, itemStyle, expected]) => {
+          const params = setup(
+            `grid-area: 1 / 1; ${pseudoStyle}`,
+            `grid-area: 1 / 1; ${itemStyle}`
+          );
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, `${pseudoStyle} ${itemStyle}`);
+        });
       });
 
       it('should not return undefined if the item has no set place', () => {

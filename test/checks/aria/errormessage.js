@@ -402,7 +402,7 @@ describe('aria-errormessage', () => {
       'a message with role=log': `<input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err" role="log">Enter your name</div>`,
       'a message in an output element': `<input id="target" aria-invalid="true" aria-errormessage="err" /><output id="err">Enter your name</output>`,
       'a message with role=alert and an empty aria-live': `<input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err" role="alert" aria-live="">Enter your name</div>`,
-      'a live region with content in the same form': `<form><div role="alert">The form has 1 error</div><input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">Enter your name</div></form>`,
+      'a live region in the same form that repeats the message': `<form><input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">Enter your name</div><div role="status">Enter your name</div></form>`,
       'a live region that repeats the message': `<input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">Enter your name</div><div role="alert" aria-live="">Errors: Enter your name</div>`
     })) {
       it(`should return true for ${title}`, () => {
@@ -412,6 +412,8 @@ describe('aria-errormessage', () => {
     }
 
     for (const [title, markup] of Object.entries({
+      'an error summary in the same form': `<form><div role="alert">The form has 1 error</div><input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">Enter your name</div></form>`,
+      'a live region about something else in the same form': `<form><input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">Enter your name</div><div role="status">Cart is empty</div></form>`,
       'a live region outside of the form': `<form><input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">Enter your name</div></form><div aria-live="polite">Slide 1</div>`,
       'a live region when there is no form': `<input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">Enter your name</div><div role="log">Chat</div>`,
       'an empty live region in the same form': `<form><div role="alert"></div><input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">Enter your name</div></form>`,

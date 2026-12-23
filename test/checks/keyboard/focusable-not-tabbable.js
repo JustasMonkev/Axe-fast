@@ -219,6 +219,31 @@ describe('focusable-not-tabbable', () => {
     assert.isFalse(check.evaluate.apply(checkContext, params));
   });
 
+  it('returns false when a hidden control has generated text', () => {
+    const params = checkSetup(html`
+      <style>
+        #target::before {
+          content: '#';
+        }
+      </style>
+      <a id="target" aria-hidden="true" href="#" style="opacity: 0"></a>
+    `);
+    assert.isFalse(check.evaluate.apply(checkContext, params));
+  });
+
+  it('returns false when a hidden control has an aria-label', () => {
+    const params = checkSetup(html`
+      <a
+        id="target"
+        aria-hidden="true"
+        aria-label="Back to top"
+        href="#"
+        style="display: block; width: 40px; height: 40px; opacity: 0"
+      ></a>
+    `);
+    assert.isFalse(check.evaluate.apply(checkContext, params));
+  });
+
   it('returns false when an empty control is visible', () => {
     const params = checkSetup(html`
       <div

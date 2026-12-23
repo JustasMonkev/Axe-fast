@@ -1,0 +1,7 @@
+{
+  "description": "color-contrast fixed page background test",
+  "rule": "color-contrast",
+  "violations": [["#fail1"], ["#fail2"]],
+  "passes": [["#pass1"]],
+  "incomplete": [["#incomplete1"]]
+}

@@ -833,6 +833,68 @@ x
       assert.isFalse(contrastEvaluate.apply(checkContext, params));
     });
 
+    describe('fixed behind or over the page', () => {
+      function setup(pseudoStyle, cardStyle, parentStyle = '') {
+        return checkSetup(html`
+          <style>
+            .foo:before {
+              content: '';
+              position: fixed;
+              inset: 0;
+              background: #024;
+              ${pseudoStyle}
+            }
+          </style>
+          <div class="foo" style="${parentStyle}">
+            <div style="${cardStyle}">
+              <p id="target" style="color: #767676">Content</p>
+            </div>
+          </div>
+        `);
+      }
+
+      it('should not return undefined if an opaque background covers the pseudo element', () => {
+        [
+          ['z-index: -1', 'background: #eee'],
+          ['', 'background: #eee; position: relative'],
+          ['z-index: -1', 'background: #eee', 'isolation: isolate']
+        ].forEach(([pseudoStyle, cardStyle, parentStyle]) => {
+          const params = setup(pseudoStyle, cardStyle, parentStyle);
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.isFalse(actual, cardStyle);
+        });
+      });
+
+      it('should return undefined if the background does not cover the pseudo element', () => {
+        [
+          ['', 'background: #eee'],
+          ['z-index: -1', 'background: #eee8'],
+          ['z-index: -1', '', 'background: #eee; isolation: isolate'],
+          ['z-index: -1', 'background: #eee; opacity: 0.5'],
+          ['z-index: -1', 'background: #eee; position: relative; z-index: -2']
+        ].forEach(([pseudoStyle, cardStyle, parentStyle]) => {
+          const params = setup(pseudoStyle, cardStyle, parentStyle);
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.isUndefined(actual, cardStyle);
+          assert.equal(checkContext._data.messageKey, 'pseudoContent');
+        });
+      });
+
+      it('should only return undefined if a faint pseudo element can change the result', () => {
+        const pseudoStyle = 'z-index: 9; opacity: 0.03';
+        [
+          ['#ddd', false],
+          ['#fff', undefined],
+          ['#000', undefined],
+          ['#222', false]
+        ].forEach(([color, expected]) => {
+          const params = setup(pseudoStyle, `background: ${color}`);
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, color);
+        });
+      });
+    });
+
     describe('fixed in one part of the window', () => {
       function setup(pseudoStyle, textTop = '100px', parentStyle = '') {
         return checkSetup(html`
@@ -975,6 +1037,14 @@ x
           const actual = contrastEvaluate.apply(checkContext, params);
           assert.isFalse(actual, placement);
         });
+      });
+
+      it('should not return undefined if the item has its own background', () => {
+        const params = setup(
+          'grid-area: 1 / 1',
+          'grid-area: 1 / 1; background: #fff'
+        );
+        assert.isFalse(contrastEvaluate.apply(checkContext, params));
       });
 
       it('should not return undefined if the item has no set place', () => {

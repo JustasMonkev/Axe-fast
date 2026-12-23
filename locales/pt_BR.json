@@ -866,7 +866,10 @@
         "default": "O elemento tem um atributo 'value",
         "has-label": "O elemento tem um atributo 'value' não vazio"
       },
-      "fail": "O elemento tem um atributo 'value' e ele está vazio"
+      "fail": {
+        "default": "O elemento tem um atributo 'value' e ele está vazio",
+        "has-label": "O elemento tem um atributo 'value' não vazio"
+      }
     },
     "non-empty-placeholder": {
       "pass": "O elemento tem um atributo 'placeholder'",

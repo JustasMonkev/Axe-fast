@@ -717,7 +717,10 @@
         "default": ", eta ez du  balio-atributurik",
         "has-label": "elementuak hutsik ez dagoen balio-atributua du  balio-atributurik"
       },
-      "fail": "Elementuak balio-atributua du, eta balio-atributua hutsik dago"
+      "fail": {
+        "default": "Elementuak balio-atributua du, eta balio-atributua hutsik dago",
+        "has-label": "Elementuak hutsik ez dagoen balio-atributua du"
+      }
     },
     "non-empty-title": {
       "pass": "Elementuak title atributua du",

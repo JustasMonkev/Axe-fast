@@ -11,6 +11,13 @@ describe('dom.isModalOpen', () => {
     assert.isTrue(isModalOpen());
   });
 
+  ['dialog ', 'Dialog', 'foo dialog'].forEach(role => {
+    it(`returns true if there is a visible element with role="${role}"`, () => {
+      fixtureSetup(`<div role="${role}">Modal</div>`);
+      assert.isTrue(isModalOpen());
+    });
+  });
+
   it('returns true if there is a visible element with aria-modal=true', () => {
     fixtureSetup('<div aria-modal="true">Modal</div>');
     assert.isTrue(isModalOpen());

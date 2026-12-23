@@ -206,6 +206,23 @@ describe('focusable-not-tabbable', () => {
     assert.isUndefined(check.evaluate.apply(checkContext, params));
   });
 
+  it('returns undefined when an empty focus guard has generated text without visible characters', () => {
+    const params = checkSetup(html`
+      <style>
+        #target::before {
+          content: '\\200b';
+        }
+      </style>
+      <span
+        id="target"
+        aria-hidden="true"
+        tabindex="0"
+        style="position: fixed; width: 1px; height: 1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px)"
+      ></span>
+    `);
+    assert.isUndefined(check.evaluate.apply(checkContext, params));
+  });
+
   it('returns false when a visually hidden control has content', () => {
     const params = checkSetup(html`
       <div aria-hidden="true" id="target">
@@ -215,6 +232,56 @@ describe('focusable-not-tabbable', () => {
           >Skip link</a
         >
       </div>
+    `);
+    assert.isFalse(check.evaluate.apply(checkContext, params));
+  });
+
+  it('returns false when a hidden control has generated text', () => {
+    const params = checkSetup(html`
+      <style>
+        #target::before {
+          content: '#';
+        }
+      </style>
+      <a id="target" aria-hidden="true" href="#" style="opacity: 0"></a>
+    `);
+    assert.isFalse(check.evaluate.apply(checkContext, params));
+  });
+
+  it('returns false when a hidden control has a generated image', () => {
+    const params = checkSetup(html`
+      <style>
+        #target::before {
+          content: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E');
+        }
+      </style>
+      <a id="target" aria-hidden="true" href="#" style="opacity: 0"></a>
+    `);
+    assert.isFalse(check.evaluate.apply(checkContext, params));
+  });
+
+  it('returns false when a hidden control has a title', () => {
+    const params = checkSetup(html`
+      <a
+        id="target"
+        aria-hidden="true"
+        title="Back to top"
+        href="#"
+        style="display: block; width: 40px; height: 40px; opacity: 0"
+      ></a>
+    `);
+    assert.isFalse(check.evaluate.apply(checkContext, params));
+  });
+
+  it('returns false when a hidden control has an aria-label', () => {
+    const params = checkSetup(html`
+      <a
+        id="target"
+        aria-hidden="true"
+        aria-label="Back to top"
+        href="#"
+        style="display: block; width: 40px; height: 40px; opacity: 0"
+      ></a>
     `);
     assert.isFalse(check.evaluate.apply(checkContext, params));
   });

@@ -1003,7 +1003,10 @@
         "default": "Element nie posiada atrybutu bez określonej wartości.",
         "has-label": "Element ma atrybuty bez określonej wartości."
       },
-      "fail": "Element ma atrybut wartości, a atrybut wartości jest pusty."
+      "fail": {
+        "default": "Element ma atrybut wartości, a atrybut wartości jest pusty.",
+        "has-label": "Element ma atrybut z niepustą wartością."
+      }
     },
     "non-empty-placeholder": {
       "pass": "Element ma atrybut placeholder.",

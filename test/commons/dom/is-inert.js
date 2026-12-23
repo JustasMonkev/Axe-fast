@@ -60,6 +60,14 @@ describe('dom.isInert', () => {
     assert.isTrue(isInert(vNode));
   });
 
+  it('returns false for the html element of a page with a modal dialog', () => {
+    fixture.innerHTML = '<dialog id="modal"><span>Hello</span></dialog>';
+    document.querySelector('#modal').showModal();
+    const [root] = flatTreeSetup(document.documentElement);
+
+    assert.isFalse(isInert(root));
+  });
+
   it('returns false for the modal dialog element', () => {
     fixture.innerHTML = html` <dialog id="target"><span>Hello</span></dialog> `;
     document.querySelector('#target').showModal();

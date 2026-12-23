@@ -4,7 +4,6 @@
   "selector": "html:not(html *)",
   "pageLevel": true,
   "matches": "bypass-matches",
-  "excludeHidden": false,
   "reviewOnFail": true,
   "tags": [
     "cat.keyboard",

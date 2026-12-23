@@ -1135,7 +1135,10 @@
         "default": "Element does not have a value attribute",
         "has-label": "Element has a non-empty value attribute"
       },
-      "fail": "Element has a value attribute and the value attribute is empty"
+      "fail": {
+        "default": "Element has a value attribute and the value attribute is empty",
+        "has-label": "Element has a non-empty value attribute"
+      }
     },
     "non-empty-placeholder": {
       "pass": "Element has a placeholder attribute",

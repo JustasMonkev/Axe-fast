@@ -1051,7 +1051,10 @@
         "default": "Elementin value atributu yoxdur",
         "has-label": "Elementin boş olmayan value atributu var"
       },
-      "fail": "Elementin value atributu var və bu atribut boşdur"
+      "fail": {
+        "default": "Elementin value atributu var və bu atribut boşdur",
+        "has-label": "Elementin boş olmayan value atributu var"
+      }
     },
     "non-empty-placeholder": {
       "pass": "Elementin placeholder atributu var",

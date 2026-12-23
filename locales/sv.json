@@ -1037,7 +1037,10 @@
         "default": "Elementet har inget value-attribut",
         "has-label": "Elementet har ett value-attribut som inte är tomt"
       },
-      "fail": "Elementet har ett value-attribut och value-attributet är tomt"
+      "fail": {
+        "default": "Elementet har ett value-attribut och value-attributet är tomt",
+        "has-label": "Elementet har ett value-attribut som inte är tomt"
+      }
     },
     "non-empty-placeholder": {
       "pass": "Elementet har ett placeholder-attribut",

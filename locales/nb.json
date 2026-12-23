@@ -726,7 +726,10 @@
         "default": "Elementet har ikke en 'value'-attributt",
         "has-label": "Elementet har en 'verdi'-attributt med innhold"
       },
-      "fail": "Elementet har en 'value'-attributt, og 'verdi'-attributtet er tomt"
+      "fail": {
+        "default": "Elementet har en 'value'-attributt, og 'verdi'-attributtet er tomt",
+        "has-label": "Elementet har 'value'-attributt med innholdet"
+      }
     },
     "non-empty-title": {
       "pass": "Elementet har en 'title'-attributt",

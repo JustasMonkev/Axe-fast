@@ -2396,4 +2396,19 @@ describe('color.getBackgroundColor', () => {
       'elmPartiallyObscured'
     );
   });
+
+  it('ignores the part of the scroll region that an overflow:hidden ancestor cuts off', () => {
+    const target = axe.testUtils.queryFixture(html`
+      <div
+        style="background: #123; width: 200px; height: 80px; overflow: hidden"
+      >
+        <div style="width: 217px; height: 97px; overflow: auto">
+          <div style="height: 300px"></div>
+          <p id="target">Text</p>
+        </div>
+      </div>
+    `).actualNode;
+    const actual = axe.commons.color.getBackgroundColor(target);
+    assert.equal(actual?.toHexString(), '#112233');
+  });
 });

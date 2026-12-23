@@ -2290,9 +2290,21 @@ describe('color.getBackgroundColor', () => {
       assert.isBelow(actual.getRelativeLuminance(), 0.05);
     });
 
+    ['column-rule-color', 'flood-color'].forEach(property => {
+      it(`returns the color of the browser when ${property} is important`, () => {
+        root.style.colorScheme = 'dark';
+        root.style.setProperty(property, '#123', 'important');
+        const actual = axe.commons.color.getBackgroundColor(target, []);
+        assert.equal(actual.alpha, 1);
+        assert.isBelow(actual.getRelativeLuminance(), 0.05);
+        assert.notEqual(actual.toHexString(), '#112233');
+      });
+    });
+
     it('returns white when the animation has no effect', () => {
       root.style.colorScheme = 'dark';
       root.style.setProperty('column-rule-color', '#123', 'important');
+      root.style.setProperty('flood-color', '#123', 'important');
       const actual = axe.commons.color.getBackgroundColor(target, []);
       assert.equal(actual.toHexString(), '#ffffff');
     });

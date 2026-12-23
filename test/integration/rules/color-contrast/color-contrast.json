@@ -62,7 +62,8 @@
     ["#pass35"],
     ["#pass35-contrast"],
     ["#pass36"],
-    ["#pass37"]
+    ["#pass37"],
+    ["#pass-pre-wrap"]
   ],
   "incomplete": [
     ["#canttell1"],
@@ -93,6 +94,7 @@
     ["#canttell27-contrast"],
     ["#canttell28"],
     ["#canttell29"],
-    ["#canttell30"]
+    ["#canttell30"],
+    ["#canttell-pre-wrap"]
   ]
 }

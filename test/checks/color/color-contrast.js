@@ -1228,7 +1228,7 @@ x
         <div style="background-color: #FFF; position: relative;">
           <div style="color:#DDD;" id="target">X</div>
           <div
-            style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;"
+            style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; background: rgba(0, 0, 0, 0.1);"
           ></div>
         </div>
       `);
@@ -1361,7 +1361,7 @@ x
             style="background-color: #fff; color: #eee"
           />
           <div
-            style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;"
+            style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; background: rgba(0, 0, 0, 0.1);"
           ></div>
         </div>
       `);

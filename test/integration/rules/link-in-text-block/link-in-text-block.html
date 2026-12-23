@@ -27,6 +27,21 @@
 </p>
 
 <p>
+  <!-- take line breaks inside the link into account -->
+  paragraph of text
+  <a href="#" id="ignore11" style="text-decoration: none; color: #333"
+    ><br />Link text</a
+  >
+</p>
+
+<p>
+  paragraph of text <br />
+  <a href="#" id="ignore12" style="text-decoration: none; color: #333"
+    >Link text</a
+  >
+</p>
+
+<p>
   hello world, goodbye world
   <a href="#" id="ignore10" style="text-decoration: none; background: #eee">
     <style>
@@ -113,6 +128,21 @@
 </p>
 
 <p style="color: black">
+  paragraph of text (pass: link is underlined with an inset box-shadow)
+  <a
+    style="
+      text-decoration: none;
+      color: blue;
+      box-shadow: rgb(0, 0, 255) 0px -1px 0px 0px inset;
+    "
+    href="#"
+    id="pass-box-shadow"
+  >
+    Link text</a
+  >
+</p>
+
+<p style="color: black">
   paragraph of text (fail: text color has insufficient contrast against
   paragraph)
   <a
@@ -135,6 +165,76 @@
     Link text</a
   >
 </p>
+
+<p style="color: #d22626; background-color: #ffffff">
+  paragraph of text (fail: distinct text colors with contrast under 1.01)
+  <a
+    style="text-decoration: none; color: #2563eb"
+    href="#"
+    id="fail-distinct-low-contrast-text"
+  >
+    Link text</a
+  >
+</p>
+
+<p style="color: black">
+  paragraph of text (fail: css inside the link is not link text)
+  <a
+    style="text-decoration: none; color: blue"
+    href="#"
+    id="fail-style-in-link"
+  >
+    Link text
+    <style>
+      .unused-in-link {
+        color: red;
+        background: blue;
+        border: 1px solid black;
+      }
+    </style>
+  </a>
+</p>
+
+<div style="color: #000">
+  <style>
+    .low-contrast {
+      text-decoration: none;
+      color: #222;
+    }
+  </style>
+  <p>
+    paragraph of text (pass: link is underlined by its wrapper)
+    <u
+      ><a href="#" class="low-contrast" id="pass-underlined-wrapper">link</a
+      >.</u
+    >
+  </p>
+  <p>
+    paragraph of text (pass: link has an image)
+    <a href="#" class="low-contrast" id="pass-image"
+      ><img src="" alt="" width="16" height="16" /> link</a
+    >
+  </p>
+  <p>
+    paragraph of text (pass: link has an icon)
+    <a href="#" class="low-contrast" id="pass-svg"
+      ><svg width="16" height="16"><circle r="8" cx="8" cy="8" /></svg> link</a
+    >
+  </p>
+  <p>
+    paragraph of text
+    <u
+      >(fail: the text around the link is underlined too)
+      <a href="#" class="low-contrast" id="fail-underlined-sentence">link</a></u
+    >
+  </p>
+  <p>
+    paragraph of text (fail: image is too small to see)
+    <a href="#" class="low-contrast" id="fail-tiny-image"
+      ><img src="" alt="" width="1" height="1" /> link</a
+    >
+  </p>
+</div>
 
 <h1>Incomplete tests</h1>
 

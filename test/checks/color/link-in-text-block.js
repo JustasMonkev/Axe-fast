@@ -115,6 +115,116 @@ ${cssLines}
       assert.equal(checkContext._data.messageKey, 'fgContrast');
     });
 
+    describe('inline wrappers', () => {
+      const link = '<a href="/" id="link">link</a>';
+
+      function evaluate(content, width = 100) {
+        fixture.innerHTML = html`
+          <p
+            style="width: ${width}ch; font: 16px/20px monospace; background: #777"
+          >
+            ${content}
+          </p>
+        `;
+        axe.testUtils.flatTreeSetup(fixture);
+        return axe.testUtils
+          .getCheckEvaluate('link-in-text-block')
+          .call(checkContext, document.getElementById('link'));
+      }
+
+      [50, 100].forEach(width => {
+        it(`checks surrounding text at ${width}ch`, () => {
+          const result = evaluate(
+            html`<span>This paragraph contains the important ${link}.</span>`,
+            width
+          );
+
+          assert.isFalse(result);
+          assert.equal(checkContext._data.messageKey, 'fgContrast');
+        });
+      });
+
+      [50, 100].forEach(width => {
+        [
+          ['another link', '<a href="/">other</a>'],
+          ['a wrapped link', '<b><a href="/">other</a></b>'],
+          ['a line break', '<br>']
+        ].forEach(([description, sibling]) => {
+          it(`checks surrounding text next to ${description} at ${width}ch`, () => {
+            const result = evaluate(
+              `<span>This paragraph contains the ${link} and ${sibling} that is important.</span>`,
+              width
+            );
+
+            assert.isFalse(result);
+            assert.equal(checkContext._data.messageKey, 'fgContrast');
+          });
+        });
+      });
+
+      it('uses the foreground color of the surrounding inline text', () => {
+        const result = evaluate(html`
+          <span style="color: white"
+            >This paragraph contains the important ${link}.</span
+          >
+        `);
+
+        assert.isTrue(result);
+      });
+
+      it('skips a wrapper containing only the link', () => {
+        const result = evaluate(html`
+          This paragraph contains the important
+          <span style="color: white">${link}</span>.
+        `);
+
+        assert.isFalse(result);
+        assert.equal(checkContext._data.messageKey, 'fgContrast');
+      });
+
+      it('keeps the block comparison when text is split across siblings', () => {
+        const result = evaluate(html`
+          <span>This paragraph contains the important</span>
+          <span style="color: white">${link}.</span>
+        `);
+
+        assert.isFalse(result);
+        assert.equal(checkContext._data.messageKey, 'fgContrast');
+      });
+
+      it('keeps the block comparison when a sibling has its own styles', () => {
+        const result = evaluate(html`
+          <span style="color: white">
+            <span style="color: black"
+              >This paragraph contains the important</span
+            >
+            ${link}.
+          </span>
+        `);
+
+        assert.isFalse(result);
+        assert.equal(checkContext._data.messageKey, 'fgContrast');
+      });
+
+      [
+        ['punctuation', '.'],
+        ['a zero-width space', '\u200b']
+      ].forEach(([description, suffix]) => {
+        it(`uses the sentence outside a wrapper containing the link and ${description}`, () => {
+          const result = evaluate(html`
+            <span>
+              A phrase long enough to identify the nearby
+              <span style="color: white">${link}${suffix}</span>
+              with more text nearby.
+            </span>
+          `);
+
+          assert.isFalse(result);
+          assert.equal(checkContext._data.messageKey, 'fgContrast');
+        });
+      });
+    });
+
     it('works with the block outside the shadow tree', () => {
       const parentElm = document.createElement('div');
       parentElm.setAttribute('style', 'color:#100; background-color:#FFFFFF;');
@@ -209,6 +319,25 @@ ${cssLines}
         {
           color: '#100',
           backgroundColor: '#F0F0F0'
+        }
+      );
+      assert.isFalse(
+        axe.testUtils
+          .getCheckEvaluate('link-in-text-block')
+          .call(checkContext, linkElm)
+      );
+      assert.equal(checkContext._data.messageKey, 'fgContrast');
+    });
+
+    it('returns false with fgContrast key if distinct text colors have contrast under 1.01 and backgrounds also differ', () => {
+      const linkElm = getLinkElm(
+        {
+          color: '#2563eb',
+          backgroundColor: '#ffffff'
+        },
+        {
+          color: '#d22626',
+          backgroundColor: '#f0f0f0'
         }
       );
       assert.isFalse(
@@ -366,6 +495,62 @@ ${cssLines}
             .call(checkContext, linkElm, { allowSameColor: false })
         );
         assert.equal(checkContext._data.messageKey, 'fgContrast');
+        assert.equal(checkContext._relatedNodes[0], linkElm.parentNode);
+      });
+
+      it('when true, fails with fgContrast when link and text are distinct colors with contrast under 1.01', () => {
+        const linkElm = getLinkElm(
+          {
+            color: '#2563eb'
+          },
+          {
+            color: '#d22626'
+          }
+        );
+        assert.isFalse(
+          axe.testUtils
+            .getCheckEvaluate('link-in-text-block')
+            .call(checkContext, linkElm, { allowSameColor: true })
+        );
+        assert.equal(checkContext._data.messageKey, 'fgContrast');
+        assert.equal(checkContext._relatedNodes[0], linkElm.parentNode);
+      });
+
+      it('when true, fails with bgContrast when text colors match and backgrounds are distinct colors with contrast under 1.01', () => {
+        const linkElm = getLinkElm(
+          {
+            color: 'black',
+            backgroundColor: '#2563eb'
+          },
+          {
+            color: 'black',
+            backgroundColor: '#d22626'
+          }
+        );
+        assert.isFalse(
+          axe.testUtils
+            .getCheckEvaluate('link-in-text-block')
+            .call(checkContext, linkElm, { allowSameColor: true })
+        );
+        assert.equal(checkContext._data.messageKey, 'bgContrast');
+        assert.equal(checkContext._relatedNodes[0], linkElm.parentNode);
+      });
+
+      it('when true, passes when alpha-blended link color matches parent color', () => {
+        const linkElm = getLinkElm(
+          {
+            color: 'rgba(0, 0, 0, 0.5)'
+          },
+          {
+            color: '#808080',
+            backgroundColor: '#ffffff'
+          }
+        );
+        assert.isTrue(
+          axe.testUtils
+            .getCheckEvaluate('link-in-text-block')
+            .call(checkContext, linkElm, { allowSameColor: true })
+        );
         assert.equal(checkContext._relatedNodes[0], linkElm.parentNode);
       });
     });

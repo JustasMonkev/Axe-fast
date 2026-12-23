@@ -139,7 +139,10 @@ describe('scrollable-region-focusable-matches', () => {
 
   it('returns true when element is 2px wide and high', () => {
     const target = queryFixture(html`
-      <div id="target" style="width: 2px; height: 2px; overflow: auto">
+      <div
+        id="target"
+        style="width: 2px; height: 2px; overflow: auto; scrollbar-width: none"
+      >
         <div style="height: 2000px; width: 2000px">Content</div>
       </div>
     `);

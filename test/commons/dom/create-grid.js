@@ -428,7 +428,8 @@ describe('create-grid', () => {
     });
   });
 
-  const scrollerStyle = 'overflow: auto; height: 50px; width: 100px;';
+  const scrollerStyle =
+    'overflow: auto; height: 50px; width: 100px; scrollbar-width: none;';
   const absStyle =
     'position: absolute; top: 0; left: 0; width: 20px; height: 20px;';
   const fixedStyle =

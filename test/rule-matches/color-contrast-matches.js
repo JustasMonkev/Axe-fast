@@ -516,7 +516,8 @@ describe('color-contrast-matches', () => {
         '<a><span id="target">Text</span></a>',
         '<details open><span id="target">Text</span></details>',
         '<div role="region" tabindex="0"><span id="target">Text</span></div>',
-        '<div role="gridcell" tabindex="-1"><span id="target">Text</span></div>'
+        '<div role="gridcell" tabindex="-1"><span id="target">Text</span></div>',
+        '<form><input name="isContentEditable" /><span id="target">Text</span></form>'
       ].forEach(container => {
         it(`should not match when only the text inside is referenced - ${container}`, () => {
           assert.isFalse(

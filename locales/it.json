@@ -1002,7 +1002,10 @@
         "default": "L'elemento non ha un attributo value",
         "has-label": "L'elemento ha un attributo value non vuoto"
       },
-      "fail": "L'elemento ha un attributo value e l'attributo value è vuoto"
+      "fail": {
+        "default": "L'elemento ha un attributo value e l'attributo value è vuoto",
+        "has-label": "L'elemento ha un attributo value non vuoto"
+      }
     },
     "non-empty-placeholder": {
       "pass": "L'elemento ha un attributo placeholder",

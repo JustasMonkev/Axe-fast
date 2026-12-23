@@ -717,7 +717,10 @@
         "default": "El elemento no tiene un atributo de valor",
         "has-label": "El elemento tiene un atributo de valor no vacío"
       },
-      "fail": "El elemento tiene un atributo de valor y el atributo de valor está vacío"
+      "fail": {
+        "default": "El elemento tiene un atributo de valor y el atributo de valor está vacío",
+        "has-label": "El elemento tiene un atributo de valor no vacío"
+      }
     },
     "non-empty-title": {
       "pass": "El elemento tiene un atributo title",

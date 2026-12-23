@@ -21,10 +21,21 @@ describe('non-empty-if-present', () => {
 
     assert.isFalse(
       axe.testUtils
-        .getCheckEvaluate('non-empty-if-present', { verifyMessage: false })
+        .getCheckEvaluate('non-empty-if-present')
         .call(checkContext, null, {}, vNode)
     );
     assert.equal(checkContext._data.messageKey, 'has-label');
+  });
+
+  it('uses the default message for a value with only whitespace', () => {
+    const vNode = queryFixture('<input id="target" type="button" value=" " />');
+
+    assert.isFalse(
+      axe.testUtils
+        .getCheckEvaluate('non-empty-if-present')
+        .call(checkContext, null, {}, vNode)
+    );
+    assert.isNull(checkContext._data);
   });
 
   (isEdgeOrIe ? xit : it)(

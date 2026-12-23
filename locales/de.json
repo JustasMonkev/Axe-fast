@@ -1017,7 +1017,10 @@
         "default": "Das Element hat kein value-Attribut.",
         "has-label": "Das Element hat ein nichtleeres value-Attribut."
       },
-      "fail": "Das Element besitzt ein value-Attribut und das value-Attribut ist leer."
+      "fail": {
+        "default": "Das Element besitzt ein value-Attribut und das value-Attribut ist leer.",
+        "has-label": "Das Element hat ein nichtleeres value-Attribut"
+      }
     },
     "non-empty-placeholder": {
       "pass": "Element hat ein nichtleeres Platzhalterattribut.",

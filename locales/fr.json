@@ -890,7 +890,10 @@
         "default": "L’élément n’a pas d’attribut value",
         "has-label": "L’élément a un attribut value non-vide"
       },
-      "fail": "L’élément a un attribut value, et cet attribut est vide"
+      "fail": {
+        "default": "L’élément a un attribut value, et cet attribut est vide",
+        "has-label": "L’élément a un attribut value non vide"
+      }
     },
     "non-empty-placeholder": {
       "pass": "L’élément a un attribut placeholder",

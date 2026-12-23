@@ -355,6 +355,15 @@ describe('aria-valid-attr-value', () => {
     }
   });
 
+  it('should not throw when aria-checked is removed during the run', () => {
+    const vNode = queryFixture(
+      '<button id="target" role="switch" aria-checked="true">Button</button>'
+    );
+    assert.include(vNode.attrNames, 'aria-checked');
+    vNode.actualNode.removeAttribute('aria-checked');
+    assert.isFalse(validAttrValueCheck.call(checkContext, null, null, vNode));
+  });
+
   it('should return true on aria-checked=mixed with role=checkbox', () => {
     const vNode = queryFixture(
       '<button id="target" role="checkbox" aria-checked="mixed">Button</button>'

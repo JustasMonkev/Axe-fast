@@ -2068,6 +2068,19 @@ x
       assert.equal(checkContext._data.messageKey, 'outsideViewport');
     });
 
+    it('should use the background behind a section that has no height and no background', async () => {
+      const params = await setup(html`
+        <div style="background: #000; padding: 10px; height: 200px">
+          <section style="content-visibility: auto">
+            <p>One</p>
+            <p id="target" style="color: #eee">Two</p>
+          </section>
+        </div>
+      `);
+      assert.isTrue(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.bgColor, '#000000');
+    });
+
     it('should use the background of such a section when only nested content sticks out', async () => {
       const contents = {
         floated: html`<div>

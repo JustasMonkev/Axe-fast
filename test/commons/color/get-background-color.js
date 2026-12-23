@@ -2367,4 +2367,33 @@ describe('color.getBackgroundColor', () => {
     const expected = new axe.commons.color.Color(255, 255, 255, 1);
     assertColorsClose(actual, expected);
   });
+
+  it('uses a background behind the scroll region for text below its fold', () => {
+    const target = axe.testUtils.queryFixture(html`
+      <div style="background: #123; height: 100px">
+        <div style="height: 80px; overflow: auto">
+          <div style="height: 300px"></div>
+          <p id="target">Text</p>
+        </div>
+      </div>
+    `).actualNode;
+    const actual = axe.commons.color.getBackgroundColor(target);
+    assert.equal(actual?.toHexString(), '#112233');
+  });
+
+  it('does not use a background that covers only part of the scroll region', () => {
+    const target = axe.testUtils.queryFixture(html`
+      <div style="background: #123; height: 50px">
+        <div style="height: 80px; overflow: auto">
+          <div style="height: 300px"></div>
+          <p id="target">Text</p>
+        </div>
+      </div>
+    `).actualNode;
+    assert.isNull(axe.commons.color.getBackgroundColor(target));
+    assert.equal(
+      axe.commons.color.incompleteData.get('bgColor'),
+      'elmPartiallyObscured'
+    );
+  });
 });

@@ -49,6 +49,7 @@ Loading the script into a page takes about 17 ms instead of 35 ms.
 
 - 113 open axe-core issues are fixed and 11 are partly fixed. [This list](doc/fixed-axe-issues.md) names them. Some fixes find new problems on a page, and some remove false ones.
 - `aria-hidden-body` is deprecated and off, because browsers ignore `aria-hidden` on the `body` of a page.
+- While a modal dialog is open, rules about the page itself, such as `html-has-lang` and `document-title`, still run. axe-core skips them on pages without frames.
 - It has the fixes that axe-core merged after 4.14.1, up to its commit `a2d21d2`.
 - It needs Chrome 111, Firefox 115 or Safari 16.4, or newer. It needs Node.js 18 or newer.
 - A form control named like a DOM property, such as `<input name="style">` or `<input name="parentNode">`, makes axe-core crash, hang or skip the content of the form. Here the form is tested like any other.

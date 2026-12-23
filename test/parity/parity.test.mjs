@@ -42,7 +42,8 @@ const documents = {
   overlapping: overlappingPage
 };
 const fixedInThisPackage = {
-  dialog: / (aria-hidden-body|landmark-one-main|page-has-heading-one) /,
+  dialog:
+    / (aria-hidden-body|landmark-one-main|page-has-heading-one) |^run 2 . (css-orientation-lock|document-title|html-has-lang|html-lang-valid) /,
   layered: / aria-hidden-body /,
   overlapping:
     / (aria-hidden-body|color-contrast(-enhanced)? \w+ \["(\.description|text\[))/

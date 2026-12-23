@@ -8,7 +8,8 @@
     ["#fail4"],
     ["#fail5"],
     ["#fail6"],
-    ["#fail7"]
+    ["#fail7"],
+    ["#fail8"]
   ],
   "passes": [["#pass1"], ["#pass2"], ["#pass3"], ["#pass4"], ["#pass5"]],
   "incomplete": [
@@ -26,6 +27,7 @@
     ["#canttell12"],
     ["#canttell13"],
     ["#canttell14"],
-    ["#canttell15"]
+    ["#canttell15"],
+    ["#canttell16"]
   ]
 }

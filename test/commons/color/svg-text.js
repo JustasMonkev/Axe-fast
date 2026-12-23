@@ -50,7 +50,13 @@ describe('color.svgText', () => {
       '<text font-size="60" y="45">Hello</text>',
       '<text font-size="30" x="8" y="36">1</text>',
       '<text font-size="30" x="36" y="36">1</text>',
-      '<text transform="translate(20 50) rotate(-45)">Hello</text>'
+      '<text transform="translate(20 50) rotate(-45)">Hello</text>',
+      '<path d="M150 20 90 25 150 30" fill="none" stroke="#000" stroke-width="10" stroke-miterlimit="20" />',
+      '<symbol id="used" viewBox="0 0 10 10"><path d="M0 0H10" stroke="#000" stroke-width="8" /></symbol><use href="#used" width="200" height="200" />',
+      '<symbol id="used" viewBox="0 0 10 10"><path d="M0 0H10" /></symbol><use href="#used" width="200" height="200" stroke="#000" stroke-width="8" />',
+      '<symbol id="used" viewBox="0 0 10 10" preserveAspectRatio="xMidYMin slice"><path d="M0 0H10" stroke="#000" stroke-width="8" /></symbol><use href="#used" width="200" height="50" />',
+      '<defs><g id="used"><g transform="scale(20)"><path d="M0 0H10" stroke="#000" stroke-width="2" /></g></g></defs><use href="#used" />',
+      '<defs><g id="used"><g style="transform: scale(20)"><path d="M0 0H10" stroke="#000" stroke-width="2" /></g></g></defs><use href="#used" />'
     ].forEach(shape => {
       it(`is unknown on top of ${shape}`, () => {
         assert.equal(getMessageKey(svgWith(shape)), 'imgNode');
@@ -78,7 +84,17 @@ describe('color.svgText', () => {
       '<text x="150" y="30" stroke="#000" stroke-width="10">Hello</text>',
       '<text font-size="60" x="10" y="75">Hello</text>',
       '<defs><path id="ring" d="M-62 25A90 90 0 1 1 -62 26" /></defs><text><textPath href="#ring">This text goes around the other text and never gets close to it, not even here</textPath></text>',
-      '<defs><path id="ring" d="M-62 25A90 90 0 0 1 118 25" /></defs><text><textPath href="#ring">This text goes around the other text, but it does not fit on the short line that it has to follow</textPath></text>'
+      '<defs><path id="ring" d="M-62 25A90 90 0 0 1 118 25" /></defs><text><textPath href="#ring">This text goes around the other text, but it does not fit on the short line that it has to follow</textPath></text>',
+      '<path d="M0 0H200" stroke="#000" stroke-width="8" />',
+      '<path d="M0 0L200 0" stroke="#000" stroke-width="8" />',
+      '<path d="M0 0 200 0" stroke="#000" stroke-width="8" />',
+      '<path d="M0 0C50 -20 150 -20 200 0" fill="none" stroke="#000" stroke-width="8" />',
+      '<path d="M20 -50h50v50h-50z" fill="none" stroke="#000" stroke-width="8" />',
+      '<path d="M30 -60a30 30 0 0 1 0 60a30 30 0 0 1 0 -60" fill="none" stroke="#000" stroke-width="8" />',
+      '<polyline points="0,0 200,0" stroke="#000" stroke-width="8" />',
+      '<line x2="200" stroke="#000" stroke-width="1%" />',
+      '<line x2="200" stroke="#000" style="stroke-width: calc(1% + 1px)" />',
+      '<symbol id="used" viewBox="0 0 10 10"><path d="M0 0H10" stroke="#000" /></symbol><use href="#used" x="60" width="10" />'
     ].forEach(shape => {
       it(`ignores ${shape}`, () => {
         assert.isNull(getMessageKey(svgWith(shape)));

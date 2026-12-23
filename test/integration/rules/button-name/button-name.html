@@ -54,3 +54,15 @@
 <button id="nbsp-title-incomplete" title="title">&nbsp;</button>
 <button id="nbsp-title-pass" title="title"></button>
 <button id="nbsp-fail">&nbsp;</button>
+<style>
+  #css-text-hidden::before,
+  #css-text-pass::before {
+    content: 'Send';
+    content-visibility: hidden;
+  }
+  #css-text-hidden::before {
+    display: block;
+  }
+</style>
+<button id="css-text-hidden"></button>
+<button id="css-text-pass"></button>

@@ -10,7 +10,8 @@
       },
       "fail": {
         "default": "Element has a value attribute and the value attribute is empty",
-        "has-label": "Element has a non-empty value attribute"
+        "has-label": "Element has a non-empty value attribute",
+        "emptyLabel": "Element has an empty <label>, which stops some browsers from using its default text as the name"
       }
     }
   }

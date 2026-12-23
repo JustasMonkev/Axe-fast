@@ -89,6 +89,14 @@ describe('text.subtreeText', () => {
         'content-visibility: hidden',
         '#target::before { content: "Text" } #target { content-visibility: hidden }'
       ],
+      ...['block', 'inline-block', 'flex', 'list-item'].map(display => [
+        `content-visibility: hidden on CSS text with display: ${display}`,
+        `#target::before { content: "Text"; content-visibility: hidden; display: ${display} }`
+      ]),
+      [
+        'content-visibility: hidden on CSS text in a flex container',
+        '#target { display: flex } #target::before { content: "Text"; content-visibility: hidden }'
+      ],
       [
         'hidden descendants',
         '#target i::before { content: "Text" }',
@@ -111,6 +119,18 @@ describe('text.subtreeText', () => {
     ].forEach(([name, css, content]) => {
       it(`ignores ${name}`, () => {
         assert.equal(subtreeText(button(css, content)), '');
+      });
+    });
+
+    ['inline', 'contents', 'table'].forEach(display => {
+      it(`uses CSS text that content-visibility does not hide with display: ${display}`, () => {
+        const style = `content-visibility: hidden; display: ${display}`;
+        [
+          [`#target::before { content: "Text"; ${style} }`, ''],
+          [`#target i { ${style} } i::before { content: "Text" }`, '<i></i>']
+        ].forEach(([css, content]) => {
+          assert.equal(subtreeText(button(css, content)).trim(), 'Text', css);
+        });
       });
     });
 
@@ -227,6 +247,19 @@ describe('text.subtreeText', () => {
       axe.commons.text.sanitize(subtreeText(fixture)),
       'foo bar baz'
     );
+  });
+
+  it('does not add spacing around hidden br and hr elements', () => {
+    fixtureSetup('foo<br hidden>bar<hr style="display: none">baz');
+    const fixture = axe.commons.dom.queryDom(axe._tree, '#fixture')[0];
+    assert.equal(subtreeText(fixture), 'foobarbaz');
+  });
+
+  it('adds spacing around br and hr elements in a hidden reference', () => {
+    const vNode = axe.testUtils.queryFixture(
+      '<div id="ref" hidden>foo<br>bar<hr>baz</div><button id="target" aria-labelledby="ref"></button>'
+    );
+    assert.equal(axe.commons.text.accessibleTextVirtual(vNode), 'foo bar baz');
   });
 
   it('returns `` for embedded content', () => {

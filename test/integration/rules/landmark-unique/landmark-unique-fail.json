@@ -24,6 +24,7 @@
     ["#violation-nav-different-links"],
     ["#violation-nav-buttons"],
     ["#violation-section-buttons"],
-    ["#violation-form-action"]
+    ["#violation-form-action"],
+    ["#violation-nav-hidden-links"]
   ]
 }

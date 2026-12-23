@@ -314,6 +314,20 @@ describe('text.visible', () => {
       assert.equal(visibleVirtual(vNode), 'Product Details');
     });
 
+    it('should not separate words at hidden <br> and <hr> elements', () => {
+      [
+        'foo<hr hidden>bar',
+        'foo<br hidden>bar',
+        'foo<span hidden><br></span>bar',
+        'foo<div style="display: none"><p>baz</p><hr></div>bar'
+      ].forEach(markup => {
+        fixture.innerHTML = `<button>${markup}</button>`;
+        const [tree] = axe.testUtils.flatTreeSetup(fixture);
+        assert.equal(visibleVirtual(tree), 'foobar', markup);
+        assert.equal(visibleVirtual(tree, true), 'foobar', markup);
+      });
+    });
+
     it('should separate the text of block elements without an actual node', () => {
       const link = new axe.SerialVirtualNode({ nodeName: 'a' });
       link.children = ['Product', 'Details'].map(word => {

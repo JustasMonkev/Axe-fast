@@ -36,6 +36,37 @@ describe('text.appendText', () => {
     });
   });
 
+  it('does not add a space for br and hr elements that are not displayed', () => {
+    [
+      '<br id="target" hidden />',
+      '<hr id="target" style="display: none" />',
+      '<div style="display: none"><hr id="target" /></div>',
+      '<details>Text<br id="target" /></details>',
+      '<div style="content-visibility: hidden"><br id="target" /></div>'
+    ].forEach(markup => {
+      const vNode = queryFixture(markup);
+      assert.equal(appendText('foo', '', vNode), 'foo', markup);
+    });
+  });
+
+  it('adds a space for br and hr elements that are displayed but not seen', () => {
+    [
+      '<br id="target" aria-hidden="true" />',
+      '<hr id="target" style="visibility: hidden" />',
+      '<hr id="target" style="opacity: 0" />',
+      '<br id="target" style="content-visibility: hidden" />',
+      '<hr id="target" hidden="until-found" />'
+    ].forEach(markup => {
+      const vNode = queryFixture(markup);
+      assert.equal(appendText('', '', vNode), ' ', markup);
+    });
+  });
+
+  it('adds a space for hidden br and hr elements when hidden text is included', () => {
+    const vNode = queryFixture('<br id="target" hidden />');
+    assert.equal(appendText('', '', vNode, { includeHidden: true }), ' ');
+  });
+
   it('appends the text of a text node as is', () => {
     const vNode = queryFixture('<div id="target">bar</div>').children[0];
     assert.equal(appendText('foo', 'bar', vNode), 'foobar');

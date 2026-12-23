@@ -17,7 +17,8 @@
     ["#empty-label-title-wrap"],
     ["#empty-label-content-for"],
     ["#empty-label-content-wrap"],
-    ["#nbsp-fail"]
+    ["#nbsp-fail"],
+    ["#css-text-hidden"]
   ],
   "passes": [
     ["#text"],
@@ -32,7 +33,8 @@
     ["#pass5"],
     ["#empty-label-aria-label"],
     ["#empty-label-second"],
-    ["#nbsp-title-pass"]
+    ["#nbsp-title-pass"],
+    ["#css-text-pass"]
   ],
   "incomplete": [["#nbsp-title-incomplete"]]
 }

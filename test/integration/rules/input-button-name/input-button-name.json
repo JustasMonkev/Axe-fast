@@ -17,6 +17,8 @@
     ["#fail11-names"],
     ["#empty-label-value-for"],
     ["#empty-label-value-wrap"],
+    ["#empty-label-default-for"],
+    ["#empty-label-default-wrap"],
     ["#empty-label-title-for"],
     ["#empty-label-title-wrap"]
   ],

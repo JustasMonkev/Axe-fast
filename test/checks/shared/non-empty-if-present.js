@@ -52,6 +52,51 @@ describe('non-empty-if-present', () => {
     }
   );
 
+  it('should return false if a value is not present and the only label is empty', () => {
+    [
+      '<label for="target"></label><input id="target" type="submit" />',
+      '<label for="target"></label><input id="target" type="SUBMIT" />',
+      '<label><input id="target" type="reset" /></label>'
+    ].forEach(content => {
+      const vNode = queryFixture(content);
+      assert.isFalse(
+        axe.testUtils
+          .getCheckEvaluate('non-empty-if-present')
+          .call(checkContext, null, {}, vNode),
+        content
+      );
+      assert.deepEqual(checkContext._data, { messageKey: 'emptyLabel' });
+    });
+  });
+
+  it('should return true if a value is not present and a label has text', () => {
+    [
+      '<label for="target">Text</label><input id="target" type="submit" />',
+      '<label for="target"></label><label for="target">Text</label><input id="target" type="reset" />'
+    ].forEach(content => {
+      const vNode = queryFixture(content);
+      assert.isTrue(
+        axe.testUtils
+          .getCheckEvaluate('non-empty-if-present')
+          .call(checkContext, null, {}, vNode),
+        content
+      );
+      assert.isNull(checkContext._data);
+    });
+  });
+
+  it('should return true for a submit input without a value or an actual node', () => {
+    const vNode = new axe.SerialVirtualNode({
+      nodeName: 'input',
+      attributes: { type: 'submit', id: 'target' }
+    });
+    assert.isTrue(
+      axe.testUtils
+        .getCheckEvaluate('non-empty-if-present')
+        .call(checkContext, null, {}, vNode)
+    );
+  });
+
   it('should return false if an value is present, but empty', () => {
     const vNode = queryFixture('<input id="target" type="submit" value="" />');
 

@@ -2109,6 +2109,37 @@ x
       assert.equal(checkContext._data.bgColor, '#ffffff');
     });
 
+    it('should use the background of an ancestor around the floated sections it contains', async () => {
+      const float = html`<section
+        style="content-visibility: auto; float: left; width: 300px"
+      >
+        <p id="target" style="color: #eee">Text</p>
+      </section>`;
+      const bands = {
+        'flow-root': html`<div style="background: #000; display: flow-root">
+          ${float}
+        </div>`,
+        flex: html`<div style="background: #000; display: flex">${float}</div>`,
+        'clear: both': html`<div style="background: #000">
+          <div>${float}</div>
+          <div style="clear: both"></div>
+        </div>`,
+        '::after': html`<style>
+            #band::after {
+              content: '';
+              display: table;
+              clear: both;
+            }
+          </style>
+          <div id="band" style="background: #000">${float}</div>`
+      };
+      for (const [name, band] of Object.entries(bands)) {
+        const params = await setup(band);
+        assert.isTrue(contrastEvaluate.apply(checkContext, params), name);
+        assert.equal(checkContext._data.bgColor, '#000000', name);
+      }
+    });
+
     it('should use the background of such a section when only nested content sticks out', async () => {
       const contents = {
         floated: html`<div>

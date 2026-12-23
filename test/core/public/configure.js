@@ -752,7 +752,7 @@ describe('axe.configure', () => {
     it('should use the default message of the locale for messages it does not have', () => {
       const { messages } = axe._audit.data.checks.banana;
       messages.fail = { default: 'a', foo: 'b' };
-      messages.incomplete = { default: 'c', bar: 'd' };
+      messages.incomplete = { default: 'c', bar: 'd', bgMask: 'e' };
       axe.configure({
         locale: {
           checks: {
@@ -766,7 +766,28 @@ describe('axe.configure', () => {
 
       const { fail, incomplete } = axe._audit.data.checks.banana.messages;
       assert.deepEqual(fail, { default: 'icecream', foo: 'icecream' });
-      assert.deepEqual(incomplete, { default: 'fruit', bar: 'fruit' });
+      assert.deepEqual(incomplete, {
+        default: 'fruit',
+        bar: 'd',
+        bgMask: 'fruit'
+      });
+    });
+
+    it('should keep the incomplete messages of an earlier locale', () => {
+      const { messages } = axe._audit.data.checks.banana;
+      messages.incomplete = { default: 'a', bar: 'b', bgMask: 'c' };
+      for (const incomplete of [
+        { default: 'd', bar: 'e', bgMask: 'f' },
+        { default: 'fruit' }
+      ]) {
+        axe.configure({ locale: { checks: { banana: { incomplete } } } });
+      }
+
+      assert.deepEqual(axe._audit.data.checks.banana.messages.incomplete, {
+        default: 'fruit',
+        bar: 'e',
+        bgMask: 'f'
+      });
     });
 
     describe('check incomplete messages', () => {
@@ -818,6 +839,18 @@ describe('axe.configure', () => {
         axe.configure({ locale: { checks: { panda: { fail: 'radio' } } } });
 
         assert.equal(axe._audit.data.checks.panda.messages.incomplete, 'i');
+      });
+
+      it('should keep the messages if the message of the locale is empty', () => {
+        for (const incomplete of [null, '', undefined]) {
+          axe.configure({ locale: { checks: { banana: { incomplete } } } });
+
+          assert.deepEqual(axe._audit.data.checks.banana.messages.incomplete, {
+            foo: 'a',
+            bar: 'b',
+            baz: 'c'
+          });
+        }
       });
 
       it('should shallow-merge objects', () => {

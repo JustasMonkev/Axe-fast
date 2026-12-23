@@ -46,6 +46,20 @@ describe('object-is-loaded-matches', () => {
     assert.isTrue(rule.matches(vNode.actualNode, vNode));
   });
 
+  it(`returns true if ranges have no getClientRects`, async () => {
+    const vNode = await delayedQueryFixture(
+      html`<object data="invalid" height="30" id="target">
+        Fallback content
+      </object>`
+    );
+    const range = { setStart() {}, setEnd() {} };
+    const node = {
+      childNodes: [],
+      ownerDocument: { createRange: () => range }
+    };
+    assert.isTrue(rule.matches(node, vNode));
+  });
+
   it(`returns false if the object has a role that doesn't require a name`, async () => {
     const vNode = await delayedQueryFixture(
       html`<object data="${data}" height="30" id="target" role="grid">

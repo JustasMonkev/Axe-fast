@@ -137,6 +137,29 @@ describe('axe.utils.preloadCssom', () => {
     });
   });
 
+  it('keeps the rules that loaded when an import answers with an error status', async () => {
+    const style = document.createElement('style');
+    style.textContent = `
+      @import "/test/core/utils/does-not-exist.css";
+      @media (orientation: portrait) { .kept { rotate: 90deg } }`;
+    document.head.append(style);
+    try {
+      const cssom = await axe.utils.preloadCssom({ treeRoot });
+      assert.lengthOf(
+        cssom.filter(({ isUnread }) => isUnread),
+        1
+      );
+      const kept = cssom.filter(({ sheet }) =>
+        Array.from(sheet?.cssRules ?? []).some(({ cssText }) =>
+          cssText.includes('.kept')
+        )
+      );
+      assert.lengthOf(kept, 1);
+    } finally {
+      style.remove();
+    }
+  });
+
   it('returns all stylesheets and ensure each sheet has property cssRules', done => {
     const actual = axe.utils.preloadCssom({ treeRoot: treeRoot });
     actual

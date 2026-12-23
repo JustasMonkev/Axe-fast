@@ -1413,6 +1413,29 @@ describe('Audit', () => {
       assertErrorResults(result[0], err, '#fixture');
     });
 
+    it('keeps up to 10 other nodes as related nodes of the error', () => {
+      audit = new Audit();
+      const nodes = Array.from({ length: 15 }, () => {
+        const node = new axe.utils.DqElement(document.createElement('i'));
+        return { node, any: [{ id: 'throw1-after' }], all: [], none: [] };
+      });
+      audit.addRule({ id: 'throw1', any: ['throw1-after'] });
+      audit.addCheck({
+        id: 'throw1-after',
+        after: () => {
+          throw new Error('La la la!');
+        }
+      });
+      const [result] = audit.after([{ id: 'throw1', nodes }], {});
+
+      assert.lengthOf(result.nodes, 1);
+      assert.equal(result.nodes[0].node, nodes[0].node);
+      assert.deepEqual(
+        result.nodes[0].none[0].relatedNodes,
+        nodes.slice(1, 11).map(({ node }) => node)
+      );
+    });
+
     it('throws errors when debug is set', () => {
       audit = new Audit();
       const err = new SyntaxError('La la la!');

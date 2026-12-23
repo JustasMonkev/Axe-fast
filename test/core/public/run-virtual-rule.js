@@ -246,6 +246,51 @@ describe('axe.runVirtualRule', () => {
     axe.runVirtualRule('aria-roles', serialNode);
   });
 
+  describe('axe._tree', () => {
+    let tree;
+    beforeEach(() => {
+      axe._audit.rules = [
+        {
+          id: 'tree-test',
+          after: result => result,
+          runSync: () => {
+            tree = axe._tree;
+            return { id: 'tree-test', nodes: [] };
+          }
+        }
+      ];
+    });
+
+    afterEach(() => {
+      axe.teardown();
+    });
+
+    it('is the virtual node while the rule runs', () => {
+      const node = new axe.SerialVirtualNode({ nodeName: 'div' });
+      axe.runVirtualRule('tree-test', node);
+      assert.deepEqual(tree, [node]);
+      assert.isUndefined(axe._tree);
+    });
+
+    it('is unset when the rule throws', () => {
+      axe._audit.rules[0].runSync = () => {
+        throw new Error('run failed');
+      };
+      assert.throws(() => {
+        axe.runVirtualRule('tree-test', { nodeName: 'div' });
+      }, 'run failed');
+      assert.isUndefined(axe._tree);
+    });
+
+    it('is kept when axe is set up', () => {
+      axe.setup();
+      const setupTree = axe._tree;
+      axe.runVirtualRule('tree-test', { nodeName: 'div' });
+      assert.equal(tree, setupTree);
+      assert.equal(axe._tree, setupTree);
+    });
+  });
+
   it('should return correct structure', () => {
     const results = axe.runVirtualRule('test', { nodeName: 'div' });
     assert.isDefined(results.violations);

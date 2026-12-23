@@ -67,6 +67,7 @@ The axe APIs are provided in the JavaScript file axe.js. It must be included in 
 - A Rule test is made up of sub-tests. Each sub-test is returned in an array of 'checks'
 - The `"helpUrl"` in the results object is a link to a broader description of the accessibility issue and suggested remediation. These links point to Deque University help pages, which do not require a login.
 - Axe does not test hidden regions, such as inactive menus or modal windows. To test those for accessibility, write tests that activate or render the regions visible and run the analysis again.
+- Axe uses the `setTimeout` and `clearTimeout` functions that exist when axe-core loads. Fake timers, such as `jest.useFakeTimers()` or `sinon.useFakeTimers()`, need to be installed after axe-core has loaded. If they are installed before axe-core loads, for example with Jest's `fakeTimers: { enableGlobally: true }` option, `axe.run` does not resolve.
 
 ### Axe-core Tags
 
@@ -538,6 +539,19 @@ axe.run(
 );
 ```
 
+To run every rule, including experimental and deprecated rules, set `runOnly` to `'<all>'`. Rules with `enabled: false` in the `rules` option are left out.
+
+```js
+axe.run(
+  {
+    runOnly: '<all>'
+  },
+  (err, results) => {
+    // ...
+  }
+);
+```
+
 3. Run all enabled Rules except for a list of rules
 
 The default operation for axe.run is to run all rules except for rules with the "experimental" tag. If certain rules should be disabled from being run, specify `options` as:
@@ -691,7 +705,7 @@ The results of axe are grouped according to their outcome into the following arr
 - `passes`: These results indicate what elements passed the rules
 - `violations`: These results indicate what elements failed the rules
 - `inapplicable`: These results indicate which rules did not run because no matching content was found on the page. For example, with no video, those rules won't run.
-- `incomplete`: Also known as "needs review," these results were aborted and require further testing. This can happen either because of technical restrictions to what the rule can test, or because a JavaScript error occurred.
+- `incomplete`: Also known as "needs review," these results were aborted and require further testing. This can happen either because of technical restrictions to what the rule can test, or because a JavaScript error occurred. If axe-core failed in a frame, the frame is reported by the `frame-tested` rule, and the `error` property of that result has the error.
 
 Each object returned in these arrays have the following properties:
 

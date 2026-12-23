@@ -79,6 +79,43 @@ describe('axe.utils.normalizeRunOptions', () => {
     assert.equal(axe.utils.normalizeRunOptions(opt), opt);
   });
 
+  ['<all>', ['<all>']].forEach(runOnly => {
+    it(`runs every rule for ${JSON.stringify(runOnly)}`, () => {
+      audit.addRule({ id: 'experimental1', tags: ['experimental'] });
+      audit.addRule({ id: 'deprecated1', tags: ['deprecated'] });
+      audit.addRule({ id: 'disabled1', enabled: false });
+
+      const out = axe.utils.normalizeRunOptions({ runOnly });
+      assert.deepEqual(out.runOnly, {
+        type: 'rule',
+        values: [
+          'positive1',
+          'positive2',
+          'negative1',
+          'positive3',
+          'experimental1',
+          'deprecated1',
+          'disabled1'
+        ]
+      });
+      audit.rules.forEach(rule => {
+        assert.isTrue(axe.utils.ruleShouldRun(rule, { page: true }, out));
+      });
+    });
+  });
+
+  it('leaves out rules that are disabled in the options for `<all>`', () => {
+    const out = axe.utils.normalizeRunOptions({
+      runOnly: '<all>',
+      rules: { positive1: { enabled: false }, positive2: { enabled: true } }
+    });
+    assert.deepEqual(out.runOnly.values, [
+      'positive2',
+      'negative1',
+      'positive3'
+    ]);
+  });
+
   it('allows `value` as alternative to `values`', () => {
     const opt = {
       runOnly: {

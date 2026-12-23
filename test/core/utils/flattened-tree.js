@@ -389,4 +389,44 @@ describe('axe.utils.getFlattenedTree', () => {
       it('SHADOW DOM TESTS DEFERRED, NO SUPPORT');
     });
   }
+
+  it('names the element that can not be read when an element throws', () => {
+    const div = document.createElement('div');
+    const span = document.createElement('span');
+    div.append(span);
+    const cause = new TypeError('props is undefined');
+    Object.defineProperty(span, 'value', {
+      get() {
+        throw cause;
+      }
+    });
+
+    let error;
+    try {
+      axe.utils.getFlattenedTree(div);
+    } catch (e) {
+      error = e;
+    }
+    assert.instanceOf(error, Error);
+    assert.equal(error.name, 'TypeError');
+    assert.equal(
+      error.message,
+      'Could not read <span> while building the virtual tree: props is undefined'
+    );
+    assert.equal(error.cause, cause);
+  });
+
+  it('names the element with a shadowRoot that can not be read', () => {
+    const div = document.createElement('div');
+    Object.defineProperty(div, 'shadowRoot', {
+      get() {
+        throw new TypeError('no access');
+      }
+    });
+
+    assert.throws(
+      () => axe.utils.getFlattenedTree(div),
+      'Could not read <div> while building the virtual tree: no access'
+    );
+  });
 });

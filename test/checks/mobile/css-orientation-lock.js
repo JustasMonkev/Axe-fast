@@ -345,6 +345,31 @@ describe('css-orientation-lock tests', () => {
     assert.isFalse(actual);
   });
 
+  it('returns undefined when a sheet is unread and the others have no lock', () => {
+    const actual = check.evaluate.call(checkContext, document, {}, undefined, {
+      cssom: [
+        { isUnread: true, root: document },
+        { root: document, sheet: getSheet('body { color: inherit; }') }
+      ]
+    });
+    assert.isUndefined(actual);
+  });
+
+  it('returns false when a sheet is unread and another one has a lock', () => {
+    const actual = check.evaluate.call(checkContext, document, {}, undefined, {
+      cssom: [
+        { isUnread: true, root: document },
+        {
+          root: document,
+          sheet: getSheet(
+            '@media (orientation: landscape) { body { transform: rotate(90deg); } }'
+          )
+        }
+      ]
+    });
+    assert.isFalse(actual);
+  });
+
   // Note:
   // external stylesheets is tested in integration tests
   // shadow DOM is tested in integration tests

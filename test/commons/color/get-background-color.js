@@ -2396,4 +2396,41 @@ describe('color.getBackgroundColor', () => {
       'elmPartiallyObscured'
     );
   });
+
+  it('does not use a negative z-index layer that is below another background', () => {
+    const target = axe.testUtils.queryFixture(html`
+      <section style="isolation: isolate; position: relative">
+        <div
+          style="position: absolute; inset: 0; background: #123; z-index: -1"
+        ></div>
+        <div style="background: #fed"><p id="target">Text</p></div>
+      </section>
+    `).actualNode;
+    const actual = axe.commons.color.getBackgroundColor(target);
+    assert.equal(actual?.toHexString(), '#ffeedd');
+  });
+
+  it('looks through the transparent parents of a negative z-index element', () => {
+    const target = axe.testUtils.queryFixture(html`
+      <section style="isolation: isolate; background: #123">
+        <div>
+          <p id="target" style="position: relative; z-index: -1">Text</p>
+        </div>
+      </section>
+    `).actualNode;
+    const actual = axe.commons.color.getBackgroundColor(target);
+    assert.equal(actual?.toHexString(), '#112233');
+  });
+
+  it('returns null when an opaque parent covers a negative z-index element', () => {
+    const target = axe.testUtils.queryFixture(html`
+      <section style="isolation: isolate; background: #123">
+        <div style="background: #fed">
+          <p id="target" style="position: relative; z-index: -1">Text</p>
+        </div>
+      </section>
+    `).actualNode;
+    assert.isNull(axe.commons.color.getBackgroundColor(target));
+    assert.equal(axe.commons.color.incompleteData.get('bgColor'), 'bgOverlap');
+  });
 });

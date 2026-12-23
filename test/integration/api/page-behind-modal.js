@@ -62,6 +62,24 @@ describe('page rules behind an open modal dialog', () => {
     assert.lengthOf(results.passes, 2);
   });
 
+  it('does not test how the page scrolls', async () => {
+    await setup(html`
+      <style>
+        html {
+          height: 100%;
+          overflow-y: scroll;
+        }
+      </style>
+      <p style="height: 200vh"><a href="/">Home</a></p>
+      <p>Text</p>
+      <dialog aria-label="Wait">Saving</dialog>
+    `);
+    const { inapplicable } = await axe.run('html', {
+      runOnly: ['scrollable-region-focusable']
+    });
+    assert.lengthOf(inapplicable, 1);
+  });
+
   it('still fails when no modal is open', async () => {
     await setup(html`<a href="/">Home</a>${frameMarkup}`);
     const results = await axe.run({ runOnly: rules });

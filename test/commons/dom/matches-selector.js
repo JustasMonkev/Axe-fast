@@ -568,13 +568,12 @@ describe('dom.matchesSelector', () => {
       assert.isFalse(matchesSelector(virtualNode, 'div div #target', anchor));
     });
 
-    it('returns false for id of light DOM element', () => {
-      // this is because we add the light DOM element to the shadow DOM element and assign it a shadowID
+    it('returns true for id of slotted light DOM element', () => {
       const virtualNode = queryFixture(
         '<main><div><template shadowrootmode="open"><slot></slot></template><h1 id="target">foo</h1></div></main>'
       );
       const anchor = axe.utils.getNodeFromTree(fixture.querySelector('main'));
-      assert.isFalse(matchesSelector(virtualNode, 'div #target', anchor));
+      assert.isTrue(matchesSelector(virtualNode, 'div #target', anchor));
     });
 
     it('returns false for id in shadow DOM using pseudo selector', () => {

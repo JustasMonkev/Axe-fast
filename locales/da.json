@@ -137,10 +137,6 @@
       "description": "",
       "help": "Frame-elementer skal være testet med axe-core"
     },
-    "frame-title-unique": {
-      "description": "",
-      "help": "Frame-elementer skal have en unik 'title'-attribut"
-    },
     "frame-title": {
       "description": "",
       "help": "Frame-elementer skal have 'title'-attribut"
@@ -670,17 +666,13 @@
       "incomplete": "Det element, som 'skip link' refererer til, bør blive synligt ved aktivering",
       "fail": "Manglende 'skip link' 'target'-attribut"
     },
-    "unique-frame-title": {
-      "pass": "Elementets 'title'-attribut er unik",
-      "fail": "Elementets 'title'-attribut er ikke unik"
-    },
     "duplicate-id-active": {
       "pass": "Dokumentet har ingen aktive elementer, der deler den samme 'id'-attribut",
-      "fail": "Dokumentet har aktive elementer, der deler den samme 'id'-attribut: ${data}"
+      "fail": "Dokumentet har aktive elementer, der deler den samme 'id'-attribut: ${data.id}"
     },
     "duplicate-id-aria": {
       "pass": "Dokumentet har ingen elementer refereret med ARIA eller labels, der deler den samme 'id'-attribut",
-      "fail": "Dokumentet har flere elementer refereret med ARIA med den samme 'id'-attribut: ${data}"
+      "fail": "Dokumentet har flere elementer refereret med ARIA med den samme 'id'-attribut: ${data.id}"
     },
     "duplicate-id": {
       "pass": "Dokumentet har ingen statiske elementer, der deler den samme 'id'-attribut",

@@ -50,6 +50,51 @@
   <textarea tabindex="-1"></textarea>
 </div>
 
+<ul
+  id="incomplete4"
+  role="menu"
+  tabindex="-1"
+  aria-activedescendant="incomplete4-item1"
+  style="height: 20px; overflow-y: auto"
+>
+  <li id="incomplete4-item1" role="menuitem">Keyboards</li>
+  <li role="menuitem">Mice</li>
+  <li role="menuitem">Monitors</li>
+</ul>
+
+<input aria-activedescendant="incomplete5-option2" aria-label="Search" />
+<div id="incomplete5" style="height: 20px; overflow-y: auto">
+  <div id="incomplete5-option1">Keyboards</div>
+  <div id="incomplete5-option2">Mice</div>
+  <div id="incomplete5-option3">Monitors</div>
+</div>
+
+<div
+  role="listbox"
+  tabindex="0"
+  aria-label="Fruit"
+  aria-activedescendant="incomplete6-option2"
+>
+  <div id="incomplete6" style="height: 20px; overflow-y: auto">
+    <div role="option" id="incomplete6-option1">Apple</div>
+    <div role="option" id="incomplete6-option2">Banana</div>
+    <div role="option">Cherry</div>
+  </div>
+</div>
+
+<div
+  id="incomplete7"
+  style="
+    display: flex;
+    width: 200px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+  "
+>
+  <div style="flex: 0 0 200px; scroll-snap-align: start">One</div>
+  <div style="flex: 0 0 200px; scroll-snap-align: start">Two</div>
+</div>
+
 <!-- fail -->
 <div id="fail1" style="width: 300px; overflow-y: auto">
   <p style="width: 600px">Contents</p>
@@ -95,6 +140,20 @@
     <p>Content</p>
   </div>
 </fieldset>
+
+<div aria-activedescendant="fail5-text" aria-label="Not focusable"></div>
+<div id="fail5-focus" style="width: 300px; overflow-y: auto">
+  <p id="fail5-text" style="width: 600px">
+    Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium
+    doloremque laudantium.
+  </p>
+</div>
+
+<div id="fail6-focus" tabindex="-1" style="height: 20px; overflow-y: auto">
+  <p>Keyboards</p>
+  <p>Mice</p>
+  <p>Monitors</p>
+</div>
 
 <!-- inapplicable -->
 <section id="inapplicable1">This element is not scrollable</section>
@@ -239,3 +298,13 @@
 <div id="inapplicable18" style="width: 300px; overflow-y: auto">
   <img src="#" width="100" height="100" />
 </div>
+
+<button>
+  <span aria-hidden="true">☕</span>
+  <span
+    id="inapplicable19"
+    style="position: absolute; width: 1px; height: 1px; overflow-x: hidden"
+  >
+    Coffee
+  </span>
+</button>

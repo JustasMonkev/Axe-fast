@@ -189,10 +189,6 @@
       "description": "Garantir que os elementos <iframe> e <frame> contenham o script axe-core",
       "help": "Os frames devem ser testados com axe-core"
     },
-    "frame-title-unique": {
-      "description": "Garantir que os elementos <iframe> e <frame> contenham um atributo 'title' único",
-      "help": "Os frames devem ter um atributo 'title' único"
-    },
     "frame-title": {
       "description": "Garantir que os elementos <iframe> e <frame> tenham um atributo 'title' acessível",
       "help": "Os frames devem ter um atributo 'title' acessível"
@@ -943,21 +939,17 @@
       "incomplete": "O destino do link de salto deve tornar-se visível na ativação",
       "fail": "Não há destino para o link de salto"
     },
-    "unique-frame-title": {
-      "pass": "O atributo 'title' do elemento é único",
-      "fail": "O atributo 'title' do elemento não é único"
-    },
     "duplicate-id-active": {
       "pass": "O documento não tem elementos ativos que partilhem o mesmo atributo 'id'",
-      "fail": "O documento tem elementos ativos com o mesmo atributo 'id': ${data}"
+      "fail": "O documento tem elementos ativos com o mesmo atributo 'id': ${data.id}"
     },
     "duplicate-id-aria": {
       "pass": "O documento não tem elementos referenciados com ARIA ou etiquetas que partilhem o mesmo atributo 'id'",
-      "fail": "O documento tem múltiplos elementos referenciados com ARIA com o mesmo atributo 'id': ${data}"
+      "fail": "O documento tem múltiplos elementos referenciados com ARIA com o mesmo atributo 'id': ${data.id}"
     },
     "duplicate-id": {
       "pass": "O documento não tem elementos estáticos que partilhem o mesmo atributo 'id'",
-      "fail": "O documento tem múltiplos elementos estáticos com o mesmo atributo 'id': ${data}"
+      "fail": "O documento tem múltiplos elementos estáticos com o mesmo atributo 'id': ${data.id}"
     },
     "aria-label": {
       "pass": "O atributo 'aria-label' existe e não está vazio",

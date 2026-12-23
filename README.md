@@ -50,6 +50,7 @@ Loading the script into a page takes about 17 ms instead of 35 ms.
 - It needs Chrome 111, Firefox 115 or Safari 16.4, or newer. It needs Node.js 18 or newer.
 - A form control named like a DOM method, such as `<button name="getBoundingClientRect">`, makes some axe-core rules crash and report `incomplete`. Here the same rule can finish, or name another step in its error.
 - In WebKit, color contrast results for large pages with overlapping elements change from run to run in axe-core. They still do here, but not always in the same way.
+- The check data of `duplicate-id`, `duplicate-id-active` and `duplicate-id-aria` is an object, not a string. In your own locale, write `${data.id}` instead of `${data}` for these checks.
 - Classes exported by axe-core, such as `axe.AbstractVirtualNode`, are native classes. Code compiled to ES5 can't extend them.
 - `sri-history.json` is not included, because its hashes are for the axe-core files.
 

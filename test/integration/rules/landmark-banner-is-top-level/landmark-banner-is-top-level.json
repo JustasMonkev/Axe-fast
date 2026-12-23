@@ -1,0 +1,6 @@
+{
+  "description": "landmark-banner-is-top-level tests",
+  "rule": "landmark-banner-is-top-level",
+  "violations": [["#fail1"]],
+  "passes": [["#pass1"], ["#pass2"]]
+}

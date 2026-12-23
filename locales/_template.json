@@ -194,8 +194,8 @@
       "help": "Frames should be tested with axe-core"
     },
     "frame-title-unique": {
-      "description": "Ensure <iframe> and <frame> elements contain a unique title attribute",
-      "help": "Frames must have a unique title attribute"
+      "description": "Ensure <iframe> and <frame> elements with different content have a unique accessible name",
+      "help": "Frames with different content must have a unique accessible name"
     },
     "frame-title": {
       "description": "Ensure <iframe> and <frame> elements have an accessible name",
@@ -746,7 +746,11 @@
     },
     "focusable-content": {
       "pass": "Element contains focusable elements",
-      "incomplete": "Check that elements with a negative tabindex can receive keyboard focus so the region can be scrolled",
+      "incomplete": {
+        "default": "Check that elements with a negative tabindex can receive keyboard focus so the region can be scrolled",
+        "activedescendant": "Check that the element with aria-activedescendant scrolls the region so its active descendant is visible",
+        "scrollsnap": "Check that the region can be scrolled with the keyboard, for example with previous and next buttons"
+      },
       "fail": "Element should have focusable content"
     },
     "focusable-disabled": {
@@ -1011,20 +1015,29 @@
       "fail": "No skip link target"
     },
     "unique-frame-title": {
-      "pass": "Element's title attribute is unique",
-      "fail": "Element's title attribute is not unique"
+      "pass": "Element's accessible name is unique, or is only shared with frames that have the same source",
+      "fail": "Element shares its accessible name with a frame that may have different content"
     },
     "duplicate-id-active": {
       "pass": "Document has no active elements that share the same id attribute",
-      "fail": "Document has active elements with the same id attribute: ${data}"
+      "fail": {
+        "default": "Document has active elements with the same id attribute: ${data.id}",
+        "hidden": "Document has active elements with the same id attribute: ${data.id}. Hidden elements also count as duplicates"
+      }
     },
     "duplicate-id-aria": {
       "pass": "Document has no elements referenced with ARIA or labels that share the same id attribute",
-      "fail": "Document has multiple elements referenced with ARIA with the same id attribute: ${data}"
+      "fail": {
+        "default": "Document has multiple elements referenced with ARIA with the same id attribute: ${data.id}",
+        "hidden": "Document has multiple elements referenced with ARIA with the same id attribute: ${data.id}. Hidden elements also count as duplicates"
+      }
     },
     "duplicate-id": {
       "pass": "Document has no static elements that share the same id attribute",
-      "fail": "Document has multiple static elements with the same id attribute: ${data}"
+      "fail": {
+        "default": "Document has multiple static elements with the same id attribute: ${data.id}",
+        "hidden": "Document has multiple static elements with the same id attribute: ${data.id}. Hidden elements also count as duplicates"
+      }
     },
     "aria-label": {
       "pass": "aria-label attribute exists and is not empty",

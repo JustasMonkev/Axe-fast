@@ -173,10 +173,6 @@
       "description": "Certifique-se de que elementos <iframe> e <frame> contenham o script axe-core",
       "help": "Os 'frames' devem ser testados com o axe-core"
     },
-    "frame-title-unique": {
-      "description": "Certifique-se de que os elementos <iframe> e <frame> contenham um atributo 'title' único",
-      "help": "Os 'frames' devem ter um atributo 'title' único"
-    },
     "frame-title": {
       "description": "Certifique-se de que os elementos <iframe> e <frame> contenham um atributo 'title' não vazio",
       "help": "Os 'frames' devem ter um atributo 'title'"
@@ -804,17 +800,13 @@
       "incomplete": "Destino do link de escape deve se tornar visível na ativação",
       "fail": "Nenhum destino para o link de escape"
     },
-    "unique-frame-title": {
-      "pass": "O atributo 'title' do elemento é único",
-      "fail": "O atributo 'title' do elemento não é único"
-    },
     "duplicate-id-active": {
       "pass": "O documento não tem elementos ativos que compartilham o mesmo atributo 'id'",
-      "fail": "O documento tem elementos ativos com o mesmo atributo 'id': ${data}"
+      "fail": "O documento tem elementos ativos com o mesmo atributo 'id': ${data.id}"
     },
     "duplicate-id-aria": {
       "pass": "O documento não tem elementos referenciados com ARIA ou rótulos que compartilham o mesmo atributo 'id'",
-      "fail": "O documento tem múltiplos elementos referenciados com ARIA com o mesmo atributo 'id': ${data}"
+      "fail": "O documento tem múltiplos elementos referenciados com ARIA com o mesmo atributo 'id': ${data.id}"
     },
     "duplicate-id": {
       "pass": "O documento não tem elementos estáticos que compartilham o mesmo atributo 'id'",

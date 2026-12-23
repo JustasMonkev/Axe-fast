@@ -193,10 +193,6 @@
       "description": "Säkerställ att <iframe>- och <frame>-element innehåller axe-core-skriptet",
       "help": "Ramar bör testas med axe-core"
     },
-    "frame-title-unique": {
-      "description": "Säkerställ att <iframe>- och <frame>-element innehåller ett unikt title-attribut",
-      "help": "Ramar måste ha ett unikt title-attribut"
-    },
     "frame-title": {
       "description": "Säkerställ att <iframe>- och <frame>-element har ett tillgängligt namn",
       "help": "Ramar måste ha ett tillgängligt namn"
@@ -959,21 +955,17 @@
       "incomplete": "Målet för hoppa över-länken bör bli synligt vid aktivering",
       "fail": "Inget mål för hoppa över-länk finns"
     },
-    "unique-frame-title": {
-      "pass": "Elementets title-attribut är unikt",
-      "fail": "Elementets title-attribut är inte unikt"
-    },
     "duplicate-id-active": {
       "pass": "Dokumentet har inga aktiva element som delar samma id-attribut",
-      "fail": "Dokumentet har aktiva element med samma id-attribut: ${data}"
+      "fail": "Dokumentet har aktiva element med samma id-attribut: ${data.id}"
     },
     "duplicate-id-aria": {
       "pass": "Dokumentet har inga element som refereras med ARIA eller etiketter som delar samma id-attribut",
-      "fail": "Dokumentet har flera element som refereras med ARIA med samma id-attribut: ${data}"
+      "fail": "Dokumentet har flera element som refereras med ARIA med samma id-attribut: ${data.id}"
     },
     "duplicate-id": {
       "pass": "Dokumentet har inga statiska element som delar samma id-attribut",
-      "fail": "Dokumentet har flera statiska element med samma id-attribut: ${data}"
+      "fail": "Dokumentet har flera statiska element med samma id-attribut: ${data.id}"
     },
     "aria-label": {
       "pass": "aria-label-attributet finns och är inte tomt",

@@ -189,10 +189,6 @@
       "description": "确保 <iframe> 和 <frame> 元素包含 axe-core 脚本",
       "help": "框架应该使用 axe-core 进行测试"
     },
-    "frame-title-unique": {
-      "description": "确保 <iframe> 和 <frame> 元素包含唯一的 title 属性",
-      "help": "框架必须有一个唯一的 title 属性"
-    },
     "frame-title": {
       "description": "确保 <iframe> 和 <frame> 元素有可访问名称",
       "help": "框架必须有可访问名称"
@@ -936,21 +932,17 @@
       "incomplete": "跳转链接目标应在激活时变得可见",
       "fail": "没有跳转链接目标"
     },
-    "unique-frame-title": {
-      "pass": "元素的 title 属性是唯一的",
-      "fail": "元素的 title 属性不唯一"
-    },
     "duplicate-id-active": {
       "pass": "页面中没有相同 id 属性的激活元素",
-      "fail": "页面中有相同 id 属性的激活元素：${data}"
+      "fail": "页面中有相同 id 属性的激活元素：${data.id}"
     },
     "duplicate-id-aria": {
       "pass": "页面中没有通过 ARIA 引用的元素或有相同的 id 属性的标签",
-      "fail": "页面中有通过 ARIA 引用的多个有相同 id 属性的元素：${data}"
+      "fail": "页面中有通过 ARIA 引用的多个有相同 id 属性的元素：${data.id}"
     },
     "duplicate-id": {
       "pass": "页面中没有相同 id 属性的静态元素",
-      "fail": "页面中有多个相同 id 属性的静态元素：${data}"
+      "fail": "页面中有多个相同 id 属性的静态元素：${data.id}"
     },
     "aria-label": {
       "pass": "aria-label 属性存在且不为空",

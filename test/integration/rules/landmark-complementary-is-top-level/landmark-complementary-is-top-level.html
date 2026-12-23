@@ -1,0 +1,17 @@
+<div role="application" aria-label="App">
+  <div role="complementary" id="pass1">In an application</div>
+</div>
+<nav>
+  <div role="application" aria-label="App in a landmark">
+    <div role="complementary" id="pass2">In a nested application</div>
+  </div>
+</nav>
+
+<nav>
+  <div role="complementary" id="fail1">In a landmark</div>
+</nav>
+<div role="application" aria-label="App with a landmark">
+  <nav>
+    <div role="complementary" id="fail2">In a landmark of an application</div>
+  </nav>
+</div>

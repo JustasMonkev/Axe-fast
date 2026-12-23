@@ -1249,11 +1249,112 @@ x
           ['grid-area: 1 / 1', 'grid-area: 1 / 2'],
           ['grid-area: 1 / 1', 'grid-area: 2 / 1'],
           ['grid-area: 1 / 1', 'grid-area: 1 / -2'],
-          ['grid-area: icon', 'grid-area: text']
-        ].forEach(([pseudoPlacement, itemPlacement]) => {
-          const params = setup(pseudoPlacement, itemPlacement);
+          [
+            'grid-area: icon',
+            'grid-area: text',
+            'grid-template-areas: "icon text"'
+          ]
+        ].forEach(([pseudoPlacement, itemPlacement, gridStyle]) => {
+          const params = setup(pseudoPlacement, itemPlacement, gridStyle);
           const actual = contrastEvaluate.apply(checkContext, params);
           assert.isFalse(actual, itemPlacement);
+        });
+      });
+
+      it('should find the cells of named areas and lines', () => {
+        const areas = 'grid-template-areas: "foo bar" "foo baz"';
+        const edges =
+          'grid-template-columns: [full-start] 9px [main-start] 1fr [main-end] 9px [full-end]';
+        const columns = 'grid-template-columns: repeat(3, [col] 1fr) [last]';
+        [
+          [areas, 'foo', '1 / 1', undefined],
+          [areas, 'foo', '2 / 1', undefined],
+          [areas, 'foo', '1 / 2', false],
+          [areas, '1 / 2', 'bar', undefined],
+          [areas, '2 / 1 / 3 / -1', 'baz', undefined],
+          [areas, 'bar', 'baz', false],
+          [areas, 'foo-start / bar-start', '1 / 2', undefined],
+          [edges, '1 / full', '1 / main', undefined],
+          [edges, '1 / full-start / 2 / main-start', '1 / main', false],
+          [columns, '1 / 2 col', '1 / 2', undefined],
+          [columns, '1 / 2 col', '1 / 3', false],
+          [columns, '1 / -1 col', '1 / 3', undefined],
+          [columns, '1 / -9 col / 2 / 2', '1 / 1', undefined],
+          [columns, '1 / span 2 / 2 / 2', '1 / -9 col', undefined],
+          [columns, '1 / 1 / 2 / span 2 col', '1 / 2', undefined],
+          [columns, '1 / 1 / 2 / span last', '1 / 3', undefined],
+          [columns, '1 / span 2 col / 2 / last', '1 / 1', false],
+          [columns, '1 / span 2 col / 2 / last', '1 / 2', undefined]
+        ].forEach(([gridStyle, pseudoArea, itemArea, expected]) => {
+          const params = setup(
+            `grid-area: ${pseudoArea}`,
+            `grid-area: ${itemArea}`,
+            gridStyle
+          );
+          const actual = contrastEvaluate.apply(checkContext, params);
+          const message = `${gridStyle}: ${pseudoArea} and ${itemArea}`;
+          assert.equal(actual, expected, message);
+        });
+      });
+
+      it('should place names that the grid does not have after its last line', () => {
+        [
+          ['icon', 'text', undefined],
+          ['icon', '1 / 1', false],
+          ['1 / 1 / 2 / icon', '1 / 2', undefined],
+          ['1 / 1', 'text', false]
+        ].forEach(([pseudoArea, itemArea, expected]) => {
+          const params = setup(
+            `grid-area: ${pseudoArea}`,
+            `grid-area: ${itemArea}`
+          );
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, `${pseudoArea} and ${itemArea}`);
+        });
+      });
+
+      it('should return undefined if the lines of a subgrid are unknown', () => {
+        const params = checkSetup(html`
+          <style>
+            .foo {
+              display: grid;
+              grid-template-columns: subgrid;
+              grid-column: 1 / -1;
+            }
+            .foo:before {
+              content: '';
+              background: #024;
+              grid-area: 1 / 1 / 2 / -1;
+            }
+          </style>
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr">
+            <div class="foo">
+              <p id="target" style="color: #ddd; grid-area: 1 / 3">Content</p>
+            </div>
+          </div>
+        `);
+        assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+      });
+
+      it('should count all columns up to -1 if the grid adds columns after it', () => {
+        [
+          ['1 / 1', undefined],
+          ['1 / 2', undefined],
+          ['1 / 3', false]
+        ].forEach(([itemArea, expected]) => {
+          const params = setup(
+            'grid-area: 1 / 1 / 2 / -1',
+            `grid-area: ${itemArea}`,
+            'grid-template-columns: 90px 90px; grid-auto-columns: 90px'
+          );
+          params[2].actualNode
+            .closest('.foo')
+            .insertAdjacentHTML(
+              'beforeend',
+              '<b style="grid-area: 1 / 3">Other</b>'
+            );
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, itemArea);
         });
       });
 

@@ -62,8 +62,11 @@ const runOptions = [
 async function scan(browser, content, source) {
   const page = await browser.newPage();
   await page.route(/^https?:/, route => route.abort());
+  await page.addInitScript(() => {
+    window.setInterval = () => 0;
+  });
   await (content instanceof URL
-    ? page.goto(content.href)
+    ? page.goto(content.href, { waitUntil: 'networkidle' })
     : page.setContent(content));
   for (const frame of page.frames()) {
     await frame.evaluate(source);

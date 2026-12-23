@@ -1,6 +1,7 @@
 describe('no-focusable-content tests', () => {
   const html = axe.testUtils.html;
   const queryFixture = axe.testUtils.queryFixture;
+  const queryShadowFixture = axe.testUtils.queryShadowFixture;
   const noFocusableContent = axe.testUtils.getCheckEvaluate(
     'no-focusable-content'
   );
@@ -29,12 +30,24 @@ describe('no-focusable-content tests', () => {
     assert.isTrue(noFocusableContent(null, null, vNode));
   });
 
-  it('should return true if element has content which is focusable (tabindex=0) and does not have a widget role', () => {
+  it('should return false if element has content which is focusable (tabindex=0) and does not have a widget role', () => {
     const params = checkSetup(
       '<button id="target"><span tabindex="0">Hello</span></button>'
     );
 
-    assert.isTrue(noFocusableContent.apply(checkContext, params));
+    assert.isFalse(noFocusableContent.apply(checkContext, params));
+    assert.deepEqual(checkContext._data, null);
+    assert.deepEqual(checkContext._relatedNodes, [params[2].children[0]]);
+  });
+
+  it('should return false if element has content which is natively focusable and does not have a widget role', () => {
+    const params = checkSetup(
+      '<button id="target"><details>Hello</details></button>'
+    );
+
+    assert.isFalse(noFocusableContent.apply(checkContext, params));
+    assert.deepEqual(checkContext._data, null);
+    assert.deepEqual(checkContext._relatedNodes, [params[2].children[0]]);
   });
 
   it('should return true if element has content which has negative tabindex and non-widget role', () => {
@@ -122,13 +135,85 @@ describe('no-focusable-content tests', () => {
     assert.isTrue(noFocusableContent(null, null, vNode));
   });
 
-  it('should return true on nested span with tabindex=0 (focusable, does not have a widget role)', () => {
+  it('should return false on nested span with tabindex=0 (focusable, does not have a widget role)', () => {
     const vNode = queryFixture(html`
       <span id="target" role="text">
         some text
         <span tabIndex="0">anyone is able to focus this</span>
       </span>
     `);
+    assert.isFalse(noFocusableContent(null, null, vNode));
+  });
+
+  it('should return false on span with tabindex=0 in shadow DOM', () => {
+    const vNode = queryShadowFixture(
+      '<div id="shadow"></div>',
+      '<button id="target"><span tabindex="0">Hello</span></button>'
+    );
+    assert.isFalse(noFocusableContent(null, null, vNode));
+  });
+
+  it('should return true on span with negative tabindex in shadow DOM', () => {
+    const vNode = queryShadowFixture(
+      '<div id="shadow"></div>',
+      '<button id="target"><span tabindex="-1">Hello</span></button>'
+    );
     assert.isTrue(noFocusableContent(null, null, vNode));
+  });
+
+  it('should return true if the focusable content is an action of the element', () => {
+    const vNode = queryFixture(html`
+      <div id="target" role="option" aria-actions="up more">
+        Option
+        <span><button id="up" tabindex="-1">Up</button></span>
+        <div id="more" role="menu">
+          <div role="menuitem" tabindex="-1">Remove</div>
+        </div>
+      </div>
+    `);
+    assert.isTrue(noFocusableContent.call(checkContext, null, null, vNode));
+  });
+
+  it('should return false if some focusable content is not an action of the element', () => {
+    const params = checkSetup(html`
+      <div id="target" role="option" aria-actions="up">
+        <button id="up">Up</button><button id="down">Down</button>
+      </div>
+      <div role="option" aria-actions="down"></div>
+    `);
+    assert.isFalse(noFocusableContent.apply(checkContext, params));
+    const down = axe.utils.querySelectorAll(axe._tree, '#down')[0];
+    assert.deepEqual(checkContext._relatedNodes, [down]);
+  });
+
+  it('should return false if an action of the element is not a control', () => {
+    const params = checkSetup(html`
+      <div id="target" role="option" aria-actions="actions">
+        <div id="actions"><button id="up">Up</button></div>
+      </div>
+    `);
+    assert.isFalse(noFocusableContent.apply(checkContext, params));
+    const up = axe.utils.querySelectorAll(axe._tree, '#up')[0];
+    assert.deepEqual(checkContext._relatedNodes, [up]);
+  });
+
+  it('should return false if the element with an action has role=text', () => {
+    const params = checkSetup(html`
+      <p id="target" role="text" aria-actions="edit">
+        Text <button id="edit">Edit</button>
+      </p>
+    `);
+    assert.isFalse(noFocusableContent.apply(checkContext, params));
+  });
+
+  it('should ignore aria-actions on an element without a DOM node', () => {
+    const vNode = new axe.SerialVirtualNode({
+      nodeName: 'div',
+      attributes: { role: 'option', 'aria-actions': 'up' }
+    });
+    const child = new axe.SerialVirtualNode({ nodeName: 'button' });
+    child.children = [];
+    vNode.children = [child];
+    assert.isFalse(noFocusableContent.call(checkContext, null, null, vNode));
   });
 });

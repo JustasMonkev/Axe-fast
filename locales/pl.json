@@ -189,10 +189,6 @@
       "description": "Elementy <iframe> i <frame> muszą być testowane ze skryptem axe-core.",
       "help": "Ramki muszą być testowane ze skryptem axe-core."
     },
-    "frame-title-unique": {
-      "description": "Elementy <iframe> i <frame> mają unikalny atrybut title.",
-      "help": "Ramki muszą mieć unikalny atrybut title."
-    },
     "frame-title": {
       "description": "Elementy <iframe> i <frame> mają niepusty atrybut title.",
       "help": "Ramki muszą mieć niepusty atrybut title."
@@ -929,21 +925,17 @@
       "incomplete": "Cel łącza pomijania powinien być widoczny po aktywacji.",
       "fail": "Nie istnieje cel łącza pomijającego."
     },
-    "unique-frame-title": {
-      "pass": "Atrybut title elementu jest unikalny.",
-      "fail": "Atrybut title elementu nie jest unikalny."
-    },
     "duplicate-id-active": {
       "pass": "W dokumencie nie ma aktywnych elementów z takim samym atrybutem id.",
-      "fail": "W dokumencie są aktywne elementy z tą samą wartością atrybutu id: ${data}."
+      "fail": "W dokumencie są aktywne elementy z tą samą wartością atrybutu id: ${data.id}."
     },
     "duplicate-id-aria": {
       "pass": "W dokumencie nie ma żadnych elementów, do których odwołuje się ARIA lub <label>, które mają ten sam atrybut id.",
-      "fail": "W dokumencie jest wiele elementów, do których odnosi się ARIA z tym samym atrybutem id: ${data}."
+      "fail": "W dokumencie jest wiele elementów, do których odnosi się ARIA z tym samym atrybutem id: ${data.id}."
     },
     "duplicate-id": {
       "pass": "W dokumencie nie ma wielu elementów statycznych z takim samym atrybutem id.",
-      "fail": "W dokumencie jest wiele elementów statycznych z takim samym atrybutem id: ${data}."
+      "fail": "W dokumencie jest wiele elementów statycznych z takim samym atrybutem id: ${data.id}."
     },
     "aria-label": {
       "pass": "Atrybut aria-label istnieje i nie jest pusty.",
@@ -1011,7 +1003,10 @@
         "default": "Element nie posiada atrybutu bez określonej wartości.",
         "has-label": "Element ma atrybuty bez określonej wartości."
       },
-      "fail": "Element ma atrybut wartości, a atrybut wartości jest pusty."
+      "fail": {
+        "default": "Element ma atrybut wartości, a atrybut wartości jest pusty.",
+        "has-label": "Element ma atrybut z niepustą wartością."
+      }
     },
     "non-empty-placeholder": {
       "pass": "Element ma atrybut placeholder.",

@@ -116,6 +116,16 @@
 <input id="disabled1" disabled />
 <div id="disabled2">Hello</div>
 <input aria-labelledby="disabled2" disabled />
+<p id="disabled-description" style="background: #fff; color: #aaa">Help text</p>
+<p id="disabled-error" style="background: #fff; color: #aaa">Error text</p>
+<textarea
+  aria-describedby="disabled-description"
+  aria-errormessage="disabled-error"
+  disabled
+></textarea>
+<p id="fail18" style="background: #fff; color: #aaa">Shared help text</p>
+<input aria-describedby="fail18" disabled />
+<input id="pass35-contrast" aria-describedby="fail18" value="hello" />
 <div
   id="disabled3"
   style="background: #000; color: #000"
@@ -312,6 +322,27 @@
   "
 >
   <span id="pass30" style="font-weight: lighter">This is a pass</span>
+</div>
+
+<div style="position: relative; display: flex; width: 400px">
+  <div style="width: 200px; height: 100px; background: #f00"></div>
+  <div style="width: 200px; height: 100px; background: #fff"></div>
+  <div
+    style="
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 200px;
+      background: #000;
+      color: #fff;
+    "
+  >
+    <p style="margin: 0; text-align: right">
+      <span id="pass-pre-wrap" style="white-space: pre-wrap"
+        >A long span that wraps to a second line of text.</span
+      >
+    </p>
+  </div>
 </div>
 
 <p
@@ -550,6 +581,58 @@ Hello world</textarea>
   </div>
 </div>
 
+<div style="position: relative; transform: translateZ(0)">
+  <div
+    class="backdrop"
+    style="position: fixed; inset: 0; background: #0f1419; z-index: 0"
+  ></div>
+  <div style="position: relative; z-index: 1; padding: 40px">
+    <div id="pass31" style="color: #5fd1a7">
+      Light text on a dark fixed backdrop
+    </div>
+  </div>
+</div>
+
+<style>
+  .dialog[open] {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: rgba(0, 0, 0, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .dialog-sheet {
+    width: 300px;
+    padding: 24px;
+    background: #fff;
+    color: #000;
+  }
+</style>
+<div style="position: relative; transform: translateZ(0); height: 200px">
+  <main><p id="pass32">Page content</p></main>
+  <!-- Earlier in the DOM, opened second: rendered on top (top layer order). -->
+  <div class="dialog" open style="z-index: 90">
+    <div class="dialog-sheet">
+      <p id="pass33">Text in the dialog opened second</p>
+    </div>
+  </div>
+  <!-- Later in the DOM, opened first: rendered underneath. -->
+  <div class="dialog" open>
+    <div class="dialog-sheet">
+      <p id="pass34">Text in the dialog opened first</p>
+    </div>
+  </div>
+</div>
+
 <!-- empty text inputs: filled-state contrast cannot be known yet -->
 <input id="canttell24" type="text" style="background: #fff; color: #eee" />
 <style>
@@ -580,3 +663,176 @@ Hello world</textarea>
   value="hello"
   style="background: #fff; color: #eee"
 />
+
+<!-- positioned floats are painted with positioned elements (CSS 2.1 Appendix E step 8), not below their positioned ancestors -->
+<div style="position: relative; background: #fff">
+  <div style="overflow: hidden">
+    <div
+      style="position: relative; float: left; width: 300px; background: #eee"
+    >
+      <p id="pass35" style="color: #333; margin: 4px">
+        Positioned float, dark text on light background
+      </p>
+    </div>
+  </div>
+</div>
+<div style="position: relative">
+  <div style="height: 40px">
+    <div style="position: relative; float: left">
+      <p id="fail17" style="margin: 0; color: #fff; background: #eb704d">
+        Positioned float, bad contrast
+      </p>
+    </div>
+  </div>
+</div>
+<div style="position: relative; overflow: hidden">
+  <div style="position: relative; float: left; width: 300px; background: #eee">
+    <p id="canttell27" style="color: #333; margin: 4px">
+      Positioned float overlapped by a later positioned element
+    </p>
+  </div>
+  <div
+    style="
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 300px;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.1);
+    "
+  ></div>
+</div>
+<!-- masked background: the visible part of the background can't be determined -->
+<div style="position: relative; background: #262626; color: #e5e5e5">
+  <div
+    style="
+      position: absolute;
+      inset: 0;
+      background: #2fb344;
+      mask-image: linear-gradient(to right, #000 3px, transparent 3px);
+      -webkit-mask-image: linear-gradient(to right, #000 3px, transparent 3px);
+    "
+  ></div>
+  <p id="canttell27-color" style="position: relative; margin: 0">
+    Service is operational.
+  </p>
+</div>
+
+<div style="position: relative; background-color: #fff">
+  <span id="canttell27-contrast" style="color: #ddd">1</span>
+  <div
+    style="
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    "
+  ></div>
+</div>
+<div style="position: relative">
+  <input
+    id="canttell28"
+    type="text"
+    style="background-color: #fff; color: #eee"
+  />
+  <div
+    style="
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    "
+  ></div>
+</div>
+
+<p
+  id="fail17-contrast"
+  lang="ar"
+  dir="rtl"
+  style="background: #fff; color: #bbb; font-family: Tahoma, Arial"
+>
+  رقم الطلب
+</p>
+
+<details style="background: #fff; color: #bbb">
+  Text in a closed details
+</details>
+<p style="background: #fff; color: #bbb; content-visibility: hidden">
+  Text hidden with content-visibility
+</p>
+
+<style>
+  .grid-pseudo {
+    display: grid;
+    grid-template-rows: 100px auto;
+    background: #fff;
+  }
+  .grid-pseudo::before {
+    content: '';
+    grid-area: 1 / 1 / 2 / -1;
+    background: linear-gradient(#306, #036);
+  }
+</style>
+<div class="grid-pseudo">
+  <p id="canttell29" style="grid-area: 1 / 1; color: #eee">Dashboard</p>
+  <p id="fail19" style="color: #ccc">Below the pseudo element</p>
+  <p id="fail21" style="grid-area: 1 / 2; color: #ccc">Beside it</p>
+</div>
+
+<div style="height: 6000px"></div>
+<section
+  style="
+    content-visibility: auto;
+    contain-intrinsic-size: 10px 20px;
+    background: #000;
+  "
+>
+  <p>&nbsp;</p>
+  <p id="pass36" style="color: #eee">Not rendered yet</p>
+  <p id="fail20" style="color: #333">Not rendered yet</p>
+</section>
+<section style="content-visibility: auto; background: #000">
+  <p>&nbsp;</p>
+  <p id="canttell30" style="color: #eee">Not rendered, no known size</p>
+</section>
+<section
+  style="
+    content-visibility: auto;
+    contain-intrinsic-size: 10px 20px;
+    background: #000;
+  "
+>
+  <div style="height: 20px">
+    &nbsp;
+    <p id="pass37" style="color: #eee">Not rendered, nested</p>
+  </div>
+</section>
+
+<div style="position: relative; width: 200px; background: #000; color: #fff">
+  <span id="canttell-pre-wrap" style="white-space: pre-wrap"
+    >A long span that wraps to a second line of text.</span
+  >
+  <div
+    style="
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 200px;
+      height: 1em;
+      background: #f00;
+    "
+  ></div>
+</div>
+
+<div id="ignore-internals" style="background: #fff; color: #eee">
+  Label of a disabled control
+</div>
+<testutils-element
+  with-role="textbox"
+  with-aria-disabled="true"
+  with-aria-labelledby="ignore-internals"
+></testutils-element>

@@ -189,10 +189,6 @@
       "description": "Stellt sicher, dass <iframe> und <frame>-Elemente das axe-core Script beinhalten.",
       "help": "Frames müssen mit axe-core getestet werden."
     },
-    "frame-title-unique": {
-      "description": "Stellt sicher, dass <iframe> und <frame>-Elemente ein einzigartiges title-Attribut besitzen.",
-      "help": "Frames müssen ein einzigartiges title-Attribut besitzen."
-    },
     "frame-title": {
       "description": "Stellt sicher, dass <iframe> und <frame>-Elemente ein nichtleeres title-Attribut besitzen.",
       "help": "Frames müssen ein nichtleeres title-Attribut besitzen."
@@ -943,21 +939,17 @@
       "incomplete": "Der Skip-Link sollte bei Aktivierung sichtbar werden.",
       "fail": "Es existiert kein Ziel für den Skip-Link."
     },
-    "unique-frame-title": {
-      "pass": "Das title-Attribut des Elements ist einzigartig.",
-      "fail": "Das title-Attribut des Elementes ist nicht einmalig."
-    },
     "duplicate-id-active": {
       "pass": "Dokument hat keine aktiven Elemente mit denselben ID-Attributen.",
-      "fail": "Dokument hat aktiven Elemente mit denselben ID-Attributen: ${data}."
+      "fail": "Dokument hat aktiven Elemente mit denselben ID-Attributen: ${data.id}."
     },
     "duplicate-id-aria": {
       "pass": "Dokument besitzt keine Elemente, welche mit ARIA oder Labels referenziert werden, welche die gleiche ID besitzen.",
-      "fail": "Dokument besitzt Elemente, welche mit ARIA oder Labels referenziert werden, welche folgende gleiche ID besitzen: ${data}"
+      "fail": "Dokument besitzt Elemente, welche mit ARIA oder Labels referenziert werden, welche folgende gleiche ID besitzen: ${data.id}"
     },
     "duplicate-id": {
       "pass": "Das Dokument besitzt eine einzigartige ID.",
-      "fail": "Das Dokument besitzt mehrere Elemente mit demselben id-Attributwert: ${data}."
+      "fail": "Das Dokument besitzt mehrere Elemente mit demselben id-Attributwert: ${data.id}."
     },
     "aria-label": {
       "pass": "Das aria-label-Attribut existiert und ist nicht leer.",
@@ -1025,7 +1017,10 @@
         "default": "Das Element hat kein value-Attribut.",
         "has-label": "Das Element hat ein nichtleeres value-Attribut."
       },
-      "fail": "Das Element besitzt ein value-Attribut und das value-Attribut ist leer."
+      "fail": {
+        "default": "Das Element besitzt ein value-Attribut und das value-Attribut ist leer.",
+        "has-label": "Das Element hat ein nichtleeres value-Attribut"
+      }
     },
     "non-empty-placeholder": {
       "pass": "Element hat ein nichtleeres Platzhalterattribut.",

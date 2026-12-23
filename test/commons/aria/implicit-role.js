@@ -244,6 +244,19 @@ describe('aria.implicitRole', () => {
     }
   });
 
+  it('should return null for header with a sectioning or main parent role that differs in case or whitespace', () => {
+    const roles = ['MAIN', ' Article '];
+
+    for (const role of roles) {
+      fixture.innerHTML = html`<div role="${role}">
+        <header id="target"></header>
+      </div>`;
+      const node = fixture.querySelector('#target');
+      flatTreeSetup(fixture);
+      assert.isNull(implicitRole(node), `[${role}] not null`);
+    }
+  });
+
   it('should return img for "img[alt]"', () => {
     fixture.innerHTML = '<img id="target" alt="value"></img>';
     const node = fixture.querySelector('#target');
@@ -342,25 +355,26 @@ describe('aria.implicitRole', () => {
     assert.equal(implicitRole(node), 'textbox');
   });
 
-  it('should return textbox for "input[type=password]"', () => {
-    fixture.innerHTML = '<input id="target" type="password"/>';
-    const node = fixture.querySelector('#target');
-    flatTreeSetup(fixture);
-    assert.equal(implicitRole(node), 'textbox');
-  });
+  [
+    ['color', 'ColorWell'],
+    ['date', 'Date'],
+    ['datetime-local', 'DateTime'],
+    ['file', 'button'],
+    ['hidden', null],
+    ['month', 'DateTime'],
+    ['password', 'textbox'],
+    ['time', 'InputTime'],
+    ['week', 'DateTime']
+  ].forEach(([type, chromiumRole]) => {
+    it(`should return null for "input[type=${type}]"`, () => {
+      const vNode = queryFixture(`<input id="target" type="${type}">`);
+      assert.isNull(implicitRole(vNode));
+    });
 
-  it('should return textbox for "input[type=time]"', () => {
-    fixture.innerHTML = '<input id="target" type="time"/>';
-    const node = fixture.querySelector('#target');
-    flatTreeSetup(fixture);
-    assert.equal(implicitRole(node), 'textbox');
-  });
-
-  it('should return textbox for "input[type=date]"', () => {
-    fixture.innerHTML = '<input id="target" type="date"/>';
-    const node = fixture.querySelector('#target');
-    flatTreeSetup(fixture);
-    assert.equal(implicitRole(node), 'textbox');
+    it(`should return ${chromiumRole} for "input[type=${type}]" in Chromium mode`, () => {
+      const vNode = queryFixture(`<input id="target" type="${type}">`);
+      assert.strictEqual(implicitRole(vNode, { chromium: true }), chromiumRole);
+    });
   });
 
   it('should return textbox for "input:not([type])"', () => {
@@ -385,14 +399,38 @@ describe('aria.implicitRole', () => {
     assert.equal(implicitRole(node), 'textbox');
   });
 
-  it('should return textbox for "input[type=password][list]"', () => {
+  it('should return combobox for an invalid input type with a datalist', () => {
+    const vNode = queryFixture(html`
+      <input id="target" type="invalid" list="list" />
+      <datalist id="list"></datalist>
+    `);
+    assert.equal(implicitRole(vNode), 'combobox');
+  });
+
+  it('should treat list as a single ID', () => {
+    const vNode = queryFixture(html`
+      <input id="target" type="search" list="missing list" />
+      <datalist id="list"></datalist>
+    `);
+    assert.equal(implicitRole(vNode), 'searchbox');
+  });
+
+  it('should use the list attribute when no DOM is available', () => {
+    const vNode = new axe.SerialVirtualNode({
+      nodeName: 'input',
+      attributes: { type: 'email', list: 'list' }
+    });
+    assert.equal(implicitRole(vNode), 'combobox');
+  });
+
+  it('should return null for "input[type=password][list]"', () => {
     fixture.innerHTML = html`
       <input id="target" type="password" list="list" />
       <datalist id="list"></datalist>
     `;
     const node = fixture.querySelector('#target');
     flatTreeSetup(fixture);
-    assert.equal(implicitRole(node), 'textbox');
+    assert.isNull(implicitRole(node));
   });
 
   it('should return spinbutton for "input[type=number]"', () => {
@@ -562,9 +600,8 @@ describe('aria.implicitRole', () => {
 
     it('returns null for element without internals', () => {
       const vNode = queryFixture(
-        '<testutils-element id="target"></testutils-element>'
+        '<no-internals-element id="target"></no-internals-element>'
       );
-      delete vNode.actualNode._internals;
       assert.isNull(implicitRole(vNode));
     });
 

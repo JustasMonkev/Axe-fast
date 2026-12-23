@@ -173,10 +173,6 @@
       "description": "Certifique-se de que elementos <iframe> e <frame> contenham o script axe-core",
       "help": "Os 'frames' devem ser testados com o axe-core"
     },
-    "frame-title-unique": {
-      "description": "Certifique-se de que os elementos <iframe> e <frame> contenham um atributo 'title' único",
-      "help": "Os 'frames' devem ter um atributo 'title' único"
-    },
     "frame-title": {
       "description": "Certifique-se de que os elementos <iframe> e <frame> contenham um atributo 'title' não vazio",
       "help": "Os 'frames' devem ter um atributo 'title'"
@@ -433,8 +429,8 @@
     },
     "aria-prohibited-attr": {
       "pass": "O atributo ARIA é permitido",
-      "fail": "O atributo ARIA não pode ser utilizado: ${data.values}",
-      "incomplete": "O atributo ARIA não é bem suportado no elemento e o conteúdo de texto será usado em seu lugar: ${data.values}"
+      "fail": "O atributo ARIA não pode ser utilizado: ${data.prohibited}",
+      "incomplete": "O atributo ARIA não é bem suportado no elemento e o conteúdo de texto será usado em seu lugar: ${data.prohibited}"
     },
     "aria-required-attr": {
       "pass": "Todos os atributos ARIA necessários estão presentes",
@@ -804,17 +800,13 @@
       "incomplete": "Destino do link de escape deve se tornar visível na ativação",
       "fail": "Nenhum destino para o link de escape"
     },
-    "unique-frame-title": {
-      "pass": "O atributo 'title' do elemento é único",
-      "fail": "O atributo 'title' do elemento não é único"
-    },
     "duplicate-id-active": {
       "pass": "O documento não tem elementos ativos que compartilham o mesmo atributo 'id'",
-      "fail": "O documento tem elementos ativos com o mesmo atributo 'id': ${data}"
+      "fail": "O documento tem elementos ativos com o mesmo atributo 'id': ${data.id}"
     },
     "duplicate-id-aria": {
       "pass": "O documento não tem elementos referenciados com ARIA ou rótulos que compartilham o mesmo atributo 'id'",
-      "fail": "O documento tem múltiplos elementos referenciados com ARIA com o mesmo atributo 'id': ${data}"
+      "fail": "O documento tem múltiplos elementos referenciados com ARIA com o mesmo atributo 'id': ${data.id}"
     },
     "duplicate-id": {
       "pass": "O documento não tem elementos estáticos que compartilham o mesmo atributo 'id'",
@@ -874,7 +866,10 @@
         "default": "O elemento tem um atributo 'value",
         "has-label": "O elemento tem um atributo 'value' não vazio"
       },
-      "fail": "O elemento tem um atributo 'value' e ele está vazio"
+      "fail": {
+        "default": "O elemento tem um atributo 'value' e ele está vazio",
+        "has-label": "O elemento tem um atributo 'value' não vazio"
+      }
     },
     "non-empty-placeholder": {
       "pass": "O elemento tem um atributo 'placeholder'",

@@ -18,13 +18,20 @@ describe('text.formControlValue', () => {
     const target = queryFixture(html`
       <div id="target" role="textbox" value="foo">bar</div>
     `);
-    const vNode = axe.utils.querySelectorAll(axe._tree, '#fixture')[0];
+    const vNode = axe.commons.dom.queryDom(axe._tree, '#fixture')[0];
     assert.equal(formControlValue(target, { startNode: vNode }), 'bar');
   });
 
   it('returns `` when the node equals context.startNode', () => {
     const target = queryFixture('<input id="target" value="foo" />');
     assert.equal(formControlValue(target, { startNode: target }), '');
+  });
+
+  it('returns the value of an embedded date input without an ARIA role', () => {
+    const target = queryFixture(
+      '<input id="target" type="date" value="2018-12-12">'
+    );
+    assert.equal(formControlValue(target), '2018-12-12');
   });
 
   describe('unsupported accessibleNameFromFieldValue', () => {
@@ -97,18 +104,16 @@ describe('text.formControlValue', () => {
             />`;
         }, '')
       );
-      axe.utils
-        .querySelectorAll(axe._tree[0], '#fixture input')
-        .forEach(target => {
-          const expected = formData[getNodeType(target.actualNode)];
-          assert.isDefined(expected);
-          const actual = nativeTextboxValue(target);
-          assert.equal(
-            actual,
-            expected,
-            `Expected value for ${target.actualNode.outerHTML}`
-          );
-        });
+      axe.commons.dom.queryDom(axe._tree, '#fixture input').forEach(target => {
+        const expected = formData[getNodeType(target.actualNode)];
+        assert.isDefined(expected);
+        const actual = nativeTextboxValue(target);
+        assert.equal(
+          actual,
+          expected,
+          `Expected value for ${target.actualNode.outerHTML}`
+        );
+      });
     });
 
     it('returns `` for non-text input elements', () => {
@@ -124,22 +129,20 @@ describe('text.formControlValue', () => {
         <input type="submit" value="foo" />
         <input type="color" value="#000000" />
       `);
-      axe.utils
-        .querySelectorAll(axe._tree[0], '#fixture input')
-        .forEach(target => {
-          // Safari and IE11 do not support the color input type
-          // and thus treat them as text inputs. ignore fallback
-          // inputs
-          if (target.actualNode.type === 'text') {
-            return;
-          }
+      axe.commons.dom.queryDom(axe._tree, '#fixture input').forEach(target => {
+        // Safari and IE11 do not support the color input type
+        // and thus treat them as text inputs. ignore fallback
+        // inputs
+        if (target.actualNode.type === 'text') {
+          return;
+        }
 
-          assert.equal(
-            nativeTextboxValue(target),
-            '',
-            `Expected no value for ${target.actualNode.outerHTML}`
-          );
-        });
+        assert.equal(
+          nativeTextboxValue(target),
+          '',
+          `Expected no value for ${target.actualNode.outerHTML}`
+        );
+      });
     });
 
     it('returns the value of DOM nodes', () => {
@@ -184,7 +187,7 @@ describe('text.formControlValue', () => {
       `);
       fixture.querySelector('#target').value = 'bar';
       const rootNode = axe.setup(fixture);
-      const target = axe.utils.querySelectorAll(rootNode, '#target')[0];
+      const target = axe.commons.dom.queryDom(rootNode, '#target')[0];
       assert.equal(nativeSelectValue(target), 'baz');
     });
 
@@ -230,6 +233,11 @@ describe('text.formControlValue', () => {
         </select>
       `);
       assert.equal(nativeSelectValue(target), 'foo');
+    });
+
+    it('returns `` when there are no options', () => {
+      const target = queryFixture('<select id="target"></select>');
+      assert.equal(nativeSelectValue(target), '');
     });
 
     it('returns `` for other elements', () => {
@@ -288,6 +296,13 @@ describe('text.formControlValue', () => {
         </div>
       `);
       assert.equal(ariaTextboxValue(target), 'span h1');
+    });
+
+    it('separates the text of adjacent block elements', () => {
+      const target = queryFixture(
+        '<div id="target" role="textbox"><p>foo</p><p>bar</p></div>'
+      );
+      assert.equal(ariaTextboxValue(target), 'foo bar');
     });
 
     it('does not return HTML or comments', () => {

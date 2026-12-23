@@ -46,6 +46,26 @@ describe('p-as-heading', () => {
     );
   });
 
+  it('ignores the css of style elements', () => {
+    const params = checkSetup(
+      html`
+        <p id="target">
+          <style>
+            .unused {
+              color: red;
+            }
+          </style>
+          <b>elm 1</b>
+        </p>
+        <p>elm 2elm 2</p>
+      `,
+      testOptions
+    );
+    assert.isFalse(
+      axe.testUtils.getCheckEvaluate('p-as-heading').apply(checkContext, params)
+    );
+  });
+
   it('returns false if the font-size is bigger', () => {
     const params = checkSetup(
       '<p id="target" style="font-size:150%">elm 1</p> <p>elm 2elm 2</p>',

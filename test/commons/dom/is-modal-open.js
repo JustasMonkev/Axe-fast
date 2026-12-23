@@ -11,9 +11,41 @@ describe('dom.isModalOpen', () => {
     assert.isTrue(isModalOpen());
   });
 
+  ['dialog ', 'Dialog', 'foo dialog'].forEach(role => {
+    it(`returns true if there is a visible element with role="${role}"`, () => {
+      fixtureSetup(`<div role="${role}">Modal</div>`);
+      assert.isTrue(isModalOpen());
+    });
+  });
+
   it('returns true if there is a visible element with aria-modal=true', () => {
     fixtureSetup('<div aria-modal="true">Modal</div>');
     assert.isTrue(isModalOpen());
+  });
+
+  it('returns true if aria-modal=true is uppercase', () => {
+    fixtureSetup('<div aria-modal="TRUE">Modal</div>');
+    assert.isTrue(isModalOpen());
+  });
+
+  it('returns true if aria-modal=true is mixed case', () => {
+    fixtureSetup('<div aria-modal="True">Modal</div>');
+    assert.isTrue(isModalOpen());
+  });
+
+  it('returns true if aria-modal=true has surrounding whitespace', () => {
+    fixtureSetup('<div aria-modal=" true ">Modal</div>');
+    assert.isTrue(isModalOpen());
+  });
+
+  it('returns undefined if there is a visible element with aria-modal=false', () => {
+    fixtureSetup('<div aria-modal="false">Modal</div>');
+    assert.isUndefined(isModalOpen());
+  });
+
+  it('returns undefined if aria-modal has no valid value', () => {
+    fixtureSetup('<div aria-modal="bogus">Modal</div>');
+    assert.isUndefined(isModalOpen());
   });
 
   (dialogElSupport ? it : xit)(
@@ -61,6 +93,44 @@ describe('dom.isModalOpen', () => {
           </div>
         </div>
       </div>
+    `);
+    assert.isTrue(isModalOpen());
+  });
+
+  it('returns undefined if the large element is painted behind the page', () => {
+    fixtureSetup(html`
+      <div
+        style="position: fixed; inset: 0; z-index: -1; background: black"
+      ></div>
+      <h1>Hello</h1>
+    `);
+    assert.isUndefined(isModalOpen());
+  });
+
+  it('returns undefined if the large element is inside a container painted behind the page', () => {
+    fixtureSetup(html`
+      <div style="position: fixed; inset: 0 90% 90% 0; z-index: -1">
+        <div style="position: fixed; inset: 0; z-index: 10"></div>
+      </div>
+      <h1>Hello</h1>
+    `);
+    assert.isUndefined(isModalOpen());
+  });
+
+  it('returns true if a backdrop with a negative z-index is inside a container above the page', () => {
+    fixtureSetup(html`
+      <div style="position: fixed; inset: 40%; z-index: 100">
+        <div style="position: fixed; inset: 0; z-index: -1"></div>
+        <div>Modal</div>
+      </div>
+    `);
+    assert.isTrue(isModalOpen());
+  });
+
+  it('returns true if a modal is open above a background that is behind the page', () => {
+    fixtureSetup(html`
+      <div style="position: fixed; inset: 0; z-index: -1"></div>
+      <div style="position: fixed; inset: 0; z-index: 10">Modal</div>
     `);
     assert.isTrue(isModalOpen());
   });

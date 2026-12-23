@@ -173,10 +173,6 @@
       "description": "<iframe>과 <frame> 엘리먼트가 axe-core 스크립트를 포함하고 있는지 확인하세요.",
       "help": "프레임이 axe-core로 테스트되어야 합니다."
     },
-    "frame-title-unique": {
-      "description": "<iframe>과 <frame> 엘리먼트가 고유한 title 어트리뷰트를 포함하고 있는지 확인하세요.",
-      "help": "프레임에는 고유한 title 어트리뷰트가 있어야 합니다."
-    },
     "frame-title": {
       "description": "<iframe>과 <frame> 엘리먼트가 접근 가능한 이름을 가지고 있는지 확인하세요.",
       "help": "프레임에는 반드시 접근 가능한 이름이 있어야 합니다."
@@ -837,21 +833,17 @@
       "incomplete": "건너뛰기 링크 대상이 활성화 시 표시되어야 합니다.",
       "fail": "건너뛰기 링크 대상이 없습니다."
     },
-    "unique-frame-title": {
-      "pass": "엘리먼트의 title 어트리뷰트가 고유합니다.",
-      "fail": "엘리먼트의 title 어트리뷰트가 고유하지 않습니다."
-    },
     "duplicate-id-active": {
       "pass": "문서에 동일한 id 어트리뷰트를 공유하는 활성 엘리먼트가 없습니다.",
-      "fail": "문서에 동일한 id 어트리뷰트를 가진 활성 엘리먼트가 있습니다: ${data}"
+      "fail": "문서에 동일한 id 어트리뷰트를 가진 활성 엘리먼트가 있습니다: ${data.id}"
     },
     "duplicate-id-aria": {
       "pass": "문서에 동일한 id 어트리뷰트를 공유하는 ARIA로 참조된 엘리먼트 및 레이블이 없습니다.",
-      "fail": "문서에 동일한 id 어트리뷰트를 가진 ARIA로 참조된 여러 엘리먼트가 있습니다: ${data}"
+      "fail": "문서에 동일한 id 어트리뷰트를 가진 ARIA로 참조된 여러 엘리먼트가 있습니다: ${data.id}"
     },
     "duplicate-id": {
       "pass": "문서에 동일한 id 어트리뷰트를 공유하는 정적 엘리먼트가 없습니다.",
-      "fail": "문서에 동일한 id 어트리뷰트를 공유하는 여러 정적 엘리먼트가 있습니다: ${data}"
+      "fail": "문서에 동일한 id 어트리뷰트를 공유하는 여러 정적 엘리먼트가 있습니다: ${data.id}"
     },
     "aria-label": {
       "pass": "aria-label 어트리뷰트가 존재하고 비어있지 않습니다.",
@@ -907,7 +899,10 @@
         "default": "엘리먼트에 value 어트리뷰트가 없습니다.",
         "has-label": "엘리먼트가 비어있지 않은 value 어트리뷰트를 가지고 있습니다."
       },
-      "fail": "엘리먼트가 value 어트리뷰트를 가지고 있고 value 어트리뷰트가 비어있습니다."
+      "fail": {
+        "default": "엘리먼트가 value 어트리뷰트를 가지고 있고 value 어트리뷰트가 비어있습니다.",
+        "has-label": "엘리먼트가 비어있지 않은 value 어트리뷰트를 가지고 있습니다."
+      }
     },
     "non-empty-placeholder": {
       "pass": "엘리먼트가 placeholder 어트리뷰트를 가지고 있습니다.",

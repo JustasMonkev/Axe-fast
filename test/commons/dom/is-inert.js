@@ -55,16 +55,24 @@ describe('dom.isInert', () => {
     `;
     document.querySelector('#modal').showModal();
     const tree = flatTreeSetup(fixture);
-    const vNode = axe.utils.querySelectorAll(tree, '#target')[0];
+    const vNode = axe.commons.dom.queryDom(tree, '#target')[0];
 
     assert.isTrue(isInert(vNode));
+  });
+
+  it('returns false for the html element of a page with a modal dialog', () => {
+    fixture.innerHTML = '<dialog id="modal"><span>Hello</span></dialog>';
+    document.querySelector('#modal').showModal();
+    const [root] = flatTreeSetup(document.documentElement);
+
+    assert.isFalse(isInert(root));
   });
 
   it('returns false for the modal dialog element', () => {
     fixture.innerHTML = html` <dialog id="target"><span>Hello</span></dialog> `;
     document.querySelector('#target').showModal();
     const tree = flatTreeSetup(fixture);
-    const vNode = axe.utils.querySelectorAll(tree, '#target')[0];
+    const vNode = axe.commons.dom.queryDom(tree, '#target')[0];
 
     assert.isFalse(isInert(vNode));
   });
@@ -75,7 +83,7 @@ describe('dom.isInert', () => {
     `;
     document.querySelector('#modal').showModal();
     const tree = flatTreeSetup(fixture);
-    const vNode = axe.utils.querySelectorAll(tree, '#target')[0];
+    const vNode = axe.commons.dom.queryDom(tree, '#target')[0];
 
     assert.isFalse(isInert(vNode));
   });
@@ -98,7 +106,7 @@ describe('dom.isInert', () => {
       `;
       document.querySelector('#modal').showModal();
       const tree = flatTreeSetup(fixture);
-      const vNode = axe.utils.querySelectorAll(tree, '#target')[0];
+      const vNode = axe.commons.dom.queryDom(tree, '#target')[0];
 
       assert.isFalse(isInert(vNode, { isAncestor: true }));
     });

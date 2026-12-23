@@ -19,6 +19,12 @@
     ["#violation-role-region"],
     ["#violation-form-role-search"],
     ["#violation-nav"],
-    ["#violation-section"]
+    ["#violation-section"],
+    ["#violation-nav-different-content"],
+    ["#violation-nav-different-links"],
+    ["#violation-nav-buttons"],
+    ["#violation-section-buttons"],
+    ["#violation-form-action"],
+    ["#violation-nav-hidden-links"]
   ]
 }

@@ -425,6 +425,21 @@ describe('axe.configure', () => {
       });
     });
 
+    it('keeps the default fail messages that the locale does not have', () => {
+      axe._audit.data.checks.banana.messages.fail = { foo: 'a', bar: 'b' };
+      axe.configure({
+        locale: {
+          lang: 'lol',
+          checks: { banana: { fail: { foo: 'icecream' } } }
+        }
+      });
+
+      assert.deepEqual(axe._audit.data.checks.banana.messages.fail, {
+        foo: 'icecream',
+        bar: 'b'
+      });
+    });
+
     it('sets the lang property', () => {
       axe.configure({
         locale: {
@@ -687,6 +702,94 @@ describe('axe.configure', () => {
       });
     });
 
+    it('should use the default fail messages the second locale does not have', () => {
+      axe._load({
+        rules: [],
+        data: {
+          checks: {
+            banana: {
+              impact: 'serious',
+              messages: { pass: 'yay', fail: { foo: 'a', bar: 'b' } }
+            }
+          }
+        }
+      });
+      axe.configure({
+        locale: { checks: { banana: { fail: { foo: 'c', bar: 'd' } } } }
+      });
+      axe.configure({
+        locale: { checks: { banana: { fail: { foo: 'e' } } } }
+      });
+
+      assert.deepEqual(axe._audit.data.checks.banana.messages.fail, {
+        foo: 'e',
+        bar: 'b'
+      });
+    });
+
+    it('should keep fail messages the locale does not have', () => {
+      axe._load({
+        rules: [],
+        data: {
+          checks: {
+            banana: {
+              impact: 'serious',
+              messages: { pass: 'yay', fail: { foo: 'a', bar: 'b' } }
+            }
+          }
+        }
+      });
+      axe.configure({
+        locale: { checks: { banana: { fail: { foo: 'meat' } } } }
+      });
+
+      assert.deepEqual(axe._audit.data.checks.banana.messages.fail, {
+        foo: 'meat',
+        bar: 'b'
+      });
+    });
+
+    it('should use the default message of the locale for messages it does not have', () => {
+      const { messages } = axe._audit.data.checks.banana;
+      messages.fail = { default: 'a', foo: 'b' };
+      messages.incomplete = { default: 'c', bar: 'd', bgMask: 'e' };
+      axe.configure({
+        locale: {
+          checks: {
+            banana: {
+              fail: { default: 'icecream' },
+              incomplete: { default: 'fruit' }
+            }
+          }
+        }
+      });
+
+      const { fail, incomplete } = axe._audit.data.checks.banana.messages;
+      assert.deepEqual(fail, { default: 'icecream', foo: 'icecream' });
+      assert.deepEqual(incomplete, {
+        default: 'fruit',
+        bar: 'd',
+        bgMask: 'fruit'
+      });
+    });
+
+    it('should keep the incomplete messages of an earlier locale', () => {
+      const { messages } = axe._audit.data.checks.banana;
+      messages.incomplete = { default: 'a', bar: 'b', bgMask: 'c' };
+      for (const incomplete of [
+        { default: 'd', bar: 'e', bgMask: 'f' },
+        { default: 'fruit' }
+      ]) {
+        axe.configure({ locale: { checks: { banana: { incomplete } } } });
+      }
+
+      assert.deepEqual(axe._audit.data.checks.banana.messages.incomplete, {
+        default: 'fruit',
+        bar: 'e',
+        bgMask: 'f'
+      });
+    });
+
     describe('check incomplete messages', () => {
       beforeEach(() => {
         axe.configure({
@@ -719,6 +822,35 @@ describe('axe.configure', () => {
         });
 
         assert.equal(axe._audit.data.checks.panda.messages.incomplete, 'radio');
+      });
+
+      it('should support a string for a check with an object', () => {
+        axe.configure({
+          locale: { checks: { banana: { incomplete: 'radio' } } }
+        });
+
+        assert.equal(
+          axe._audit.data.checks.banana.messages.incomplete,
+          'radio'
+        );
+      });
+
+      it('should keep the message if the locale has none', () => {
+        axe.configure({ locale: { checks: { panda: { fail: 'radio' } } } });
+
+        assert.equal(axe._audit.data.checks.panda.messages.incomplete, 'i');
+      });
+
+      it('should keep the messages if the message of the locale is empty', () => {
+        for (const incomplete of [null, '', undefined]) {
+          axe.configure({ locale: { checks: { banana: { incomplete } } } });
+
+          assert.deepEqual(axe._audit.data.checks.banana.messages.incomplete, {
+            foo: 'a',
+            bar: 'b',
+            baz: 'c'
+          });
+        }
       });
 
       it('should shallow-merge objects', () => {

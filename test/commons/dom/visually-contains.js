@@ -118,6 +118,22 @@ describe('dom.visuallyContains', () => {
     );
   });
 
+  it('should only count overflow in the direction that scrolls', () => {
+    const target = queryFixture(html`
+      <div
+        style="height: 40px; width: 30px; overflow-x: hidden; overflow-y: auto;"
+      >
+        <div id="target" style="height: 60px; width: 15px;"></div>
+        <div id="wide" style="height: 20px; width: 45px;"></div>
+      </div>
+    `);
+    const parent = target.parent.actualNode;
+    assert.isTrue(axe.commons.dom.visuallyContains(target.actualNode, parent));
+    assert.isFalse(
+      axe.commons.dom.visuallyContains(fixture.querySelector('#wide'), parent)
+    );
+  });
+
   it('should return true when element is inline', () => {
     // result depends on the display property of the element
     const target = queryFixture(html`

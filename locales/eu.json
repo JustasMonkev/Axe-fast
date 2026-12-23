@@ -133,10 +133,6 @@
       "description": "Bermatzen du <iframe> eta <frame> elementuek axe-core scripta dutela",
       "help": "Markoak axe-core bidez probatu behar dira"
     },
-    "frame-title-unique": {
-      "description": "Bermatzen du <iframe> eta <frame> elementuek izenburu bakarreko atributua dutela",
-      "help": "Markoek title atributu bakarra izan behar dute"
-    },
     "frame-title": {
       "description": "Bermatzen du <iframe> eta <frame> elementuek hutsik ez dagoen izenburuaren atributua dutela",
       "help": "Markoek title atributua izan behar dute"
@@ -661,17 +657,13 @@
       "incomplete": "Jauzi-loturaren ('skip') helmuga agerian geratu beharko litzateke aktibazioan ",
       "fail": "Ez dago helmugarik jauziko estekarako ('skip')"
     },
-    "unique-frame-title": {
-      "pass": "Elementuaren title atributua bakarra da",
-      "fail": "Elementuaren title atributua ez da bakarra"
-    },
     "duplicate-id-active": {
       "pass": "Dokumentuak ez dauka id atributu bera partekatzen duen elementu aktiborik",
-      "fail": "Dokumentuak elementu aktiboak ditu, id atributu berarekin: ${data}"
+      "fail": "Dokumentuak elementu aktiboak ditu, id atributu berarekin: ${data.id}"
     },
     "duplicate-id-aria": {
       "pass": "Dokumentuak ez dauka id atributu bera partekatzen duen Aari edo etiketekin lotutako elementurik",
-      "fail": "Dokumentuak hainbat elementu ditu, id atributu bereko aria batekin lotuta: ${data}"
+      "fail": "Dokumentuak hainbat elementu ditu, id atributu bereko aria batekin lotuta: ${data.id}"
     },
     "duplicate-id": {
       "pass": "Dokumentuak ez dauka id atributu bera partekatzen duen elementu estatikorik",
@@ -725,7 +717,10 @@
         "default": ", eta ez du  balio-atributurik",
         "has-label": "elementuak hutsik ez dagoen balio-atributua du  balio-atributurik"
       },
-      "fail": "Elementuak balio-atributua du, eta balio-atributua hutsik dago"
+      "fail": {
+        "default": "Elementuak balio-atributua du, eta balio-atributua hutsik dago",
+        "has-label": "Elementuak hutsik ez dagoen balio-atributua du"
+      }
     },
     "non-empty-title": {
       "pass": "Elementuak title atributua du",

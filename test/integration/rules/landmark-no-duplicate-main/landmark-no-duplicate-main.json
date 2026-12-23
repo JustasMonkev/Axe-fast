@@ -1,0 +1,6 @@
+{
+  "description": "landmark-no-duplicate-main tests",
+  "rule": "landmark-no-duplicate-main",
+  "violations": [["#fail1"]],
+  "passes": [["#pass1"], ["#pass2"]]
+}

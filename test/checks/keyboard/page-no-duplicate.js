@@ -75,7 +75,7 @@ describe('page-no-duplicate', () => {
         .attachShadow({ mode: 'open' });
       shadow.innerHTML = '<main></main>';
       axe.testUtils.fixtureSetup(div);
-      const vNode = axe.utils.querySelectorAll(axe._tree, '#target')[0];
+      const vNode = axe.commons.dom.queryDom(axe._tree, '#target')[0];
 
       assert.isFalse(
         check.evaluate.call(checkContext, vNode.actualNode, options, vNode)
@@ -96,7 +96,7 @@ describe('page-no-duplicate', () => {
         .attachShadow({ mode: 'open' });
       shadow.innerHTML = '<main></main>';
       axe.testUtils.fixtureSetup(div);
-      const vNode = axe.utils.querySelectorAll(axe._tree, '#target')[0];
+      const vNode = axe.commons.dom.queryDom(axe._tree, '#target')[0];
 
       assert.isTrue(
         check.evaluate.call(checkContext, vNode.actualNode, options, vNode)
@@ -171,7 +171,7 @@ describe('page-no-duplicate', () => {
       div.querySelector('#shadow').attachShadow({ mode: 'open' }).innerHTML =
         '<footer></footer>';
       axe.testUtils.fixtureSetup(div);
-      const vNode = axe.utils.querySelectorAll(axe._tree, '#target')[0];
+      const vNode = axe.commons.dom.queryDom(axe._tree, '#target')[0];
 
       assert.isTrue(
         check.evaluate.call(checkContext, vNode.actualNode, options, vNode)
@@ -244,11 +244,62 @@ describe('page-no-duplicate', () => {
       div.querySelector('#shadow').attachShadow({ mode: 'open' }).innerHTML =
         '<footer></footer>';
       axe.testUtils.fixtureSetup(div);
-      const vNode = axe.utils.querySelectorAll(axe._tree, '#target')[0];
+      const vNode = axe.commons.dom.queryDom(axe._tree, '#target')[0];
 
       assert.isTrue(
         check.evaluate.call(checkContext, vNode.actualNode, options, vNode)
       );
+    });
+  });
+
+  describe('nested document or application', () => {
+    const options = { selector: 'main:not([role]), [role=main]' };
+
+    it('should return true if the other element is in a nested document or application', () => {
+      for (const role of ['document', 'application']) {
+        const params = checkSetup(
+          html`<main id="target"></main>
+            <div role="${role}"><main></main></div>`,
+          options
+        );
+        assert.isTrue(check.evaluate.apply(checkContext, params), role);
+        assert.lengthOf(checkContext._relatedNodes, 0, role);
+        checkContext.reset();
+      }
+    });
+
+    it('should return false if there are two elements in the same nested document', () => {
+      const params = checkSetup(
+        html`<main></main>
+          <div role="document">
+            <main id="target"></main>
+            <div role="main" id="dup"></div>
+          </div>`,
+        options
+      );
+      assert.isFalse(check.evaluate.apply(checkContext, params));
+      assert.deepEqual(
+        checkContext._relatedNodes,
+        Array.from(fixture.querySelectorAll('#dup'))
+      );
+    });
+
+    it('should check the first element of each document scope', () => {
+      const params = checkSetup(
+        html`<main id="target"></main>
+          <div role="application"><main id="nested"></main></div>`,
+        options
+      );
+      assert.isTrue(check.evaluate.apply(checkContext, params));
+
+      const nested = axe.utils.getNodeFromTree(
+        fixture.querySelector('#nested')
+      );
+      checkContext.reset();
+      assert.isTrue(
+        check.evaluate.call(checkContext, nested.actualNode, options, nested)
+      );
+      assert.notEqual(checkContext._data, 'ignored');
     });
   });
 });

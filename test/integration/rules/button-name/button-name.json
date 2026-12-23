@@ -11,7 +11,14 @@
     ["#fail1"],
     ["#fail2"],
     ["#fail3"],
-    ["#fail4"]
+    ["#fail4"],
+    ["#fail5"],
+    ["#empty-label-title-for"],
+    ["#empty-label-title-wrap"],
+    ["#empty-label-content-for"],
+    ["#empty-label-content-wrap"],
+    ["#nbsp-fail"],
+    ["#css-text-hidden"]
   ],
   "passes": [
     ["#text"],
@@ -22,6 +29,12 @@
     ["#pass1"],
     ["#pass2"],
     ["#pass3"],
-    ["#pass4"]
-  ]
+    ["#pass4"],
+    ["#pass5"],
+    ["#empty-label-aria-label"],
+    ["#empty-label-second"],
+    ["#nbsp-title-pass"],
+    ["#css-text-pass"]
+  ],
+  "incomplete": [["#nbsp-title-incomplete"], ["#css-letter-incomplete"]]
 }

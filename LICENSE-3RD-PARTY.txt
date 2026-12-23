@@ -2,6 +2,7 @@
                               MIT License
   Applies to: 
   - colorjs.io; Copyright (c) 2021 Lea Verou, Chris Lilley
+      Software includes portions Copyright (c) 2024 Matt DesLauriers
   - core-js-pure; Copyright (c) 2014-2023 Denis Pushkarev
   - css-selector-parser; Copyright (c) 2013 Dulin Marat
   - doT.js; Copyright (c) 2011 Laura Doktorova
@@ -14,10 +15,13 @@
   - event-emitter; Copyright (C) 2012-2015 Mariusz Nowak (www.medikoo.com)
   - is-promise; Copyright (c) 2014 Forbes Lindesay
   - lru-queue; Copyright (C) 2014 Mariusz Nowak (www.medikoo.com)
+  - MooTools; Copyright MooTools
   - typedarray;
       Copyright (c) 2010, Linden Research, Inc.
       Copyright (c) 2012, Joshua Bell
   - weakmap-polyfill; Copyright (c) 2015-2021 polygonplanet
+  - XRegExp 0.6.1; Copyright (c) 2007-2008 Steven Levithan
+      <http://stevenlevithan.com/regex/xregexp/>
 -----------------------------------------------------------------------------
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

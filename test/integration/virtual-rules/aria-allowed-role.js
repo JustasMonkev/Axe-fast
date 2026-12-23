@@ -17,6 +17,42 @@ describe('aria-allowed-role virtual-rule', () => {
     assert.lengthOf(results.incomplete, 0);
   });
 
+  for (const nodeName of ['button', 'selectedcontent']) {
+    it(`should fail for ${nodeName} in the button part of a select`, () => {
+      const select = new axe.SerialVirtualNode({ nodeName: 'select' });
+      const button = new axe.SerialVirtualNode({
+        nodeName: 'button',
+        attributes: { role: 'link' }
+      });
+      const content = new axe.SerialVirtualNode({
+        nodeName: 'selectedcontent',
+        attributes: { role: 'link' }
+      });
+      select.children = [button];
+      button.parent = select;
+      button.children = [content];
+      content.parent = button;
+
+      const results = axe.runVirtualRule(
+        'aria-allowed-role',
+        nodeName === 'button' ? button : content
+      );
+
+      assert.lengthOf(results.passes, 0);
+      assert.lengthOf(results.violations, 1);
+      assert.lengthOf(results.incomplete, 0);
+    });
+  }
+
+  it('should pass for a role on selectedcontent outside a select', () => {
+    const results = axe.runVirtualRule('aria-allowed-role', {
+      nodeName: 'selectedcontent',
+      attributes: { role: 'img' }
+    });
+
+    assert.lengthOf(results.passes, 1);
+  });
+
   it('should fail for unallowed role', () => {
     const results = axe.runVirtualRule('aria-allowed-role', {
       nodeName: 'dd',
@@ -28,6 +64,40 @@ describe('aria-allowed-role virtual-rule', () => {
     assert.lengthOf(results.passes, 0);
     assert.lengthOf(results.violations, 1);
     assert.lengthOf(results.incomplete, 0);
+  });
+
+  it('should fail for a file input with an explicit textbox role', () => {
+    const results = axe.runVirtualRule('aria-allowed-role', {
+      nodeName: 'input',
+      attributes: { type: 'file', role: 'textbox' }
+    });
+
+    assert.lengthOf(results.violations, 1);
+  });
+
+  it('throws when an explicit label target cannot be resolved', () => {
+    const label = new axe.SerialVirtualNode({
+      nodeName: 'label',
+      attributes: { for: 'field', role: 'button' }
+    });
+
+    assert.throws(() => {
+      axe.runVirtualRule('aria-allowed-role', label, { debug: true });
+    }, 'Cannot resolve explicit label reference for non-DOM nodes');
+  });
+
+  it('fails a disallowed role on a label with a serialized button', () => {
+    const label = new axe.SerialVirtualNode({
+      nodeName: 'label',
+      attributes: { role: 'link' }
+    });
+    const button = new axe.SerialVirtualNode({ nodeName: 'button' });
+    label.children = [button];
+    button.parent = label;
+
+    const results = axe.runVirtualRule('aria-allowed-role', label);
+
+    assert.lengthOf(results.violations, 1);
   });
 
   it('should pass for element with ignored option', () => {

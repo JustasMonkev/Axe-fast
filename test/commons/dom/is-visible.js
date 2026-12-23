@@ -453,7 +453,7 @@ describe('dom.isVisible', () => {
       fixture.innerHTML = '<div><a>hello</a></div>';
       makeShadowTree(fixture.firstChild);
       const tree = axe.utils.getFlattenedTree(fixture.firstChild);
-      const el = axe.utils.querySelectorAll(tree, 'a')[0];
+      const el = axe.commons.dom.queryDom(tree, 'a')[0];
       assert.isTrue(axe.commons.dom.isVisible(el.actualNode));
     });
     it('should correctly handle hidden slotted elements', () => {
@@ -472,7 +472,7 @@ describe('dom.isVisible', () => {
       fixture.innerHTML = '<div><p><a>hello</a></p></div>';
       makeShadowTree(fixture.firstChild);
       const tree = axe.utils.getFlattenedTree(fixture.firstChild);
-      const el = axe.utils.querySelectorAll(tree, 'a')[0];
+      const el = axe.commons.dom.queryDom(tree, 'a')[0];
       assert.isFalse(axe.commons.dom.isVisible(el.actualNode));
     });
     it('should return false if element is visually hidden using position absolute, overflow hidden, and a very small height', () => {
@@ -597,6 +597,32 @@ describe('dom.isVisible', () => {
 
       const el = document.getElementById('target');
       assert.isFalse(axe.commons.dom.isVisible(el, true));
+    });
+
+    it('should return false if `aria-hidden` is true in any letter case', () => {
+      for (const value of ['TRUE', 'True']) {
+        fixture.innerHTML = `<div id="target" aria-hidden="${value}">Hidden from screen readers</div>`;
+
+        const el = document.getElementById('target');
+        assert.isFalse(axe.commons.dom.isVisible(el, true), value);
+      }
+    });
+
+    it('should return false if `aria-hidden` is true with surrounding whitespace', () => {
+      fixture.innerHTML =
+        '<div id="target" aria-hidden=" true ">Hidden from screen readers</div>';
+
+      const el = document.getElementById('target');
+      assert.isFalse(axe.commons.dom.isVisible(el, true));
+    });
+
+    it('should return true if `aria-hidden` is false in any letter case', () => {
+      for (const value of ['false', 'FALSE']) {
+        fixture.innerHTML = `<div id="target" aria-hidden="${value}">Not hidden</div>`;
+
+        const el = document.getElementById('target');
+        assert.isTrue(axe.commons.dom.isVisible(el, true), value);
+      }
     });
 
     it('should return false if `aria-hidden` is set on parent', () => {

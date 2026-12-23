@@ -4,7 +4,7 @@ describe('visually-sort', () => {
 
   const fixture = document.querySelector('#fixture');
   const visuallySort = axe.commons.dom.visuallySort;
-  const querySelectorAll = axe.utils.querySelectorAll;
+  const queryDom = axe.commons.dom.queryDom;
   let root;
 
   beforeEach(() => {
@@ -53,65 +53,104 @@ describe('visually-sort', () => {
   */
 
   it('sorts a higher stack before a lower stack', () => {
-    const vNodeA = querySelectorAll(root, '#1')[0];
-    const vNodeB = querySelectorAll(root, '#4')[0];
+    const vNodeA = queryDom(root, '#1')[0];
+    const vNodeB = queryDom(root, '#4')[0];
 
     assert.isBelow(visuallySort(vNodeA, vNodeB), 0);
   });
 
   it('sorts a lower stack after a higher stack', () => {
-    const vNodeA = querySelectorAll(root, '#4')[0];
-    const vNodeB = querySelectorAll(root, '#1')[0];
+    const vNodeA = queryDom(root, '#4')[0];
+    const vNodeB = queryDom(root, '#1')[0];
 
     assert.isAbove(visuallySort(vNodeA, vNodeB), 0);
   });
 
   it('sorts a child stack before a parent stack', () => {
-    const vNodeA = querySelectorAll(root, '#6')[0];
-    const vNodeB = querySelectorAll(root, '#4')[0];
+    const vNodeA = queryDom(root, '#6')[0];
+    const vNodeB = queryDom(root, '#4')[0];
 
     assert.isBelow(visuallySort(vNodeA, vNodeB), 0);
   });
 
   it('sorts a parent stack after a child stack', () => {
-    const vNodeA = querySelectorAll(root, '#4')[0];
-    const vNodeB = querySelectorAll(root, '#6')[0];
+    const vNodeA = queryDom(root, '#4')[0];
+    const vNodeB = queryDom(root, '#6')[0];
 
     assert.isAbove(visuallySort(vNodeA, vNodeB), 0);
   });
 
   it('sorts a child of a higher stack before a child of a lower stack', () => {
-    const vNodeA = querySelectorAll(root, '#3')[0];
-    const vNodeB = querySelectorAll(root, '#7')[0];
+    const vNodeA = queryDom(root, '#3')[0];
+    const vNodeB = queryDom(root, '#7')[0];
 
     assert.isBelow(visuallySort(vNodeA, vNodeB), 0);
   });
 
   it('sorts a child of a lower stack after a child of a higher stack', () => {
-    const vNodeA = querySelectorAll(root, '#7')[0];
-    const vNodeB = querySelectorAll(root, '#3')[0];
+    const vNodeA = queryDom(root, '#7')[0];
+    const vNodeB = queryDom(root, '#3')[0];
 
     assert.isAbove(visuallySort(vNodeA, vNodeB), 0);
   });
 
   it('sorts elements by tree order when in the same stack', () => {
-    const vNodeA = querySelectorAll(root, '#8')[0];
-    const vNodeB = querySelectorAll(root, '#10')[0];
+    const vNodeA = queryDom(root, '#8')[0];
+    const vNodeB = queryDom(root, '#10')[0];
 
     assert.isAbove(visuallySort(vNodeA, vNodeB), 0);
   });
 
   it('sorts floated elements before other elements of the same stack', () => {
-    const vNodeA = querySelectorAll(root, '#7')[0];
-    const vNodeB = querySelectorAll(root, '#8')[0];
+    const vNodeA = queryDom(root, '#7')[0];
+    const vNodeB = queryDom(root, '#8')[0];
 
     assert.isBelow(visuallySort(vNodeA, vNodeB), 0);
   });
 
   it('sorts shadow DOM elements by tree order when in the same stack', () => {
-    const vNodeA = querySelectorAll(root, '#8')[0];
-    const vNodeB = querySelectorAll(root, '#shadow-host')[0].children[0];
+    const vNodeA = queryDom(root, '#8')[0];
+    const vNodeB = queryDom(root, '#shadow-host')[0].children[0];
 
     assert.isAbove(visuallySort(vNodeA, vNodeB), 0);
+  });
+
+  it('sorts a negative z-index between its stacking context and the other content', () => {
+    fixture.innerHTML = html`
+      <section id="context" style="isolation: isolate">
+        <div id="negative" style="position: relative; z-index: -1">Text</div>
+        <div id="content">Text</div>
+      </section>
+    `;
+    axe.teardown();
+    root = axe.setup(fixture);
+    const [context, negative, content] = [
+      '#context',
+      '#negative',
+      '#content'
+    ].map(selector => queryDom(root, selector)[0]);
+
+    assert.isAbove(visuallySort(context, negative), 0);
+    assert.isBelow(visuallySort(negative, context), 0);
+    assert.isAbove(visuallySort(negative, content), 0);
+    assert.isBelow(visuallySort(content, negative), 0);
+  });
+
+  it('sorts the elements of an SVG in DOM order, whatever their display', () => {
+    const target = axe.testUtils.queryFixture(html`
+      <div id="target">
+        <svg>
+          <rect width="90" height="40" />
+          <g><text x="10" y="20">Text</text></g>
+        </svg>
+      </div>
+    `);
+    const [rect, group, text] = ['rect', 'g', 'text'].map(
+      name => axe.utils.querySelectorAll(target, name)[0]
+    );
+    assert.isBelow(visuallySort(text, group), 0);
+    assert.isBelow(visuallySort(group, rect), 0);
+    assert.isBelow(visuallySort(text, rect), 0);
+    assert.isAbove(visuallySort(rect, text), 0);
   });
 });

@@ -193,10 +193,6 @@
       "description": "<iframe> və <frame> elementlərinin axe-core skriptini ehtiva etməsini təmin edin",
       "help": "Çərçivələr axe-core ilə yoxlanılmalıdır"
     },
-    "frame-title-unique": {
-      "description": "<iframe> və <frame> elementlərinin unikal title atributuna malik olmasını təmin edin",
-      "help": "Çərçivələrin unikal title atributu olmalıdır"
-    },
     "frame-title": {
       "description": "<iframe> və <frame> elementlərinin əlçatan ada malik olmasını təmin edin",
       "help": "Çərçivələrin əlçatan adı olmalıdır"
@@ -973,21 +969,17 @@
       "incomplete": "Ötürmə keçidinin hədəfi aktivləşdirildikdə görünən olmalıdır",
       "fail": "Ötürmə keçidinin hədəfi yoxdur"
     },
-    "unique-frame-title": {
-      "pass": "Elementin title atributu unikaldır",
-      "fail": "Elementin title atributu unikal deyil"
-    },
     "duplicate-id-active": {
       "pass": "Sənəddə eyni id atributuna malik aktiv elementlər yoxdur",
-      "fail": "Sənəddə eyni id atributuna malik aktiv elementlər var: ${data}"
+      "fail": "Sənəddə eyni id atributuna malik aktiv elementlər var: ${data.id}"
     },
     "duplicate-id-aria": {
       "pass": "Sənəddə ARIA və ya etiketlərlə istinad edilən, eyni id atributuna malik elementlər yoxdur",
-      "fail": "Sənəddə ARIA ilə istinad edilən, eyni id atributuna malik birdən çox element var: ${data}"
+      "fail": "Sənəddə ARIA ilə istinad edilən, eyni id atributuna malik birdən çox element var: ${data.id}"
     },
     "duplicate-id": {
       "pass": "Sənəddə eyni id atributuna malik statik elementlər yoxdur",
-      "fail": "Sənəddə eyni id atributuna malik birdən çox statik element var: ${data}"
+      "fail": "Sənəddə eyni id atributuna malik birdən çox statik element var: ${data.id}"
     },
     "aria-label": {
       "pass": "aria-label atributu mövcuddur və boş deyil",
@@ -1059,7 +1051,10 @@
         "default": "Elementin value atributu yoxdur",
         "has-label": "Elementin boş olmayan value atributu var"
       },
-      "fail": "Elementin value atributu var və bu atribut boşdur"
+      "fail": {
+        "default": "Elementin value atributu var və bu atribut boşdur",
+        "has-label": "Elementin boş olmayan value atributu var"
+      }
     },
     "non-empty-placeholder": {
       "pass": "Elementin placeholder atributu var",

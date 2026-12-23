@@ -79,4 +79,24 @@ describe('p-as-heading-matches', () => {
 
     assert.isFalse(rule.matches(target));
   });
+
+  it('ignores the css of style elements', () => {
+    fixture.innerHTML =
+      '<p id="target">some text<style>a:hover, a:focus { color: red }</style></p><p>some other text</p>';
+    let target = fixture.querySelector('#target');
+
+    assert.isTrue(rule.matches(target));
+
+    fixture.innerHTML =
+      '<p id="target"><style>a { color: red }</style></p><p>some other text</p>';
+    target = fixture.querySelector('#target');
+
+    assert.isFalse(rule.matches(target));
+
+    fixture.innerHTML =
+      '<p id="target">some text</p><p><style>a { color: red }</style></p>';
+    target = fixture.querySelector('#target');
+
+    assert.isFalse(rule.matches(target));
+  });
 });

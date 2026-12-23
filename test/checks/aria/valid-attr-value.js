@@ -93,25 +93,116 @@ describe('aria-valid-attr-value', () => {
     assert.isTrue(validAttrValueCheck.call(checkContext, null, null, vNode));
   });
 
-  it('should fail on aria-controls and aria-expanded=true when the element is not in the DOM', () => {
+  it('should return undefined on aria-controls and aria-expanded=true when the element is not in the DOM', () => {
     const vNode = queryFixture(
       '<button id="target" aria-controls="test" aria-expanded="true">Button</button>'
     );
-    assert.isFalse(validAttrValueCheck.call(checkContext, null, null, vNode));
-  });
-
-  it('should fail on aria-controls and aria-selected=true when the element is not in the DOM', () => {
-    const vNode = queryFixture(
-      '<button id="target" aria-controls="test" aria-selected="true">Button</button>'
+    assert.isUndefined(
+      validAttrValueCheck.call(checkContext, null, null, vNode)
     );
-    assert.isFalse(validAttrValueCheck.call(checkContext, null, null, vNode));
+    assert.deepEqual(checkContext._data, {
+      messageKey: 'noId',
+      needsReview: 'aria-controls="test"'
+    });
   });
 
-  it('should fail on aria-controls when the element is not in the DOM', () => {
+  it('should return undefined on aria-controls on a tab with aria-selected=true when the element is not in the DOM', () => {
+    const vNode = queryFixture(
+      '<button id="target" role="tab" aria-controls="test" aria-selected="true">Button</button>'
+    );
+    assert.isUndefined(
+      validAttrValueCheck.call(checkContext, null, null, vNode)
+    );
+    assert.deepEqual(checkContext._data, {
+      messageKey: 'noId',
+      needsReview: 'aria-controls="test"'
+    });
+  });
+
+  it('should pass on aria-controls on a tab without aria-selected when the element is not in the DOM', () => {
+    const vNode = queryFixture(
+      '<button id="target" role="tab" aria-controls="test">Button</button>'
+    );
+    assert.isTrue(validAttrValueCheck.call(checkContext, null, null, vNode));
+  });
+
+  it('should pass on aria-controls on a tab with aria-selected=true and aria-expanded=false when the element is not in the DOM', () => {
+    const vNode = queryFixture(
+      '<button id="target" role="tab" aria-controls="test" aria-selected="true" aria-expanded="false">Button</button>'
+    );
+    assert.isTrue(validAttrValueCheck.call(checkContext, null, null, vNode));
+  });
+
+  it('should pass on aria-controls when the element is not in the DOM', () => {
     const vNode = queryFixture(
       '<button id="target" aria-controls="test">Button</button>'
     );
+    assert.isTrue(validAttrValueCheck.call(checkContext, null, null, vNode));
+  });
+
+  it('should fail on aria-controls on a combobox with aria-expanded=true when the element is not in the DOM', () => {
+    const vNode = queryFixture(
+      '<div id="target" role="combobox" aria-controls="test" aria-expanded="true">Button</div>'
+    );
     assert.isFalse(validAttrValueCheck.call(checkContext, null, null, vNode));
+  });
+
+  it('should pass on aria-controls on a combobox with aria-expanded=false when the element is not in the DOM', () => {
+    const vNode = queryFixture(
+      '<div id="target" role="combobox" aria-controls="test" aria-expanded="false">Button</div>'
+    );
+    assert.isTrue(validAttrValueCheck.call(checkContext, null, null, vNode));
+  });
+
+  it('should pass on aria-controls on a combobox without aria-expanded when the element is not in the DOM', () => {
+    const vNode = queryFixture(
+      '<div id="target" role="combobox" aria-controls="test">Button</div>'
+    );
+    assert.isTrue(validAttrValueCheck.call(checkContext, null, null, vNode));
+  });
+
+  it('should fail on aria-owns on a combobox with aria-expanded=true when the element is not in the DOM', () => {
+    const vNode = queryFixture(
+      '<div id="target" role="combobox" aria-owns="test" aria-expanded="true">Button</div>'
+    );
+    assert.isFalse(validAttrValueCheck.call(checkContext, null, null, vNode));
+  });
+
+  it('should return undefined on aria-owns on a native combobox when the element is not in the DOM', () => {
+    for (const markup of [
+      '<select id="target" aria-owns="test"></select>',
+      '<input id="target" list="list" aria-owns="test" /><datalist id="list"></datalist>'
+    ]) {
+      const vNode = queryFixture(markup);
+      assert.isUndefined(
+        validAttrValueCheck.call(checkContext, null, null, vNode)
+      );
+      assert.deepEqual(checkContext._data, {
+        messageKey: 'noId',
+        needsReview: 'aria-owns="test"'
+      });
+    }
+  });
+
+  it('should fail on aria-owns on a native combobox with aria-expanded=true when the element is not in the DOM', () => {
+    const vNode = queryFixture(
+      '<select id="target" aria-owns="test" aria-expanded="true"></select>'
+    );
+    assert.isFalse(validAttrValueCheck.call(checkContext, null, null, vNode));
+  });
+
+  it('should pass on aria-owns on a combobox with aria-expanded=false when the element is not in the DOM', () => {
+    const vNode = queryFixture(
+      '<div id="target" role="combobox" aria-owns="test" aria-expanded="false">Button</div>'
+    );
+    assert.isTrue(validAttrValueCheck.call(checkContext, null, null, vNode));
+  });
+
+  it('should pass on aria-owns on a combobox without aria-expanded when the element is not in the DOM', () => {
+    const vNode = queryFixture(
+      '<div id="target" role="combobox" aria-owns="test">Button</div>'
+    );
+    assert.isTrue(validAttrValueCheck.call(checkContext, null, null, vNode));
   });
 
   it('should return undefined on aria-controls with aria-haspopup as we cannot determine if it is in the DOM later', () => {
@@ -145,18 +236,30 @@ describe('aria-valid-attr-value', () => {
     assert.isTrue(validAttrValueCheck.call(checkContext, null, null, vNode));
   });
 
-  it('should fail on aria-owns and aria-expanded=true when the element is not in the DOM', () => {
+  it('should return undefined on aria-owns and aria-expanded=true when the element is not in the DOM', () => {
     const vNode = queryFixture(
       '<button id="target" aria-owns="test" aria-expanded="true">Button</button>'
     );
-    assert.isFalse(validAttrValueCheck.call(checkContext, null, null, vNode));
+    assert.isUndefined(
+      validAttrValueCheck.call(checkContext, null, null, vNode)
+    );
+    assert.deepEqual(checkContext._data, {
+      messageKey: 'noId',
+      needsReview: 'aria-owns="test"'
+    });
   });
 
-  it('should fail on aria-owns when the element is not in the DOM', () => {
+  it('should return undefined on aria-owns when the element is not in the DOM', () => {
     const vNode = queryFixture(
       '<button id="target" aria-owns="test">Button</button>'
     );
-    assert.isFalse(validAttrValueCheck.call(checkContext, null, null, vNode));
+    assert.isUndefined(
+      validAttrValueCheck.call(checkContext, null, null, vNode)
+    );
+    assert.deepEqual(checkContext._data, {
+      messageKey: 'noId',
+      needsReview: 'aria-owns="test"'
+    });
   });
 
   it('should fail on aria-level when the value is less than 1', () => {
@@ -188,6 +291,18 @@ describe('aria-valid-attr-value', () => {
     assert.deepEqual(checkContext._data, {
       messageKey: 'noIdShadow',
       needsReview: 'aria-describedby="test"'
+    });
+  });
+
+  it('should return undefined on aria-controls of a selected tab when the element is in a different shadow tree', () => {
+    const params = shadowCheckSetup(
+      '<div></div>',
+      '<button id="target" role="tab" aria-selected="true" aria-controls="test">Button</button>'
+    );
+    assert.isUndefined(validAttrValueCheck.apply(checkContext, params));
+    assert.deepEqual(checkContext._data, {
+      messageKey: 'noIdShadow',
+      needsReview: 'aria-controls="test"'
     });
   });
 
@@ -223,6 +338,46 @@ describe('aria-valid-attr-value', () => {
     assert.isUndefined(
       validAttrValueCheck.call(checkContext, null, null, vNode)
     );
+  });
+
+  it('should return undefined on aria-checked=mixed with role=switch', () => {
+    for (const value of ['mixed', 'MIXED']) {
+      const vNode = queryFixture(
+        `<button id="target" role="switch" aria-checked="${value}">Button</button>`
+      );
+      assert.isUndefined(
+        validAttrValueCheck.call(checkContext, null, null, vNode)
+      );
+      assert.deepEqual(checkContext._data, {
+        messageKey: 'switchMixed',
+        needsReview: 'aria-checked="mixed"'
+      });
+    }
+  });
+
+  it('should not throw when aria-checked is removed during the run', () => {
+    const vNode = queryFixture(
+      '<button id="target" role="switch" aria-checked="true">Button</button>'
+    );
+    assert.include(vNode.attrNames, 'aria-checked');
+    vNode.actualNode.removeAttribute('aria-checked');
+    assert.isFalse(validAttrValueCheck.call(checkContext, null, null, vNode));
+  });
+
+  it('should return true on aria-checked=mixed with role=checkbox', () => {
+    const vNode = queryFixture(
+      '<button id="target" role="checkbox" aria-checked="mixed">Button</button>'
+    );
+    assert.isTrue(validAttrValueCheck.call(checkContext, null, null, vNode));
+  });
+
+  it('should return true on role=switch with a supported aria-checked value', () => {
+    for (const value of ['true', 'false']) {
+      const vNode = queryFixture(
+        `<button id="target" role="switch" aria-checked="${value}">Button</button>`
+      );
+      assert.isTrue(validAttrValueCheck.call(checkContext, null, null, vNode));
+    }
   });
 
   it('should return true on valid aria-labelledby value within img elm', () => {

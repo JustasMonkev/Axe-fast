@@ -27,4 +27,10 @@ describe('layout-table-matches', () => {
     const node = fixture.firstChild;
     assert.isFalse(rule.matches(node, new axe.VirtualNode(node)));
   });
+
+  it('should return true if the frame is named with aria-label', () => {
+    fixture.innerHTML = '<iframe aria-label="hello"></iframe>';
+    const node = fixture.firstChild;
+    assert.isTrue(rule.matches(node, new axe.VirtualNode(node)));
+  });
 });

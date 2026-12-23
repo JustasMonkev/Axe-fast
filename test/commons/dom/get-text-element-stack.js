@@ -116,4 +116,20 @@ describe('dom.getTextElementStack', () => {
     const stacks = getTextElementStack(target).map(mapToIDs);
     assert.deepEqual(stacks, [['target', '1', 'fixture']]);
   });
+
+  it('should return the scroll region of text if an ancestor hides the center of the region', () => {
+    fixture.innerHTML = html`
+      <div id="1" style="overflow: hidden; height: 100px">
+        <div id="2" style="overflow: auto; height: 5000px">
+          <div style="height: 150px"></div>
+          <p id="target">Hello World</p>
+          <div style="height: 9000px"></div>
+        </div>
+      </div>
+    `;
+    axe.testUtils.flatTreeSetup(fixture);
+    const target = fixture.querySelector('#target');
+    const stacks = getTextElementStack(target).map(mapToIDs);
+    assert.deepEqual(stacks, [['target', '2', '1', 'fixture']]);
+  });
 });

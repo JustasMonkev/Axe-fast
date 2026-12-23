@@ -1,6 +1,6 @@
 # fast-axe-core
 
-[axe-core](https://github.com/dequelabs/axe-core) 4.14.1, made faster. Same rules, same API, same results.
+[axe-core](https://github.com/dequelabs/axe-core) 4.14.1, made faster and with reported bugs fixed. Same rules and same API. The results differ only where a bug is fixed.
 
 This is a modified copy of axe-core. It is not made or supported by Deque.
 
@@ -28,28 +28,42 @@ Tools such as `@axe-core/playwright` and `jest-axe` bring their own axe-core. Re
 
 With pnpm, put `overrides` in `pnpm-workspace.yaml`. Then delete `node_modules` and the lock file, and install again. If you skip that, the tool can keep the old axe-core without a warning. To check, run `npm ls axe-core`: every line must say `fast-axe-core`.
 
-The override also replaces the axe-core version the tool asked for, so its results can change if that version was not 4.14.1.
+The override also replaces the axe-core version the tool asked for, so its results can change more if that version was not 4.14.1.
 
 ## Speed
 
 Time of one `axe.run()` with all WCAG rules, on saved copies of real pages (Chromium, Apple silicon Mac, middle of 3 runs):
 
-| Page            | axe-core 4.14.1 | fast-axe-core |
-| --------------- | --------------: | ------------: |
-| GitHub          |         2865 ms |       1292 ms |
-| npm docs        |         1804 ms |        939 ms |
-| Wikipedia table |          613 ms |        291 ms |
-| WCAG            |          437 ms |        258 ms |
-| MDN             |          229 ms |        127 ms |
-| GOV.UK          |           53 ms |         36 ms |
+| Page            | axe-core | fast-axe-core |
+| --------------- | -------: | ------------: |
+| GitHub          |  3188 ms |       1730 ms |
+| npm docs        |  1981 ms |       1196 ms |
+| Wikipedia table |   699 ms |        381 ms |
+| WCAG            |   511 ms |        353 ms |
+| MDN             |   258 ms |        163 ms |
+| GOV.UK          |    58 ms |         45 ms |
 
-Loading the script into a page takes about 17 ms instead of 35 ms.
+Loading the script into a page takes about 20 ms instead of 38 ms.
 
 ## What is different
 
+- 113 open axe-core issues are fixed and 11 are partly fixed. [This list](doc/fixed-axe-issues.md) names them. Some fixes find new problems on a page, and some remove false ones.
+- `aria-hidden-body` is deprecated and off, because browsers ignore `aria-hidden` on the `body` of a page.
+- `aria-required-attr` passes `role="heading"` without `aria-level`, as axe-core's maintainers decided, because it counts as level 2. The W3C test example for this still expects a failure, so `test:act` skips that example.
+- While a modal dialog is open, rules about the page itself, such as `html-has-lang` and `document-title`, still run. axe-core skips them on pages without frames.
+- It has the fixes that axe-core merged after 4.14.1, up to its commit `a2d21d2`.
 - It needs Chrome 111, Firefox 115 or Safari 16.4, or newer. It needs Node.js 18 or newer.
-- A form control named like a DOM method, such as `<button name="getBoundingClientRect">`, makes some axe-core rules crash and report `incomplete`. Here the same rule can finish, or name another step in its error.
+- A form control named like a DOM property, such as `<input name="style">` or `<input name="parentNode">`, makes axe-core crash, hang or skip the content of the form. Here the form is tested like any other.
+- When axe-core fails or times out in a frame, the whole run fails. Here `frame-tested` reports that frame as `incomplete`, unless that rule is off or `debug` is on. `heading-order` passes the first heading after a frame without results, also with `iframes: false`.
+- When a stylesheet answers with an error status, `css-orientation-lock` is `incomplete` instead of `passes`. A lock found in another stylesheet is still a violation.
+- Transparent text with a visible `-webkit-text-stroke`, or with a background clipped to the text, counts as visible, and text in an SVG is visible when its `fill` or `stroke` is. axe-core looks only at the text color and the shadow.
+- `runOnly: '<all>'` runs every rule.
+- `axe.runVirtualRule()` works for rules that search the whole page, such as `landmark-no-duplicate-main`.
+- In jsdom, `object-alt` gives a result instead of an error.
+- When an element throws while axe-core reads the page, the error names that element.
+- `axe.run()` finishes when fake timers are installed after the script is loaded.
 - In WebKit, color contrast results for large pages with overlapping elements change from run to run in axe-core. They still do here, but not always in the same way.
+- The check data of `duplicate-id`, `duplicate-id-active` and `duplicate-id-aria` is an object, not a string. Its `id` holds the id.
 - Classes exported by axe-core, such as `axe.AbstractVirtualNode`, are native classes. Code compiled to ES5 can't extend them.
 - `sri-history.json` is not included, because its hashes are for the axe-core files.
 
@@ -63,8 +77,8 @@ Needs [Bun](https://bun.sh) 1.5.0. Node.js is not needed.
 bun install
 bun run build
 bun run playwright-core install chromium firefox webkit
-bun run test:parity   # same results as axe-core on fixed pages, in 3 browsers
-bun run fuzz          # same results as axe-core on random pages
+bun run test:parity   # compares with axe-core on fixed pages, in 3 browsers
+bun run fuzz          # compares two builds on random pages, see AGENTS.md
 bun run test:unit     # the axe-core tests
 ```
 

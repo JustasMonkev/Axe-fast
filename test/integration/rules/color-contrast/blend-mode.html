@@ -1,0 +1,33 @@
+<div style="background: #fff">
+  <p id="pass1" style="color: #fff; mix-blend-mode: difference">
+    White text that is painted black
+  </p>
+</div>
+<div style="background: #ddd">
+  <p id="pass2" style="color: #666; mix-blend-mode: multiply">
+    Gray text that is painted darker
+  </p>
+</div>
+<div style="background: #222">
+  <p id="fail1" style="color: #fff; mix-blend-mode: soft-light">
+    White text that is painted dark gray
+  </p>
+</div>
+<div style="background: #000">
+  <p id="canttell1" style="color: #fff; mix-blend-mode: multiply">
+    White text that is painted black on black
+  </p>
+</div>
+<div style="position: relative; background: #4080c0">
+  <div
+    style="
+      position: absolute;
+      inset: 0;
+      background: #c0c0c0;
+      mix-blend-mode: multiply;
+    "
+  ></div>
+  <p id="fail2" style="position: relative; color: rgb(255 255 0 / 50%)">
+    Half transparent text over a blended layer
+  </p>
+</div>

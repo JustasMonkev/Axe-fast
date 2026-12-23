@@ -5,8 +5,14 @@
     "impact": "minor",
     "messages": {
       "pass": "Element has text that is visible to screen readers",
-      "fail": "Element does not have text that is visible to screen readers",
-      "incomplete": "Unable to determine if element has children"
+      "fail": {
+        "default": "Element does not have text that is visible to screen readers",
+        "noAltText": "Element content has no text or alt-text available for screen readers"
+      },
+      "incomplete": {
+        "default": "Unable to determine if element has children",
+        "cssSymbol": "Element's only text is a symbol or single letter added with CSS, which screen readers may not announce"
+      }
     }
   }
 }

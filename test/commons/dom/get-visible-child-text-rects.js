@@ -56,6 +56,49 @@ describe('dom.getVisibleChildTextRects', () => {
     assert.deepEqual(actual, [node.getBoundingClientRect()]);
   });
 
+  it('filters out the rect of white space hanging at the end of a wrapped pre-wrap line', () => {
+    fixtureSetup(html`
+      <div style="width: 11.5ch; font: 10px/1 monospace">
+        <span id="target" style="white-space: pre-wrap">Hello world hello</span>
+      </div>
+    `);
+    const node = fixture.querySelector('#target');
+    const range = document.createRange();
+    range.setStart(node.firstChild, 11);
+    range.setEnd(node.firstChild, 12);
+    const spaceRect = range.getBoundingClientRect();
+    const actual = getVisibleChildTextRects(node);
+
+    assert.lengthOf(actual, 2, 'one rect per line');
+    actual.forEach(rect => {
+      const isSpaceRect =
+        rect.left >= spaceRect.left - 0.5 &&
+        rect.right <= spaceRect.right + 0.5;
+      assert.isFalse(isSpaceRect, 'no rect holds only the hanging space');
+    });
+  });
+
+  it('keeps every text rect of a pre-wrap line with mixed text directions', () => {
+    fixtureSetup(html`
+      <div style="font: 10px/1 monospace">
+        <span id="target" style="white-space: pre-wrap"
+          >Hello שלום 123 world</span
+        >
+      </div>
+    `);
+    const node = fixture.querySelector('#target');
+    const range = document.createRange();
+    range.selectNodeContents(node.firstChild);
+    const textWidth = [...range.getClientRects()]
+      .filter(rect => rect.width >= 20)
+      .reduce((sum, rect) => sum + rect.width, 0);
+    const width = getVisibleChildTextRects(node)
+      .filter(rect => rect.width >= 20)
+      .reduce((sum, rect) => sum + rect.width, 0);
+
+    assert.equal(width, textWidth);
+  });
+
   it('changes rect size based on overflow of parent', () => {
     fixtureSetup(html`
       <div style="overflow: hidden; width: 10px;">
@@ -136,5 +179,18 @@ describe('dom.getVisibleChildTextRects', () => {
     const expected = new DOMRect(rect.left, rect.top, 25, rect.height);
 
     assertRectsEqual(actual, [expected]);
+  });
+
+  it('returns text rects a scroll region can bring into view of overflow: hidden', () => {
+    fixtureSetup(html`
+      <div style="overflow: hidden; height: 100px">
+        <div style="overflow: auto; height: 100px">
+          <div style="height: 1000px"></div>
+          <span id="target">Hello World</span>
+        </div>
+      </div>
+    `);
+    const node = fixture.querySelector('#target');
+    assertRectsEqual(getVisibleChildTextRects(node), getClientRects(node));
   });
 });

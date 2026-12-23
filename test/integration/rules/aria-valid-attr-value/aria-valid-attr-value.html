@@ -10,7 +10,14 @@
   <div aria-busy="blah" id="violation5">hi</div>
 
   <div aria-checked="stuff" id="violation6">hi</div>
-  <div aria-controls="stuff" id="violation7">hi</div>
+  <div
+    role="combobox"
+    aria-controls="stuff"
+    aria-expanded="true"
+    id="violation7"
+  >
+    hi
+  </div>
   <div aria-disabled="stuff" id="violation10">hi</div>
   <div aria-dropeffect="stuff" id="violation11">hi</div>
   <div aria-expanded="stuff" id="violation12">hi</div>
@@ -23,7 +30,9 @@
   <div aria-live="stuff" id="violation20">hi</div>
   <div aria-multiline="stuff" id="violation21">hi</div>
   <div aria-multiselectable="stuff" id="violation22">hi</div>
-  <div aria-owns="stuff" id="violation23">hi</div>
+  <div role="combobox" aria-owns="stuff" aria-expanded="true" id="violation23">
+    hi
+  </div>
   <div aria-posinset="stuff" id="violation24">hi</div>
   <div aria-pressed="stuff" id="violation25">hi</div>
   <div aria-readonly="stuff" id="violation26">hi</div>
@@ -35,10 +44,6 @@
   <div aria-valuemax="stuff" id="violation32">hi</div>
   <div aria-valuemin="stuff" id="violation33">hi</div>
   <div aria-valuenow="stuff" id="violation34">hi</div>
-  <div aria-errormessage="violation35-ref" aria-invalid="true" id="violation35">
-    hi
-  </div>
-  <div id="violation35-ref"></div>
   <!-- don't allow empty aria-valuetext -->
 
   <div aria-level="0" id="violation36">hi</div>
@@ -392,6 +397,11 @@
   <div id="ref">Hi</div>
   <div id="ref2">Hi2</div>
 
+  <button aria-controls="stuff" id="pass201">hi</button>
+  <div role="tab" aria-controls="stuff" id="pass202">hi</div>
+  <div role="combobox" aria-controls="stuff" id="pass203">hi</div>
+  <div role="combobox" aria-owns="stuff" id="pass204">hi</div>
+
   <div aria-describedby="stuff" id="incomplete1">hi</div>
   <div aria-current="stage" id="incomplete2">hi</div>
   <div aria-labelledby="stuff" id="incomplete3">hi</div>
@@ -403,6 +413,42 @@
   <div id="incomplete9" aria-controls="stuff" aria-haspopup="true">
     May have injected html to control dynamically later, who knows!
   </div>
+  <div
+    aria-errormessage="incomplete14-ref"
+    aria-invalid="true"
+    id="incomplete14"
+  >
+    hi
+  </div>
+  <div id="incomplete14-ref"></div>
+  <form>
+    <div role="alert">The form has 1 error: Enter your name</div>
+    <input id="pass205" aria-invalid="true" aria-errormessage="pass205-ref" />
+    <div id="pass205-ref">Enter your name</div>
+    <input
+      id="incomplete15"
+      aria-invalid="true"
+      aria-errormessage="incomplete15-ref"
+    />
+    <div id="incomplete15-ref">Enter your phone number</div>
+    <div role="status">Required fields are marked with *</div>
+    <input
+      id="incomplete16"
+      aria-invalid="true"
+      aria-errormessage="incomplete16-ref"
+    />
+    <div id="incomplete16-ref">Required</div>
+  </form>
+  <input id="pass206" aria-invalid="true" aria-errormessage="pass206-ref" />
+  <div role="status"><div id="pass206-ref">Enter your email</div></div>
+  <div role="switch" id="incomplete10" aria-checked="mixed">I'm off</div>
+  <div id="incomplete11" aria-owns="stuff">hi</div>
+  <div id="incomplete12" role="tab" aria-controls="stuff" aria-selected="true">
+    hi
+  </div>
+  <button id="incomplete13" aria-controls="stuff" aria-expanded="true">
+    hi
+  </button>
 </div>
 
 <testutils-element

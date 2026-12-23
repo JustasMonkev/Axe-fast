@@ -5,8 +5,8 @@
   "metadata": {
     "impact": "serious",
     "messages": {
-      "pass": "Element's title attribute is unique",
-      "fail": "Element's title attribute is not unique"
+      "pass": "Element's accessible name is unique, or is only shared with frames that have the same source",
+      "fail": "Element shares its accessible name with a frame that may have different content"
     }
   }
 }

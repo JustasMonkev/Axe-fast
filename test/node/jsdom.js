@@ -53,6 +53,33 @@ describe('jsdom axe-core', () => {
       });
   });
 
+  it('should run object-alt', async () => {
+    const dom = new jsdom.JSDOM(
+      '<html lang="en"><body><object data="x.mp4"></object></body></html>'
+    );
+    const results = await axe.run(dom.window.document.documentElement, {
+      runOnly: ['object-alt']
+    });
+    assert.strictEqual(results.incomplete.length, 0);
+    assert.strictEqual(results.violations.length, 1);
+  });
+
+  it('should ignore aria-owns on an editable element', async () => {
+    for (const value of ['', 'TRUE', 'plaintext-only']) {
+      const dom = new jsdom.JSDOM(
+        `<div contenteditable="${value}" aria-owns="popup"></div>
+        <div aria-hidden="true">
+          <div id="popup"><button>Close</button></div>
+        </div>`
+      );
+      const { incomplete } = await axe.run(
+        dom.window.document.documentElement,
+        { runOnly: ['aria-hidden-focus'] }
+      );
+      assert.strictEqual(incomplete.length, 1);
+    }
+  });
+
   describe('audit', () => {
     const audit = axe._audit;
 

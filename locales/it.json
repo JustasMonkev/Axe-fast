@@ -189,10 +189,6 @@
       "description": "Assicurati che gli elementi <iframe> e <frame> contengano lo script axe-core",
       "help": "I frames devono essere testate con axe-core"
     },
-    "frame-title-unique": {
-      "description": "Assicurati che gli elementi <iframe> e <frame> contengano un attributo title univoco",
-      "help": "I frames devono avere un attributo title univoco"
-    },
     "frame-title": {
       "description": "Assicurati che gli elementi <iframe> e <frame> abbiano un nome accessibile",
       "help": "I frames devono avere un nome accessibile"
@@ -928,21 +924,17 @@
       "incomplete": "L'elemento a cui lo skip link punta deve diventare visibile quando attivato",
       "fail": "L'elemento a cui lo skip link punta non esiste"
     },
-    "unique-frame-title": {
-      "pass": "L'attributo title dell'elemento è univoco",
-      "fail": "L'attributo title dell'elemento non è univoco"
-    },
     "duplicate-id-active": {
       "pass": "Il documento non ha elementi attivi che condividono lo stesso attributo id",
-      "fail": "Il documento ha elementi attivi con lo stesso attributo id: ${data}"
+      "fail": "Il documento ha elementi attivi con lo stesso attributo id: ${data.id}"
     },
     "duplicate-id-aria": {
       "pass": "Il documento non ha elementi referenziati con ARIA o etichette che condividono lo stesso attributo id",
-      "fail": "Il documento ha più elementi referenziati con ARIA con lo stesso attributo id: ${data}"
+      "fail": "Il documento ha più elementi referenziati con ARIA con lo stesso attributo id: ${data.id}"
     },
     "duplicate-id": {
       "pass": "Il documento non ha elementi statici che condividono lo stesso attributo id",
-      "fail": "Il documento ha più elementi statici con lo stesso attributo id: ${data}"
+      "fail": "Il documento ha più elementi statici con lo stesso attributo id: ${data.id}"
     },
     "aria-label": {
       "pass": "L'attributo aria-label esiste e non è vuoto",
@@ -1010,7 +1002,10 @@
         "default": "L'elemento non ha un attributo value",
         "has-label": "L'elemento ha un attributo value non vuoto"
       },
-      "fail": "L'elemento ha un attributo value e l'attributo value è vuoto"
+      "fail": {
+        "default": "L'elemento ha un attributo value e l'attributo value è vuoto",
+        "has-label": "L'elemento ha un attributo value non vuoto"
+      }
     },
     "non-empty-placeholder": {
       "pass": "L'elemento ha un attributo placeholder",

@@ -8,7 +8,7 @@ describe('dom.getModalDialog', () => {
     fixture.innerHTML = html` <dialog id="target"><span>Hello</span></dialog> `;
     document.querySelector('#target').showModal();
     const tree = flatTreeSetup(fixture);
-    const vNode = axe.utils.querySelectorAll(tree, '#target')[0];
+    const vNode = axe.commons.dom.queryDom(tree, '#target')[0];
 
     assert.equal(getModalDialog(), vNode);
   });
@@ -30,6 +30,70 @@ describe('dom.getModalDialog', () => {
   it('returns null when there is no dialog', () => {
     fixture.innerHTML = html` <div>World</div> `;
     flatTreeSetup(fixture);
+
+    assert.isNull(getModalDialog());
+  });
+
+  it('returns null for a nonmodal dialog overlapping a shadow host outside a partial tree', () => {
+    const container = document.createElement('div');
+    container.setHTMLUnsafe(html`
+      <div
+        style="position: fixed; left: 0; top: 0; width: 200px; height: 200px"
+      >
+        <template shadowrootmode="open">
+          <span style="display: block; width: 200px; height: 200px">
+            Outside tree
+          </span>
+        </template>
+      </div>
+    `);
+    const host = container.firstElementChild;
+    fixture.before(host);
+
+    try {
+      assert.exists(host.shadowRoot);
+      fixture.innerHTML = html`
+        <style>
+          #target {
+            margin: 0;
+            position: fixed;
+            left: 110px;
+            top: 10px;
+            width: 80px;
+            height: 50px;
+            z-index: 2;
+          }
+        </style>
+        <iframe tabindex="-1"></iframe>
+        <dialog id="target"><button>Close</button></dialog>
+        <div>World</div>
+      `;
+      fixture.querySelector('#target').show();
+      axe.setup(fixture);
+
+      assert.isNull(getModalDialog());
+    } finally {
+      host.remove();
+    }
+  });
+
+  it('returns null for a nonmodal dialog in a detached document fragment', () => {
+    const fragment = document.createDocumentFragment();
+    const root = document.createElement('div');
+    root.innerHTML = '<dialog open>Detached</dialog>';
+    fragment.appendChild(root);
+    axe.setup(root);
+
+    assert.isNull(getModalDialog());
+  });
+
+  it('returns null for a tree without elements', () => {
+    const vNode = new axe.SerialVirtualNode({
+      nodeName: 'dialog',
+      attributes: { open: '' }
+    });
+    vNode.children = [];
+    axe._tree = [vNode];
 
     assert.isNull(getModalDialog());
   });
@@ -98,7 +162,7 @@ describe('dom.getModalDialog', () => {
       `;
       document.querySelector('#target').showModal();
       const tree = flatTreeSetup(fixture);
-      const vNode = axe.utils.querySelectorAll(tree, '#target')[0];
+      const vNode = axe.commons.dom.queryDom(tree, '#target')[0];
 
       assert.equal(getModalDialog(), vNode);
     });
@@ -140,7 +204,7 @@ describe('dom.getModalDialog', () => {
       document.querySelector('#scroll-target').scrollIntoView();
       document.querySelector('#target').showModal();
       const tree = flatTreeSetup(fixture);
-      const vNode = axe.utils.querySelectorAll(tree, '#target')[0];
+      const vNode = axe.commons.dom.queryDom(tree, '#target')[0];
 
       assert.equal(getModalDialog(), vNode);
     });
@@ -158,7 +222,7 @@ describe('dom.getModalDialog', () => {
       `;
       document.querySelector('#target').showModal();
       const tree = flatTreeSetup(fixture);
-      const vNode = axe.utils.querySelectorAll(tree, '#target')[0];
+      const vNode = axe.commons.dom.queryDom(tree, '#target')[0];
 
       assert.equal(getModalDialog(), vNode);
     });
@@ -178,7 +242,7 @@ describe('dom.getModalDialog', () => {
       `;
       document.querySelector('#target').showModal();
       const tree = flatTreeSetup(fixture);
-      const vNode = axe.utils.querySelectorAll(tree, '#target')[0];
+      const vNode = axe.commons.dom.queryDom(tree, '#target')[0];
 
       assert.equal(getModalDialog(), vNode);
     });

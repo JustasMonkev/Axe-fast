@@ -15,7 +15,18 @@
     ["#fail11"],
     ["#fail12"],
     ["#fail13"],
-    ["#fail14"]
+    ["#fail14"],
+    ["#fail15"],
+    ["#fail16"],
+    ["#fail17"],
+    ["#fail18"],
+    ["#fail19"],
+    ["#fail20"],
+    ["#empty-label-placeholder-for"],
+    ["#empty-label-placeholder-wrap"],
+    ["#empty-label-title-for"],
+    ["#empty-label-title-wrap"],
+    ["#empty-label-reference"]
   ],
   "passes": [
     ["#pass1"],
@@ -34,6 +45,11 @@
     ["#pass14"],
     ["#pass15"],
     ["#pass16"],
-    ["#pass17"]
+    ["#pass17"],
+    ["#pass18"],
+    ["#pass19"],
+    ["#empty-aria-label"],
+    ["#empty-aria-labelledby"],
+    ["#empty-label-aria-label"]
   ]
 }

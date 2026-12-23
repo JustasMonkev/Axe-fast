@@ -18,19 +18,21 @@ describe('duplicate-id', () => {
         .getCheckEvaluate('duplicate-id')
         .call(checkContext, node, undefined, new axe.VirtualNode(node))
     );
-    assert.equal(checkContext._data, node.id);
+    assert.deepEqual(checkContext._data, { id: node.id });
     assert.deepEqual(checkContext._relatedNodes, []);
   });
 
   it('should return false if there are multiple elements with an ID', () => {
-    fixture.innerHTML = '<div id="target"></div><div id="target"></div>';
+    axe.testUtils.fixtureSetup(
+      '<div id="target"></div><div id="target"></div>'
+    );
     const node = fixture.querySelector('#target');
     assert.isFalse(
       axe.testUtils
         .getCheckEvaluate('duplicate-id')
-        .call(checkContext, node, undefined, new axe.VirtualNode(node))
+        .call(checkContext, node, undefined, axe.utils.getNodeFromTree(node))
     );
-    assert.equal(checkContext._data, node.id);
+    assert.deepEqual(checkContext._data, { id: node.id });
     assert.deepEqual(checkContext._relatedNodes, [node.nextSibling]);
   });
 
@@ -43,6 +45,73 @@ describe('duplicate-id', () => {
       ]),
       [{ data: 'a' }, { data: 'b' }]
     );
+  });
+
+  it('should remove duplicates when data is an object with id', () => {
+    assert.deepEqual(
+      checks['duplicate-id'].after([
+        { data: { id: 'a' } },
+        { data: { id: 'b', messageKey: 'hidden' } },
+        { data: { id: 'b' } }
+      ]),
+      [{ data: { id: 'a' } }, { data: { id: 'b', messageKey: 'hidden' } }]
+    );
+  });
+
+  [
+    [
+      'some elements are',
+      '<p id="target" hidden></p><p id="target"></p><p id="target"></p>'
+    ],
+    [
+      'other elements are',
+      '<p id="target"></p><p id="target" style="display: none"></p>'
+    ],
+    [
+      'all elements are',
+      '<p id="target" hidden></p><p id="target" aria-hidden="true"></p>'
+    ],
+    [
+      'an element without a slot is',
+      '<p id="target"></p><div><template shadowrootmode="open"></template><p id="target"></p></div>'
+    ]
+  ].forEach(([title, content]) => {
+    it(`should use the hidden message when ${title} hidden`, () => {
+      axe.testUtils.fixtureSetup(content, { shadow: true });
+      const node = fixture.querySelector('#target');
+      assert.isFalse(
+        axe.testUtils
+          .getCheckEvaluate('duplicate-id-aria')
+          .call(checkContext, node, undefined, axe.utils.getNodeFromTree(node))
+      );
+      assert.deepEqual(checkContext._data, {
+        id: 'target',
+        messageKey: 'hidden'
+      });
+      assert.include(
+        axe.utils.getCheckMessage(
+          'duplicate-id-aria',
+          'fail',
+          checkContext._data
+        ),
+        'target. Hidden elements'
+      );
+    });
+  });
+
+  it('should look up the elements with an id once', () => {
+    axe.testUtils.fixtureSetup('<p id="target"></p><p id="target"></p>');
+    const spy = sinon.spy(document, 'querySelectorAll');
+    try {
+      for (const vNode of axe.utils.querySelectorAll(axe._tree, '#target')) {
+        axe.testUtils
+          .getCheckEvaluate('duplicate-id')
+          .call(checkContext, vNode.actualNode, undefined, vNode);
+      }
+      assert.equal(spy.withArgs('[id="target"]').callCount, 1);
+    } finally {
+      spy.restore();
+    }
   });
 
   it('should ignore empty ids', () => {

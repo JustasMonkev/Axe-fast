@@ -242,6 +242,8 @@ declare namespace axe {
   interface HtmlElmsVariant {
     contentTypes?: HtmlContentTypes[];
     allowedRoles: boolean | string[];
+    ariaAttrsFromRole?: string;
+    additionalAriaAttrs?: string[];
     noAriaAttrs?: boolean;
     shadowRoot?: boolean;
     implicitAttrs?: { [key: string]: string };
@@ -504,6 +506,7 @@ declare namespace axe {
   interface Dom {
     isFocusable: (node: Element | VirtualNode) => boolean;
     isNativelyFocusable: (node: Element | VirtualNode) => boolean;
+    isVisibleOnScreen: (node: Element | VirtualNode) => boolean;
     getNodeGrid: (node: Node | VirtualNode) => Grid;
   }
 

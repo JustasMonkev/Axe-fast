@@ -132,6 +132,132 @@ describe('dom.isInTextBlock', () => {
     assert.isFalse(isInTextBlock(link));
   });
 
+  it('ignore text in the block coming before a br inside the element', () => {
+    fixtureSetup(html`
+      <p>
+        Some paragraph with text
+        <a href="" id="link"><br />link</a>
+      </p>
+    `);
+    const link = document.getElementById('link');
+    assert.isFalse(isInTextBlock(link));
+  });
+
+  it('ignore text in the block coming before a nested br inside the element', () => {
+    fixtureSetup(html`
+      <p>
+        Some paragraph with text
+        <a href="" id="link"
+          ><span> <br /></span>link</a
+        >
+      </p>
+    `);
+    const link = document.getElementById('link');
+    assert.isFalse(isInTextBlock(link));
+  });
+
+  it('ignore text in the block coming before an hr inside the element', () => {
+    fixtureSetup(html`
+      <div>
+        Some paragraph with text
+        <a href="" id="link"
+          ><hr />
+          link</a
+        >
+      </div>
+    `);
+    const link = document.getElementById('link');
+    assert.isFalse(isInTextBlock(link));
+  });
+
+  it('ignore text in the block coming after a br at the end of the element', () => {
+    fixtureSetup(html`
+      <p>
+        <a href="" id="link">link<br /></a>
+        Some paragraph with text
+      </p>
+    `);
+    const link = document.getElementById('link');
+    assert.isFalse(isInTextBlock(link));
+  });
+
+  it('returns true if the br inside the element is between its text', () => {
+    fixtureSetup(html`
+      <p>
+        Some paragraph with text
+        <a href="" id="link">link<br />text</a>
+      </p>
+    `);
+    const link = document.getElementById('link');
+    assert.isTrue(isInTextBlock(link));
+  });
+
+  it('does not treat a br at the end of the element as a break before it', () => {
+    const link = queryFixture(html`
+      <p>
+        Some paragraph with text
+        <a href="" id="target">link<br /></a>
+      </p>
+    `);
+    assert.isTrue(isInTextBlock(link));
+  });
+
+  it('treats a br inside another inline widget as a line break', () => {
+    const link = queryFixture(html`
+      <p>
+        Some paragraph with text
+        <a href=""><br />other</a> <a href="" id="target">link</a>
+      </p>
+    `);
+    assert.isFalse(isInTextBlock(link));
+  });
+
+  it('returns true if there is an image before the br inside the element', () => {
+    const link = queryFixture(html`
+      <p>
+        Some paragraph with text
+        <a href="" id="target"
+          ><img role="none" alt="" width="10" height="10" /><br />link</a
+        >
+      </p>
+    `);
+    assert.isTrue(isInTextBlock(link));
+  });
+
+  it('returns true if the br inside the element is hidden', () => {
+    const link = queryFixture(html`
+      <p>
+        Some paragraph with text
+        <a href="" id="target"><br style="display: none" />link</a>
+      </p>
+    `);
+    assert.isTrue(isInTextBlock(link));
+  });
+
+  it('returns true if visually hidden text is at the edge of the element', () => {
+    const link = queryFixture(html`
+      <p>
+        <a href="" id="target"
+          >link<span style="position: absolute; clip: rect(0, 0, 0, 0)">
+            new window</span
+          ></a
+        >
+        Some paragraph with text
+      </p>
+    `);
+    assert.isTrue(isInTextBlock(link));
+  });
+
+  it('returns true for a br inside an inline-block element', () => {
+    const button = queryFixture(html`
+      <p>
+        Some paragraph with text
+        <button id="target"><br />button</button>
+      </p>
+    `);
+    assert.isTrue(isInTextBlock(button, { includeInlineBlock: true }));
+  });
+
   it('ignores text inside inline widgets and components', () => {
     fixtureSetup(html`
       <p>
@@ -202,6 +328,20 @@ describe('dom.isInTextBlock', () => {
     assert.isFalse(isInTextBlock(link));
   });
 
+  ['style', 'script', 'noscript'].forEach(nodeName => {
+    it(`ignores ${nodeName} tags inside the link`, () => {
+      const link = queryFixture(`
+        <p>
+          Some paragraph with text
+          <a href="" id="target">
+            link<${nodeName}>/* some code that is longer than the text */</${nodeName}>
+          </a>
+        </p>
+      `);
+      assert.isTrue(isInTextBlock(link));
+    });
+  });
+
   it('can reach outside a shadow tree', () => {
     const div = document.createElement('div');
     div.innerHTML = 'Some paragraph with text <span></span> ';
@@ -231,6 +371,63 @@ describe('dom.isInTextBlock', () => {
     shadow.innerHTML = html`
       <p>
         Some paragraph with text <slot></slot> <a href="" id="link">link</a>
+      </p>
+    `;
+    fixtureSetup(div);
+
+    const link = shadow.querySelector('#link');
+    assert.isFalse(isInTextBlock(link));
+  });
+
+  [
+    'display: inline-block',
+    'display: inline-flex',
+    'display: inline-table',
+    'float: left'
+  ].forEach(style => {
+    it(`does not treat a br in a child with "${style}" as a break before the element`, () => {
+      const link = queryFixture(html`
+        <p>
+          Some paragraph with text
+          <a href="" id="target"
+            ><span style="${style}"><br />x</span> link</a
+          >
+        </p>
+      `);
+      assert.isTrue(isInTextBlock(link));
+    });
+
+    it(`does not treat a br in a child with "${style}" as a break after the element`, () => {
+      const link = queryFixture(html`
+        <p>
+          <a href="" id="target"
+            >link <span style="${style}">x<br /></span
+          ></a>
+          Some paragraph with text
+        </p>
+      `);
+      assert.isTrue(isInTextBlock(link));
+    });
+  });
+
+  it('does not treat a br in an inline-table link as a line break', () => {
+    const link = queryFixture(html`
+      <p>
+        Some paragraph with text
+        <a href="" id="target" style="display: inline-table"><br />link</a>
+      </p>
+    `);
+    assert.isTrue(isInTextBlock(link));
+  });
+
+  it('treats a slotted br at the start of the element as a line break', () => {
+    const div = document.createElement('div');
+    div.innerHTML = '<br>link';
+    const shadow = div.attachShadow({ mode: 'open' });
+    shadow.innerHTML = html`
+      <p>
+        Some paragraph with text
+        <a href="" id="link"><slot></slot></a>
       </p>
     `;
     fixtureSetup(div);

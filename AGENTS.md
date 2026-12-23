@@ -1,10 +1,12 @@
 # fast-axe-core
 
-A copy of [axe-core](https://github.com/dequelabs/axe-core) 4.14.1 that runs faster. `lib/` is axe-core's code with speed changes on top.
+A copy of [axe-core](https://github.com/dequelabs/axe-core) 4.14.1 that runs faster and has reported bugs fixed. `lib/` is axe-core's code with those changes on top.
 
-**The one promise:** `axe.run()` gives the same result as `axe-core` of the same version. A faster function that changes a result is a bug. The few allowed differences are listed in `README.md` under "What is different".
+**The one promise:** `axe.run()` gives the same result as `axe-core`, except where a bug reported to axe-core is fixed. A speed change that changes a result is a bug. `README.md` ("What is different") and `doc/fixed-axe-issues.md` list the differences.
 
-Rules, messages, locales and the public API come from axe-core. Do not add or change them here: send those changes to axe-core and merge its next release.
+A fix needs an open axe-core issue with a clear right answer: from its maintainers, a specification or what browsers do. Leave out what the maintainers have not decided. Do not add rules. Add a test that fails without the fix, a line in `doc/fixed-axe-issues.md`, and the outcome to `fixedInThisPackage` in `parity.test.mjs` if that test meets it.
+
+In commit messages, write "axe issue 123" and never a link or `#123`, because GitHub would post a note on that issue.
 
 ## Commands
 
@@ -14,7 +16,7 @@ Use Bun only. `packageManager` in `package.json` sets the version. `bunfig.toml`
 | ------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `bun run build`                                   | Builds `axe.js` and `axe.min.js`. All tests use these files, so build first.   |
 | `bun run test:parity`                             | Compares with `axe-core` on fixed pages, in Chromium, Firefox and WebKit.      |
-| `bun run fuzz`                                    | Compares with `axe-core` on random pages.                                      |
+| `bun run fuzz`                                    | Compares two builds on random pages. Without builds it uses `axe-core`.        |
 | `bun run test:unit`                               | axe-core's unit and rule tests. Needs Chrome.                                  |
 | `bun run test:unit:commons`                       | One group. Others: `core`, `checks`, `rule-matches`, `api`, `integration`, ... |
 | `bun run test:unit --files 'test/core/base/*.js'` | Some files.                                                                    |
@@ -35,7 +37,7 @@ Use Bun only. `packageManager` in `package.json` sets the version. `bunfig.toml`
 
 1. `bun run build`
 2. `bun run test:parity`
-3. `bun run fuzz --browser=all`
+3. `bun run fuzz --browser=all stock=old.js mine=axe.js`, where `old.js` is a copy of `axe.js` from before the change. Without `stock=`, it also reports every fixed bug.
 4. The `test:unit:*` group for the folder you changed
 5. `bun run eslint` and `bun run fmt`
 
@@ -65,8 +67,12 @@ Import limits, checked by `bun run eslint`:
 - **Shared arrays.** A cached array must not reach code that changes it. `getExplicitLabels` returns a copy because `multiple-label-evaluate.js` adds to the array.
 - **Icon fonts.** Do not cache `hasRealTextChildren` in `color-contrast-matches.js`. Icon font detection counts how often it is asked about each font.
 - **Hostile pages.** A form control named `attributes` hides the real DOM property of its form. Page scripts can replace built-ins: prototype.js replaces `Array.from`, and its version returns nothing for a `Set` or `Map`, so spread those instead. Where axe-core survives that, this code must too.
+- **Empty labels.** Some browsers give a form control an empty name when its only label is empty, and ignore its title, placeholder, value and content. `hasOnlyEmptyLabels` finds these controls. A custom element can have any value in its own `labels` property, so read `labels` only from native controls.
+- **CSS text.** Icon fonts also use normal letters, so one letter or symbol from `::before` or `::after` is never a name. It needs review. An accent does not make it two letters, but a vowel sign, as in Hindi or Thai, does.
+- **Form-associated custom elements.** In an extension's isolated world `isFormAssociated` cannot see the element's definition. It then knows only the elements that have a captured label.
 - **Order in WebKit.** The stacking sort can compare elements in a way that has no single right order, so the answer depends on the input order. Do not change the order or the kind of array in `get-rect-stack.js` without `fuzz` in WebKit.
 - **jsdom.** Some versions treat `label[for="null"]` in their own way. That is why `get-explicit-labels.js` asks for it separately.
+- **Fallback roles.** In axe's own selectors (`matches`, `querySelectorAll`, rule selectors), `[role=x]` also matches when `x` is the first valid role in the attribute, in any letter case. This is unlike CSS. A list whose first valid role is a `doc-*` role counts as that role alone. As in axe-core, `tokenList` does not split at a single tab or newline. Keep `getFallbackRole` in `core/utils/matches.js` and `getExplicitRole` in step.
 - **Options in results.** `toolOptions` in the result holds the caller's options. Do not put internal settings in that object.
 - **Browser targets.** `.babelrc` sets Chrome 111, Firefox 115 and Safari 16.4. There are no polyfills, so do not use newer APIs in `lib/`.
 

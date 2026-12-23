@@ -143,7 +143,7 @@ describe('preload cssom integration test', function () {
       );
     });
 
-    it('throws if cross-origin stylesheet fail to load', done => {
+    it('marks a cross-origin stylesheet that fails to load as unread', done => {
       stylesForPage = [styleSheets.styleTagWithNonExistentImport];
       attachStylesheets(
         {
@@ -156,16 +156,13 @@ describe('preload cssom integration test', function () {
           }
           getPreloadCssom(root)
             .then(sheets => {
-              done(
-                new Error(
-                  `Expected getPreload to reject, but it resolved with ${JSON.stringify(sheets)}.`
-                )
+              assert.deepEqual(
+                sheets.map(({ isUnread, sheet }) => [isUnread, sheet]),
+                [[true, undefined]]
               );
-            })
-            .catch(e => {
-              assert.isDefined(e);
               done();
-            });
+            })
+            .catch(done);
         },
         root
       );

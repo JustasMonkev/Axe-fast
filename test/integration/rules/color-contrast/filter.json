@@ -1,0 +1,7 @@
+{
+  "description": "color-contrast filter test",
+  "rule": "color-contrast",
+  "violations": [["#fail1"], ["#fail2"]],
+  "passes": [["#pass1"], ["#pass2"]],
+  "incomplete": [["#canttell1"], ["#canttell2"]]
+}

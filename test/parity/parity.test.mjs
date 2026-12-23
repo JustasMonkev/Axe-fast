@@ -41,6 +41,13 @@ const documents = {
   layered: layeredPage,
   overlapping: overlappingPage
 };
+const fixedInThisPackage = {
+  dialog:
+    / (aria-hidden-body|landmark-one-main|page-has-heading-one) |^run 2 . (css-orientation-lock|document-title|html-has-lang|html-lang-valid) /,
+  layered: / aria-hidden-body /,
+  overlapping:
+    / (aria-hidden-body|color-contrast(-enhanced)? \w+ \["(\.description|text\[))/
+};
 const allRules = Object.fromEntries(
   stock.getRules().map(({ ruleId }) => [ruleId, { enabled: true }])
 );
@@ -55,8 +62,11 @@ const runOptions = [
 async function scan(browser, content, source) {
   const page = await browser.newPage();
   await page.route(/^https?:/, route => route.abort());
+  await page.addInitScript(() => {
+    window.setInterval = () => 0;
+  });
   await (content instanceof URL
-    ? page.goto(content.href)
+    ? page.goto(content.href, { waitUntil: 'networkidle' })
     : page.setContent(content));
   for (const frame of page.frames()) {
     await frame.evaluate(source);
@@ -77,10 +87,38 @@ async function scan(browser, content, source) {
   return results.map(result => ({ ...result, timestamp: undefined }));
 }
 
+function getOutcomes(result) {
+  return ['violations', 'incomplete', 'passes', 'inapplicable'].flatMap(type =>
+    result[type].flatMap(({ id, nodes }) =>
+      nodes.length
+        ? nodes.map(({ target }) => `${id} ${type} ${JSON.stringify(target)}`)
+        : `${id} ${type}`
+    )
+  );
+}
+
+function getDifferences(actualRuns, expectedRuns) {
+  return actualRuns.flatMap((actualRun, run) => {
+    const actual = getOutcomes(actualRun);
+    const expected = getOutcomes(expectedRuns[run]);
+    return [
+      ...actual
+        .filter(outcome => !expected.includes(outcome))
+        .map(outcome => `run ${run} + ${outcome}`),
+      ...expected
+        .filter(outcome => !actual.includes(outcome))
+        .map(outcome => `run ${run} - ${outcome}`)
+    ];
+  });
+}
+
 test('has the version and rules of axe-core', () => {
   for (const build of builds) {
     assert.equal(build.version, stock.version);
-    assert.deepEqual(build.getRules(), stock.getRules());
+    assert.deepEqual(
+      build.getRules().map(({ ruleId }) => ruleId),
+      stock.getRules().map(({ ruleId }) => ruleId)
+    );
   }
 });
 
@@ -95,18 +133,23 @@ test('loads where a window has events but no document', () => {
 
 describe('same results', { concurrency: true }, () => {
   for (const browserType of [chromium, firefox, webkit]) {
-    test(`returns the results of axe-core in ${browserType.name()}, also after the page changes`, async () => {
+    test(`returns the outcomes of axe-core apart from the fixed bugs in ${browserType.name()}, also after the page changes`, async () => {
       const browser = await browserType.launch();
       try {
-        for (const content of Object.values(documents)) {
+        for (const [name, content] of Object.entries(documents)) {
           const expected = await scan(browser, content, stock.source);
           assert.notEqual(expected[0].violations.length, 0);
-          for (const build of builds) {
-            assert.deepEqual(
-              await scan(browser, content, build.source),
-              expected
-            );
-          }
+          const [full, minified] = [
+            await scan(browser, content, builds[0].source),
+            await scan(browser, content, builds[1].source)
+          ];
+          assert.deepEqual(minified, full);
+          assert.deepEqual(
+            getDifferences(full, expected).filter(
+              difference => !fixedInThisPackage[name].test(difference)
+            ),
+            []
+          );
         }
       } finally {
         await browser.close();

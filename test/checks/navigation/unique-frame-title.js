@@ -13,7 +13,7 @@ describe('unique-frame-title', () => {
         .getCheckEvaluate('unique-frame-title')
         .call(checkContext, null, {}, vNode)
     );
-    assert.equal(checkContext._data, 'bananas');
+    assert.deepEqual(checkContext._data, { name: 'bananas', url: null });
   });
 
   it('should convert text to lower case', () => {
@@ -23,7 +23,7 @@ describe('unique-frame-title', () => {
     axe.testUtils
       .getCheckEvaluate('unique-frame-title')
       .call(checkContext, null, {}, vNode);
-    assert.equal(checkContext._data, 'app le');
+    assert.deepEqual(checkContext._data, { name: 'app le', url: null });
   });
 
   it('should take out space differences', () => {
@@ -31,6 +31,43 @@ describe('unique-frame-title', () => {
     axe.testUtils
       .getCheckEvaluate('unique-frame-title')
       .call(checkContext, null, {}, vNode);
-    assert.equal(checkContext._data, 'apple');
+    assert.deepEqual(checkContext._data, { name: 'apple', url: null });
+  });
+
+  it('should use the accessible name', () => {
+    const vNode = queryFixture(
+      '<iframe id="target" title="bananas" aria-label="Apples"></iframe>'
+    );
+    axe.testUtils
+      .getCheckEvaluate('unique-frame-title')
+      .call(checkContext, null, {}, vNode);
+    assert.equal(checkContext._data.name, 'apples');
+  });
+
+  it('should log the resolved url', () => {
+    const vNode = queryFixture(
+      '<iframe id="target" title="bananas" src="/integration/../foo.html"></iframe>'
+    );
+    axe.testUtils
+      .getCheckEvaluate('unique-frame-title')
+      .call(checkContext, null, {}, vNode);
+    assert.equal(checkContext._data.url, `${window.location.origin}/foo.html`);
+  });
+
+  [
+    'src=""',
+    'src="about:blank"',
+    'src="javascript:false"',
+    'src="/foo.html" srcdoc="foo"'
+  ].forEach(attrs => {
+    it(`should not log a url for ${attrs}`, () => {
+      const vNode = queryFixture(
+        `<iframe id="target" title="bananas" ${attrs}></iframe>`
+      );
+      axe.testUtils
+        .getCheckEvaluate('unique-frame-title')
+        .call(checkContext, null, {}, vNode);
+      assert.isNull(checkContext._data.url);
+    });
   });
 });

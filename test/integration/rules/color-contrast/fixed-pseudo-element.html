@@ -1,0 +1,23 @@
+<style>
+  html {
+    background: none;
+  }
+  body {
+    background: #fff;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: #f4f7ff;
+  }
+</style>
+<p id="incomplete1" style="color: #757575">Text on the page</p>
+<p id="fail3" style="color: #aaa">Light gray on the page</p>
+<p id="pass2" style="color: #333">Dark gray on the page</p>
+<div style="background: #fff">
+  <p id="fail1" style="color: #aaa">Light gray on a card</p>
+  <p id="pass1" style="color: #333">Dark gray on a card</p>
+  <p id="fail2" style="background: #222; color: #555">Gray on dark gray</p>
+</div>

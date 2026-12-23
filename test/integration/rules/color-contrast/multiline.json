@@ -1,0 +1,7 @@
+{
+  "description": "color-contrast multiline text test",
+  "rule": "color-contrast",
+  "violations": [["#fail1"]],
+  "passes": [["#pass1"], ["#pass2"]],
+  "incomplete": [["#canttell1"]]
+}

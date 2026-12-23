@@ -3,12 +3,16 @@ describe('object-is-loaded-matches', () => {
   let rule, fixture;
   const data = `data:text/html,Object%20content`;
 
-  // Give enough time for the browser to load / decide it cannot load objects
-  async function delayedQueryFixture(markup, delay = 250) {
+  async function delayedQueryFixture(markup) {
     fixture.innerHTML = markup;
-    await new Promise(r => setTimeout(r, delay));
+    const object = fixture.querySelector('object');
+    await new Promise(resolve => {
+      object.addEventListener('load', resolve);
+      object.addEventListener('error', resolve);
+    });
+    await new Promise(resolve => setTimeout(resolve, 250));
     const tree = axe.setup();
-    return axe.utils.querySelectorAll(tree, '#target')[0];
+    return axe.commons.dom.queryDom(tree, '#target')[0];
   }
 
   before(() => {
@@ -44,6 +48,20 @@ describe('object-is-loaded-matches', () => {
     );
     // Ideally, this should be false, don't know it can be done
     assert.isTrue(rule.matches(vNode.actualNode, vNode));
+  });
+
+  it(`returns true if ranges have no getClientRects`, async () => {
+    const vNode = await delayedQueryFixture(
+      html`<object data="invalid" height="30" id="target">
+        Fallback content
+      </object>`
+    );
+    const range = { setStart() {}, setEnd() {} };
+    const node = {
+      childNodes: [],
+      ownerDocument: { createRange: () => range }
+    };
+    assert.isTrue(rule.matches(node, vNode));
   });
 
   it(`returns false if the object has a role that doesn't require a name`, async () => {

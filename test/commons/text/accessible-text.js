@@ -37,8 +37,8 @@ describe('text.accessibleTextVirtual', () => {
     `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const rule2a = axe.utils.querySelectorAll(axe._tree, '#rule2a')[0];
-    const rule2c = axe.utils.querySelectorAll(axe._tree, '#rule2c')[0];
+    const rule2a = axe.commons.dom.queryDom(axe._tree, '#rule2a')[0];
+    const rule2c = axe.commons.dom.queryDom(axe._tree, '#rule2c')[0];
 
     assert.equal(axe.commons.text.accessibleTextVirtual(rule2a), 'File');
     assert.equal(axe.commons.text.accessibleTextVirtual(rule2c), 'New');
@@ -71,8 +71,8 @@ describe('text.accessibleTextVirtual', () => {
     `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const rule2a = axe.utils.querySelectorAll(axe._tree, '#beep')[0];
-    const rule2b = axe.utils.querySelectorAll(axe._tree, '#flash')[0];
+    const rule2a = axe.commons.dom.queryDom(axe._tree, '#beep')[0];
+    const rule2b = axe.commons.dom.queryDom(axe._tree, '#flash')[0];
     assert.equal(axe.commons.text.accessibleTextVirtual(rule2a), 'Beep');
     assert.equal(
       axe.commons.text.accessibleTextVirtual(rule2b),
@@ -99,7 +99,7 @@ describe('text.accessibleTextVirtual', () => {
     `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, '#t1')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#t1')[0];
     assert.equal(
       axe.commons.text.accessibleTextVirtual(target),
       'This is a label'
@@ -125,7 +125,7 @@ describe('text.accessibleTextVirtual', () => {
     `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, '#t1')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#t1')[0];
     assert.equal(
       axe.commons.text.accessibleTextVirtual(target),
       'ARIA Label This is a label'
@@ -144,7 +144,7 @@ describe('text.accessibleTextVirtual', () => {
     `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, '#t1')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#t1')[0];
     assert.equal(
       axe.commons.text.accessibleTextVirtual(target),
       'This is a hidden secret'
@@ -157,7 +157,7 @@ describe('text.accessibleTextVirtual', () => {
     `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, '#lbl1')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#lbl1')[0];
     assert.equal(
       axe.commons.text.accessibleTextVirtual(target, {
         includeHidden: false
@@ -186,7 +186,7 @@ describe('text.accessibleTextVirtual', () => {
     `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, '#t1')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#t1')[0];
     assert.equal(axe.commons.text.accessibleTextVirtual(target), 'ARIA Label');
   });
 
@@ -203,7 +203,7 @@ describe('text.accessibleTextVirtual', () => {
     `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, '#target')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#target')[0];
     assert.equal(
       axe.commons.text.accessibleTextVirtual(target),
       'Alt text goes here'
@@ -223,7 +223,7 @@ describe('text.accessibleTextVirtual', () => {
     `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, '#target')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#target')[0];
     assert.equal(
       axe.commons.text.accessibleTextVirtual(target),
       'Alt text goes here'
@@ -243,7 +243,7 @@ describe('text.accessibleTextVirtual', () => {
     `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, '#target')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#target')[0];
     assert.equal(axe.commons.text.accessibleTextVirtual(target), '');
   });
 
@@ -259,7 +259,7 @@ describe('text.accessibleTextVirtual', () => {
     `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, '#t1')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#t1')[0];
     assert.equal(axe.commons.text.accessibleTextVirtual(target), 'HTML Label');
   });
 
@@ -282,7 +282,7 @@ describe('text.accessibleTextVirtual', () => {
     `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, '#t2label')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#t2label')[0];
     assert.equal(
       axe.commons.text.accessibleTextVirtual(target),
       'This is This is a label of italics'
@@ -308,7 +308,7 @@ describe('text.accessibleTextVirtual', () => {
     `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, '#t2label')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#t2label')[0];
     assert.equal(
       axe.commons.text.accessibleTextVirtual(target),
       'This is This is a label of'
@@ -334,7 +334,7 @@ describe('text.accessibleTextVirtual', () => {
     `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, '#t2label')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#t2label')[0];
     // Chrome 114: "This is the value of "
     // Firefox 115: "This is ARIA Label the value everything"
     // Safari 16.5: This is the value This is a label of everything
@@ -351,7 +351,7 @@ describe('text.accessibleTextVirtual', () => {
       </div>
     `;
     axe.testUtils.flatTreeSetup(fixture);
-    const target = axe.utils.querySelectorAll(axe._tree, '#target')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#target')[0];
     assert.equal(
       axe.commons.text.accessibleTextVirtual(target),
       'My form input'
@@ -366,7 +366,7 @@ describe('text.accessibleTextVirtual', () => {
       <label for="tb1">My form input</label>
     `;
     axe.testUtils.flatTreeSetup(fixture);
-    const target = axe.utils.querySelectorAll(axe._tree, '#target')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#target')[0];
     assert.equal(
       axe.commons.text.accessibleTextVirtual(target),
       'My form input'
@@ -392,7 +392,7 @@ describe('text.accessibleTextVirtual', () => {
     `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, '#t2label')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#t2label')[0];
     assert.equal(
       axe.commons.text.accessibleTextVirtual(target),
       'This is This is a label of everything'
@@ -418,7 +418,7 @@ describe('text.accessibleTextVirtual', () => {
     `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, '#t2')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#t2')[0];
     // Chrome 114: This is the value of everything
     // Firefox 115: This is ARIA Label the value of everything
     // Safari 16.5: THis is This is a label of everything
@@ -440,7 +440,7 @@ describe('text.accessibleTextVirtual', () => {
     `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, '#t2')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#t2')[0];
     assert.equal(
       axe.commons.text.accessibleTextVirtual(target),
       'This is of everything'
@@ -460,7 +460,7 @@ describe('text.accessibleTextVirtual', () => {
     `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, '#t2')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#t2')[0];
     // Chrome 114: "This is the value of everything"
     // Firefox 115: "This is the value of everything"
     // Safari 16.5: "This is This is a label of everything"
@@ -487,7 +487,7 @@ describe('text.accessibleTextVirtual', () => {
     `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, '#t2')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#t2')[0];
     // Chrome 114: "This is first third of everything"
     // Firefox 115: "This is of everything"
     // Safari 16.5: "This is first third of everything"
@@ -510,7 +510,7 @@ describe('text.accessibleTextVirtual', () => {
     `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, '#t2')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#t2')[0];
     // Chrome 114: "This is the value of everything"
     // Firefox 115: "This is the value of everything"
     // Safari 16.5: "This is This is a label of everything"
@@ -538,7 +538,7 @@ describe('text.accessibleTextVirtual', () => {
       <input type="text" id="t2" aria-labelledby="t2label" />`;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, '#t2')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#t2')[0];
     assert.equal(
       axe.commons.text.accessibleTextVirtual(target),
       'This not a span is the value of everything'
@@ -556,7 +556,7 @@ describe('text.accessibleTextVirtual', () => {
       <input id="target" type="text" />
     `;
     axe.testUtils.flatTreeSetup(fixture);
-    const target = axe.utils.querySelectorAll(axe._tree, '#target')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#target')[0];
     // Chrome 114: "Chosen"
     // Firefox 115: "Chosen"
     // Safari 16.5: "Chosen"
@@ -575,7 +575,7 @@ describe('text.accessibleTextVirtual', () => {
       <input id="target" type="text" />
     `;
     axe.testUtils.flatTreeSetup(fixture);
-    const target = axe.utils.querySelectorAll(axe._tree, '#target')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#target')[0];
     // Chrome 114: "Chosen"
     // Firefox 115: "Chosen"
     // Safari 16.5: "Chosen"
@@ -596,7 +596,7 @@ describe('text.accessibleTextVirtual', () => {
       </label>
     `;
     axe.testUtils.flatTreeSetup(fixture);
-    const target = axe.utils.querySelectorAll(axe._tree, '#target')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#target')[0];
     assert.equal(axe.commons.text.accessibleTextVirtual(target), '');
   });
 
@@ -611,7 +611,7 @@ describe('text.accessibleTextVirtual', () => {
       <input aria-labelledby="select" type="text" id="target" />
     `;
     axe.testUtils.flatTreeSetup(fixture);
-    const target = axe.utils.querySelectorAll(axe._tree, '#target')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#target')[0];
     // Chrome 114: "Chosen"
     // Firefox 115: "Chosen"
     // Safari 16.5: "Chosen"
@@ -624,7 +624,7 @@ describe('text.accessibleTextVirtual', () => {
     `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, 'a')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, 'a')[0];
     assert.equal(axe.commons.text.accessibleTextVirtual(target), 'Hello');
   });
 
@@ -632,7 +632,7 @@ describe('text.accessibleTextVirtual', () => {
     fixture.innerHTML = html` <a href="#" role="presentation">Hello</a> `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, 'a')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, 'a')[0];
     assert.equal(axe.commons.text.accessibleTextVirtual(target), 'Hello');
   });
 
@@ -640,21 +640,21 @@ describe('text.accessibleTextVirtual', () => {
     fixture.innerHTML = html` <button role="presentation">Hello</button> `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, 'button')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, 'button')[0];
     assert.equal(axe.commons.text.accessibleTextVirtual(target), 'Hello');
   });
 
   it('should give text even for role=presentation on summary', () => {
     fixture.innerHTML = html` <summary role="presentation">Hello</summary> `;
     axe.testUtils.flatTreeSetup(fixture);
-    const target = axe.utils.querySelectorAll(axe._tree, 'summary')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, 'summary')[0];
     assert.equal(axe.commons.text.accessibleTextVirtual(target), 'Hello');
   });
 
   it('shoud properly fall back to title', () => {
     fixture.innerHTML = html` <a href="#" role="none" title="Hello"></a> `;
     axe.testUtils.flatTreeSetup(fixture);
-    const target = axe.utils.querySelectorAll(axe._tree, 'a')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, 'a')[0];
     assert.equal(axe.commons.text.accessibleTextVirtual(target), 'Hello');
   });
 
@@ -662,7 +662,7 @@ describe('text.accessibleTextVirtual', () => {
     fixture.innerHTML = html` <a href="#" role="none">Hello</a> `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, 'a')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, 'a')[0];
     assert.equal(axe.commons.text.accessibleTextVirtual(target), 'Hello');
   });
 
@@ -670,7 +670,7 @@ describe('text.accessibleTextVirtual', () => {
     fixture.innerHTML = html` <button role="none">Hello</button> `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, 'button')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, 'button')[0];
     assert.equal(axe.commons.text.accessibleTextVirtual(target), 'Hello');
   });
 
@@ -678,7 +678,7 @@ describe('text.accessibleTextVirtual', () => {
     fixture.innerHTML = html` <summary role="none">Hello</summary> `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, 'summary')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, 'summary')[0];
     assert.equal(axe.commons.text.accessibleTextVirtual(target), 'Hello');
   });
 
@@ -686,7 +686,7 @@ describe('text.accessibleTextVirtual', () => {
     fixture.innerHTML = html` <a href="#">Hello<span>World</span></a> `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, 'a')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, 'a')[0];
     assert.equal(axe.commons.text.accessibleTextVirtual(target), 'HelloWorld');
   });
 
@@ -699,7 +699,7 @@ describe('text.accessibleTextVirtual', () => {
     `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, 'a')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, 'a')[0];
     assert.equal(axe.commons.text.accessibleTextVirtual(target), 'Hello World');
   });
 
@@ -708,7 +708,7 @@ describe('text.accessibleTextVirtual', () => {
       '<a href="#"><script> const ajiasdf = true; </script></a>';
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, 'a')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, 'a')[0];
     assert.equal(axe.commons.text.accessibleTextVirtual(target), '');
   });
 
@@ -716,7 +716,7 @@ describe('text.accessibleTextVirtual', () => {
     fixture.innerHTML = html` <label><input type="button" /></label> `;
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
     assert.equal(axe.commons.text.accessibleTextVirtual(target), '');
   });
 
@@ -725,7 +725,7 @@ describe('text.accessibleTextVirtual', () => {
       '<button aria-label=" " aria-labelledby=" ">Hello World</button>';
     axe.testUtils.flatTreeSetup(fixture);
 
-    const target = axe.utils.querySelectorAll(axe._tree, 'button')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, 'button')[0];
     assert.equal(axe.commons.text.accessibleTextVirtual(target), 'Hello World');
   });
 
@@ -743,7 +743,7 @@ describe('text.accessibleTextVirtual', () => {
           '<button id="target">Hello World<span style="font-family: \'Material Icons\'">delete</span></button>';
         axe.testUtils.flatTreeSetup(fixture);
 
-        const target = axe.utils.querySelectorAll(axe._tree, 'button')[0];
+        const target = axe.commons.dom.queryDom(axe._tree, 'button')[0];
         try {
           assert.equal(
             axe.commons.text.accessibleTextVirtual(target, {
@@ -785,7 +785,7 @@ describe('text.accessibleTextVirtual', () => {
     `;
 
     axe.testUtils.flatTreeSetup(fixture);
-    const target = axe.utils.querySelectorAll(axe._tree, '#t1')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, '#t1')[0];
     assert.equal(axe.commons.text.accessibleTextVirtual(target), 'ARIA Label');
   });
 
@@ -798,7 +798,7 @@ describe('text.accessibleTextVirtual', () => {
     shadow.innerHTML = '<input type="text" id="t1" title="I will be king">';
 
     axe.testUtils.flatTreeSetup(fixture);
-    const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
     assert.equal(
       axe.commons.text.accessibleTextVirtual(target),
       'I will be king'
@@ -815,7 +815,7 @@ describe('text.accessibleTextVirtual', () => {
     shadow.innerHTML = '<slot></slot>';
 
     axe.testUtils.flatTreeSetup(fixture);
-    const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
     assert.equal(
       axe.commons.text.accessibleTextVirtual(target),
       'you will be queen'
@@ -834,7 +834,7 @@ describe('text.accessibleTextVirtual', () => {
     `;
 
     axe.testUtils.flatTreeSetup(fixture);
-    const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+    const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
     assert.equal(
       axe.commons.text.accessibleTextVirtual(target),
       'Fallback content heroes'
@@ -852,7 +852,7 @@ describe('text.accessibleTextVirtual', () => {
       `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'figure')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'figure')[0];
       assert.equal(axe.commons.text.accessibleTextVirtual(target), 'Hello');
     });
 
@@ -866,7 +866,7 @@ describe('text.accessibleTextVirtual', () => {
       `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'figure')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'figure')[0];
       assert.equal(axe.commons.text.accessibleTextVirtual(target), 'Hello');
     });
 
@@ -875,7 +875,7 @@ describe('text.accessibleTextVirtual', () => {
         '<figure>Not part of a11yName <figcaption>Hello</figcaption></figure>';
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'figure')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'figure')[0];
       assert.equal(axe.commons.text.accessibleTextVirtual(target), 'Hello');
     });
 
@@ -884,7 +884,7 @@ describe('text.accessibleTextVirtual', () => {
         '<figure title="Hello">Not part of a11yName <figcaption></figcaption></figure>';
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'figure')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'figure')[0];
       assert.equal(axe.commons.text.accessibleTextVirtual(target), 'Hello');
     });
 
@@ -897,7 +897,7 @@ describe('text.accessibleTextVirtual', () => {
       `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'figure')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'figure')[0];
       assert.equal(axe.commons.text.accessibleTextVirtual(target), 'Hello');
     });
 
@@ -910,7 +910,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.appendChild(node);
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'figure')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'figure')[0];
       assert.equal(axe.commons.text.accessibleTextVirtual(target), 'Hello');
     });
   });
@@ -924,7 +924,7 @@ describe('text.accessibleTextVirtual', () => {
       `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'img')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'img')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -935,7 +935,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <img aria-label="Hello World" /> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'img')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'img')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -946,7 +946,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <img alt="Hello World" /> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'img')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'img')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -957,7 +957,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <img title="Hello World" /> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'img')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'img')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -970,7 +970,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <input type="button" value="Hello" /> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
       assert.equal(axe.commons.text.accessibleTextVirtual(target), 'Hello');
     });
 
@@ -978,7 +978,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <input type="reset" value="Hello" /> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
       assert.equal(axe.commons.text.accessibleTextVirtual(target), 'Hello');
     });
 
@@ -986,7 +986,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <input type="submit" value="Hello" /> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
       assert.equal(axe.commons.text.accessibleTextVirtual(target), 'Hello');
     });
 
@@ -994,7 +994,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <input type="submit" /> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         target.actualNode.value || 'Submit'
@@ -1005,7 +1005,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <input type="reset" /> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
       const defaultText = axe.commons.text.accessibleTextVirtual(target);
       assert.isString(defaultText);
       assert.equal(defaultText, target.actualNode.value || 'Reset');
@@ -1015,7 +1015,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <input type="button" title="Hello" /> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
       assert.equal(axe.commons.text.accessibleTextVirtual(target), 'Hello');
     });
 
@@ -1023,7 +1023,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <input type="reset" title="Hello" /> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
       // IE does not use title; but will use default value instead
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
@@ -1035,7 +1035,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <input type="submit" title="Hello" /> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
       // Again, default value takes precedence over title
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
@@ -1044,7 +1044,163 @@ describe('text.accessibleTextVirtual', () => {
     });
   });
 
+  describe('empty labels', () => {
+    const { queryFixture } = axe.testUtils;
+    const { accessibleTextVirtual } = axe.commons.text;
+
+    [
+      '<label for="target"></label><input id="target" title="Name">',
+      '<label for="target"></label><input id="target" placeholder="Name">',
+      '<label for="target"><svg><metadata>Icon</metadata></svg></label><input id="target" placeholder="Name">',
+      '<label for="target"><i role="progressbar"></i></label><input id="target" placeholder="Name">',
+      '<label for="target"></label><input type="button" id="target" value="Name">',
+      '<label for="target"></label><button id="target">Name</button>',
+      '<label><button id="target">Name</button></label>',
+      '<label for="target" aria-labelledby="ref"></label><i id="ref"></i><input id="target" title="Name">',
+      '<label for="target" aria-labelledby="ref"></label><i id="ref"> <b hidden>Text</b></i><input id="target" title="Name">',
+      '<label for="target" aria-labelledby="ref"></label><i id="ref"><b aria-labelledby="ref2"></b></i><i id="ref2">Text</i><input id="target" title="Name">',
+      '<style>i::before { content: "Text" }</style><label for="target" aria-labelledby="ref"></label><i id="ref" hidden></i><input id="target" title="Name">',
+      '<label for="target" aria-labelledby="missing"></label><input id="target" title="Name">',
+      '<label for="target" aria-labelledby=""></label><input id="target" title="Name">',
+      '<label aria-labelledby="ref"><button id="target">Name</button></label><i id="ref"></i>'
+    ].forEach(content => {
+      it(`gives an empty name to ${content}`, () => {
+        assert.equal(accessibleTextVirtual(queryFixture(content)), '');
+      });
+    });
+
+    [
+      '<label for="target"></label><input id="target" aria-label="Name">',
+      '<label for="target"></label><i id="ref">Name</i><input id="target" aria-labelledby="ref">',
+      '<label for="target"></label><label for="target">Name</label><input id="target" title="Title">',
+      '<label for="target" hidden></label><input id="target" title="Name">',
+      '<i id="ref" hidden>Name</i><label for="target"><svg role="img" aria-labelledby="ref"></svg></label><input id="target" placeholder="Name">',
+      '<label for="target"><svg><text>Name</text></svg></label><button id="target">Name</button>',
+      '<label for="target"><ul><li>Name</li></ul></label><input id="target" title="Name">',
+      '<style>li::before { content: "Name" }</style><label for="target"><ul><li></li></ul></label><input id="target" title="Name">',
+      '<label for="target"><meter value="5" max="10"></meter></label><input id="target" title="Name">',
+      '<label for="target"><i role="progressbar" aria-valuenow="5"></i></label><input id="target" title="Name">',
+      '<label for="target"><i role="slider" aria-valuetext="Low"></i></label><input id="target" title="Name">',
+      '<label for="target" aria-labelledby="ref"></label><i id="ref">Text</i><input id="target" title="Name">',
+      '<label for="target" aria-labelledby="empty ref"></label><i id="empty"></i><i id="ref" hidden>Text</i><input id="target" title="Name">',
+      '<style>i::before { content: "Text" }</style><label for="target" aria-labelledby="ref"></label><i id="ref"></i><input id="target" title="Name">',
+      '<label for="target" aria-labelledby="ref"></label><meter id="ref" value="5" max="10"></meter><input id="target" title="Name">',
+      '<label for="target" aria-labelledby="ref"></label><svg id="ref"><text>Text</text></svg><input id="target" title="Name">',
+      '<label for="target" aria-labelledby="ref"></label><i id="ref" hidden><svg><text>Text</text></svg></i><input id="target" title="Name">',
+      '<label for="target"><img aria-labelledby="ref"></label><meter id="ref" value="5" max="10"></meter><input id="target" title="Name">',
+      '<label for="target" aria-labelledby="target"></label><input id="target" title="Name">',
+      '<input id="target" aria-label="" title="Name">'
+    ].forEach(content => {
+      it(`still names ${content}`, () => {
+        assert.equal(accessibleTextVirtual(queryFixture(content)), 'Name');
+      });
+    });
+
+    it('keeps the title when CSS adds a symbol to the label', () => {
+      const vNode = queryFixture(
+        '<style>label::before { content: "?" }</style><label for="target"></label><input id="target" title="Name">'
+      );
+      assert.equal(accessibleTextVirtual(vNode), 'Name');
+    });
+
+    it('ignores the labels property of a custom element', () => {
+      const vNode = queryFixture(
+        '<label>Size <my-toggle id="target" role="img" title="Name"></my-toggle></label>'
+      );
+      vNode.actualNode.labels = { on: 'On', off: 'Off' };
+      assert.equal(accessibleTextVirtual(vNode), 'Name');
+    });
+
+    it('ignores a control named labels in a form', () => {
+      const vNode = queryFixture(
+        '<label for="target"></label><form id="target" title="Name"><input name="labels"></form>'
+      );
+      assert.equal(accessibleTextVirtual(vNode), 'Name');
+    });
+  });
+
   describe('tables', () => {
+    it('uses the table title instead of row text in strict mode', () => {
+      const table = axe.testUtils.queryFixture(html`
+        <table id="target" title="Highlight table">
+          <tr aria-label="Workout stats">
+            <th>Day</th>
+            <th>Miles</th>
+          </tr>
+          <tr>
+            <td>Friday</td>
+            <td>30</td>
+          </tr>
+        </table>
+      `);
+      const accessibleText = axe.commons.text.accessibleText;
+      assert.equal(
+        accessibleText(table.actualNode, { strict: true }),
+        'Highlight table'
+      );
+      assert.equal(accessibleText(table.actualNode), 'Workout stats Friday 30');
+    });
+
+    it('uses the caption before the title in strict mode', () => {
+      const table = axe.testUtils.queryFixture(html`
+        <table id="target" title="Title">
+          <caption>
+            Schedule
+          </caption>
+          <tr>
+            <td>Friday</td>
+          </tr>
+        </table>
+      `);
+      assert.equal(
+        axe.commons.text.accessibleTextVirtual(table, { strict: true }),
+        'Schedule'
+      );
+    });
+
+    it('does not name an ARIA table from its cells in strict mode', () => {
+      const table = axe.testUtils.queryFixture(html`
+        <div role="table" id="target">
+          <div role="row"><div role="cell">Friday</div></div>
+        </div>
+      `);
+      assert.equal(
+        axe.commons.text.accessibleTextVirtual(table, { strict: true }),
+        ''
+      );
+    });
+
+    it('keeps cell text when naming a link that contains a table', () => {
+      const link = axe.testUtils.queryFixture(html`
+        <a id="target" href="#"
+          ><table>
+            <tr>
+              <td>Friday</td>
+            </tr>
+          </table></a
+        >
+      `);
+      assert.equal(
+        axe.commons.text.accessibleTextVirtual(link, { strict: true }),
+        'Friday'
+      );
+    });
+
+    it('keeps cell text when a table labels another element', () => {
+      const button = axe.testUtils.queryFixture(html`
+        <button id="target" aria-labelledby="days"></button>
+        <table id="days">
+          <tr>
+            <td>Friday</td>
+          </tr>
+        </table>
+      `);
+      assert.equal(
+        axe.commons.text.accessibleTextVirtual(button, { strict: true }),
+        'Friday'
+      );
+    });
+
     it('should work with aria-labelledby', () => {
       fixture.innerHTML = html`
         <div id="t1">Hello</div>
@@ -1053,7 +1209,7 @@ describe('text.accessibleTextVirtual', () => {
       `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'table')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'table')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1064,7 +1220,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <table aria-label="Hello World"></table> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'table')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'table')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1076,7 +1232,7 @@ describe('text.accessibleTextVirtual', () => {
         '<table><caption>Hello World</caption><tr><td>Stuff</td></tr></table>';
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'table')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'table')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1087,7 +1243,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <table title="Hello World"></table> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'table')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'table')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1098,7 +1254,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <table summary="Hello World"></table> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'table')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'table')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1114,7 +1270,7 @@ describe('text.accessibleTextVirtual', () => {
       `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'table')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'table')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1135,7 +1291,7 @@ describe('text.accessibleTextVirtual', () => {
         `;
         axe.testUtils.flatTreeSetup(fixture);
 
-        const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+        const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
         assert.equal(
           axe.commons.text.accessibleTextVirtual(target),
           'Hello World',
@@ -1150,7 +1306,7 @@ describe('text.accessibleTextVirtual', () => {
         fixture.innerHTML = html`<input ${t} aria-label="Hello World" />`;
         axe.testUtils.flatTreeSetup(fixture);
 
-        const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+        const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
         assert.equal(
           axe.commons.text.accessibleTextVirtual(target),
           'Hello World',
@@ -1167,7 +1323,7 @@ describe('text.accessibleTextVirtual', () => {
         /></label>`;
         axe.testUtils.flatTreeSetup(fixture);
 
-        const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+        const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
         assert.equal(
           axe.commons.text.accessibleTextVirtual(target),
           'Hello World',
@@ -1183,7 +1339,7 @@ describe('text.accessibleTextVirtual', () => {
           ><input ${t} id="t1" />`;
         axe.testUtils.flatTreeSetup(fixture);
 
-        const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+        const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
         assert.equal(
           axe.commons.text.accessibleTextVirtual(target),
           'Hello World',
@@ -1200,7 +1356,7 @@ describe('text.accessibleTextVirtual', () => {
         /></label>`;
         axe.testUtils.flatTreeSetup(fixture);
 
-        const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+        const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
         assert.equal(
           axe.commons.text.accessibleTextVirtual(target),
           'Hello World',
@@ -1215,12 +1371,51 @@ describe('text.accessibleTextVirtual', () => {
         fixture.innerHTML = html`<input ${t} placeholder="Hello World" />`;
         axe.testUtils.flatTreeSetup(fixture);
 
-        const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+        const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
         assert.equal(
           axe.commons.text.accessibleTextVirtual(target),
           'Hello World',
           type
         );
+      });
+    });
+
+    it('should find a placeholder attribute on type=number', () => {
+      fixture.innerHTML = html`<input
+        type="number"
+        placeholder="Hello World"
+      />`;
+      axe.testUtils.flatTreeSetup(fixture);
+
+      const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+      assert.equal(
+        axe.commons.text.accessibleTextVirtual(target),
+        'Hello World'
+      );
+    });
+
+    it('should ignore the placeholder attribute on types that do not use it', () => {
+      const otherTypes = [
+        'checkbox',
+        'radio',
+        'range',
+        'color',
+        'date',
+        'datetime-local',
+        'month',
+        'week',
+        'time',
+        'file'
+      ];
+      otherTypes.forEach(type => {
+        fixture.innerHTML = html`<input
+          type="${type}"
+          placeholder="Hello World"
+        />`;
+        axe.testUtils.flatTreeSetup(fixture);
+
+        const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+        assert.equal(axe.commons.text.accessibleTextVirtual(target), '', type);
       });
     });
 
@@ -1230,7 +1425,7 @@ describe('text.accessibleTextVirtual', () => {
         fixture.innerHTML = html`<input ${t} title="Hello World" />`;
         axe.testUtils.flatTreeSetup(fixture);
 
-        const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+        const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
         assert.equal(
           axe.commons.text.accessibleTextVirtual(target),
           'Hello World',
@@ -1245,7 +1440,7 @@ describe('text.accessibleTextVirtual', () => {
         fixture.innerHTML = html`<input ${t} />`;
         axe.testUtils.flatTreeSetup(fixture);
 
-        const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+        const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
         assert.equal(axe.commons.text.accessibleTextVirtual(target), '');
       });
     });
@@ -1260,7 +1455,7 @@ describe('text.accessibleTextVirtual', () => {
       `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'textarea')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'textarea')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1273,7 +1468,7 @@ describe('text.accessibleTextVirtual', () => {
       `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'textarea')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'textarea')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1286,7 +1481,7 @@ describe('text.accessibleTextVirtual', () => {
       </label>`;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'textarea')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'textarea')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1298,7 +1493,7 @@ describe('text.accessibleTextVirtual', () => {
         ><textarea id="t1"></textarea>`;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'textarea')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'textarea')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1311,7 +1506,7 @@ describe('text.accessibleTextVirtual', () => {
       `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'textarea')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'textarea')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1322,7 +1517,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <textarea title="Hello World"></textarea> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'textarea')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'textarea')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1333,7 +1528,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <textarea></textarea> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'textarea')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'textarea')[0];
       assert.equal(axe.commons.text.accessibleTextVirtual(target), '');
     });
   });
@@ -1347,7 +1542,7 @@ describe('text.accessibleTextVirtual', () => {
       `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1360,7 +1555,7 @@ describe('text.accessibleTextVirtual', () => {
       `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1371,7 +1566,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <input type="image" alt="Hello World" /> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1382,7 +1577,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <input type="image" title="Hello World" /> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1393,7 +1588,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <input type="image" /> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'input')[0];
       assert.equal(axe.commons.text.accessibleTextVirtual(target), 'Submit');
     });
   });
@@ -1407,7 +1602,7 @@ describe('text.accessibleTextVirtual', () => {
       `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'a')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'a')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1418,7 +1613,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <a aria-label="Hello World"></a> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'a')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'a')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1433,7 +1628,7 @@ describe('text.accessibleTextVirtual', () => {
       `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'a')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'a')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1444,7 +1639,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <a title="Hello World"></a> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'a')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'a')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1455,7 +1650,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <a></a> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'a')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'a')[0];
       assert.equal(axe.commons.text.accessibleTextVirtual(target), '');
     });
 
@@ -1471,7 +1666,7 @@ describe('text.accessibleTextVirtual', () => {
       `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'a')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'a')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Descriptive Link Text'
@@ -1488,7 +1683,7 @@ describe('text.accessibleTextVirtual', () => {
       `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'button')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'button')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1499,7 +1694,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <button aria-label="Hello World"></button> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'button')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'button')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1511,7 +1706,7 @@ describe('text.accessibleTextVirtual', () => {
         '<button><span>Hello<span> World</span></span></button>';
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'button')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'button')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1522,7 +1717,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <button title="Hello World"></button> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'button')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'button')[0];
       assert.equal(
         axe.commons.text.accessibleTextVirtual(target),
         'Hello World'
@@ -1533,7 +1728,7 @@ describe('text.accessibleTextVirtual', () => {
       fixture.innerHTML = html` <button></button> `;
       axe.testUtils.flatTreeSetup(fixture);
 
-      const target = axe.utils.querySelectorAll(axe._tree, 'button')[0];
+      const target = axe.commons.dom.queryDom(axe._tree, 'button')[0];
       assert.equal(axe.commons.text.accessibleTextVirtual(target), '');
     });
   });
@@ -1621,7 +1816,7 @@ describe('text.accessibleTextVirtual', () => {
         fixture.innerHTML = `<${tag}></${tag}>`;
         axe.testUtils.flatTreeSetup(fixture);
 
-        const target = axe.utils.querySelectorAll(axe._tree, tag)[0];
+        const target = axe.commons.dom.queryDom(axe._tree, tag)[0];
         assert.equal(axe.commons.text.accessibleTextVirtual(target), '');
       });
     });
@@ -1646,7 +1841,7 @@ describe('text.accessibleTextVirtual', () => {
       tags.forEach(tag => {
         fixture.innerHTML = html`<div id="t1" aria-labelledby="el-id"></div><${tag} id="el-id">content</${tag}>`;
         axe.testUtils.flatTreeSetup(fixture);
-        const target = axe.utils.querySelectorAll(axe._tree, '#t1')[0];
+        const target = axe.commons.dom.queryDom(axe._tree, '#t1')[0];
         assert.equal(axe.commons.text.accessibleTextVirtual(target), '', tag);
       });
     });
@@ -1661,7 +1856,7 @@ describe('text.accessibleTextVirtual', () => {
   </div>
 `;
         axe.testUtils.flatTreeSetup(fixture);
-        const target = axe.utils.querySelectorAll(axe._tree, '#t1')[0];
+        const target = axe.commons.dom.queryDom(axe._tree, '#t1')[0];
         assert.equal(
           axe.commons.text.accessibleTextVirtual(target),
           'Expected label',
@@ -1674,7 +1869,7 @@ describe('text.accessibleTextVirtual', () => {
       tags.forEach(tag => {
         fixture.innerHTML = html`<div id="t1" aria-labelledby="el-id"></div><${tag} id="el-id" aria-label="aria-label"></${tag}>`;
         axe.testUtils.flatTreeSetup(fixture);
-        const target = axe.utils.querySelectorAll(axe._tree, '#t1')[0];
+        const target = axe.commons.dom.queryDom(axe._tree, '#t1')[0];
         assert.equal(axe.commons.text.accessibleTextVirtual(target), '', tag);
       });
     });

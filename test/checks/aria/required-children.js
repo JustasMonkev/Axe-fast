@@ -20,6 +20,21 @@ describe('aria-required-children', () => {
     assert.deepEqual(checkContext._data, ['listitem']);
   });
 
+  it('should reject a disabled native widget alongside a list item', () => {
+    const params = checkSetup(
+      html`<div id="target" role="list">
+        <input type="file" disabled />
+        <div role="listitem">Item</div>
+      </div>`
+    );
+
+    assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
+    assert.deepEqual(checkContext._data, {
+      messageKey: 'unallowed',
+      values: 'input'
+    });
+  });
+
   it('should detect missing sole required child in shadow tree', () => {
     fixture.innerHTML = '<div id="target" role="list"></div>';
 
@@ -158,7 +173,7 @@ describe('aria-required-children', () => {
     );
     assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
 
-    const unallowed = axe.utils.querySelectorAll(
+    const unallowed = axe.commons.dom.queryDom(
       axe._tree,
       '[role="tabpanel"]'
     )[0];
@@ -175,7 +190,7 @@ describe('aria-required-children', () => {
     );
     assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
 
-    const unallowed = axe.utils.querySelectorAll(
+    const unallowed = axe.commons.dom.queryDom(
       axe._tree,
       '[aria-live="polite"]'
     )[0];
@@ -192,10 +207,7 @@ describe('aria-required-children', () => {
     );
     assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
 
-    const unallowed = axe.utils.querySelectorAll(
-      axe._tree,
-      '[tabindex="0"]'
-    )[0];
+    const unallowed = axe.commons.dom.queryDom(axe._tree, '[tabindex="0"]')[0];
     assert.deepEqual(checkContext._data, {
       messageKey: 'unallowed',
       values: 'div[tabindex]'
@@ -213,7 +225,7 @@ describe('aria-required-children', () => {
     `);
     assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
 
-    const unallowed = axe.utils.querySelectorAll(
+    const unallowed = axe.commons.dom.queryDom(
       axe._tree,
       '[role="presentation"]'
     )[0];
@@ -401,7 +413,7 @@ describe('aria-required-children', () => {
 
   it('should pass indirect required children', () => {
     const params = checkSetup(
-      '<div role="list" id="target"><p>Just a regular ol p that contains a... <p role="listitem">Nothing here.</p></p></div>'
+      '<div role="list" id="target"><p><span role="listitem">Nothing here.</span></p></div>'
     );
     assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
   });
@@ -534,6 +546,481 @@ describe('aria-required-children', () => {
     assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
 
     assert.deepEqual(checkContext._data, ['rowgroup', 'row']);
+  });
+
+  describe('text next to required children', () => {
+    const children = {
+      list: '<div role="listitem">Item</div>',
+      grid: '<div role="row"></div>',
+      treegrid: '<div role="row"></div>'
+    };
+
+    for (const [role, child] of Object.entries(children)) {
+      it(`should fail text in a wrapper in a ${role}`, () => {
+        const params = checkSetup(html`
+          <div role="${role}" id="target">
+            ${child}
+            <div role="none"><span>You have no data</span></div>
+          </div>
+        `);
+        assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
+        assert.deepEqual(checkContext._data, {
+          messageKey: 'unallowed',
+          values: 'span > #text'
+        });
+        const span = axe.utils.querySelectorAll(axe._tree, 'span')[0];
+        assert.deepEqual(checkContext._relatedNodes, [span]);
+      });
+
+      it(`should fail text directly in a ${role}`, () => {
+        const params = checkSetup(
+          `<div role="${role}" id="target">Text ${child}</div>`
+        );
+        assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
+        assert.deepEqual(checkContext._data, {
+          messageKey: 'unallowed',
+          values: '#text'
+        });
+        assert.deepEqual(checkContext._relatedNodes, []);
+      });
+    }
+
+    it('should list the text with other unallowed children', () => {
+      const params = checkSetup(html`
+        <div role="list" id="target">
+          <div role="listitem">Item</div>
+          <div>Text <b>more</b></div>
+          <div tabindex="0">Focusable</div>
+        </div>
+      `);
+      assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
+      assert.deepEqual(checkContext._data, {
+        messageKey: 'unallowed',
+        values: 'div[tabindex], div > #text, b > #text'
+      });
+    });
+
+    it('should fail text in a wrapper owned with aria-owns', () => {
+      const params = checkSetup(html`
+        <div role="list" id="target" aria-owns="wrapper">
+          <div role="listitem">Item</div>
+        </div>
+        <div id="wrapper"><span>Text</span></div>
+      `);
+      assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
+      assert.deepEqual(checkContext._data, {
+        messageKey: 'unallowed',
+        values: 'span > #text'
+      });
+    });
+
+    for (const attrs of [
+      'hidden="until-found"',
+      'style="content-visibility: hidden"'
+    ]) {
+      it(`should pass text in a wrapper with ${attrs}`, () => {
+        const params = checkSetup(html`
+          <div role="list" id="target">
+            <div role="listitem">Item</div>
+            <div ${attrs}>Text</div>
+          </div>
+        `);
+        assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
+      });
+    }
+
+    for (const display of ['inline', 'contents', 'table', 'table-row']) {
+      it(`should fail text in a wrapper with display ${display} which ignores content-visibility`, () => {
+        const params = checkSetup(html`
+          <div role="list" id="target">
+            <div role="listitem">Item</div>
+            <div style="content-visibility: hidden; display: ${display}">
+              Text
+            </div>
+          </div>
+        `);
+        assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
+      });
+    }
+
+    it('should pass text in a graphic owned with aria-owns', () => {
+      const params = checkSetup(html`
+        <div role="grid" id="target" aria-owns="graphic">
+          <div role="row"></div>
+        </div>
+        <canvas id="graphic">Text</canvas>
+      `);
+      assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
+    });
+
+    it('should fail text in a custom element with an open shadow root', () => {
+      const params = checkSetup(createShadowItem('open', '<slot></slot>'));
+      assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
+    });
+
+    it('should pass text in a custom element with a closed shadow root', () => {
+      const params = checkSetup(
+        createShadowItem('closed', '<div role="listitem"><slot></slot></div>')
+      );
+      assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
+    });
+
+    function createShadowItem(mode, content) {
+      const list = document.createElement('div');
+      list.id = 'target';
+      list.setAttribute('role', 'list');
+      list.innerHTML =
+        '<div role="listitem">Item</div><shadow-item>Text</shadow-item>';
+      list.lastChild.attachShadow({ mode }).innerHTML = content;
+      return list;
+    }
+
+    for (const [role, childRole] of [
+      ['table', 'row'],
+      ['menu', 'menuitem'],
+      ['listbox', 'option']
+    ]) {
+      it(`should pass text in a ${role}`, () => {
+        const params = checkSetup(html`
+          <div role="${role}" id="target">
+            <div>Label</div>
+            <div role="${childRole}"></div>
+          </div>
+        `);
+        assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
+      });
+    }
+
+    it('should pass text that names or describes the element', () => {
+      const params = checkSetup(html`
+        <div
+          role="grid"
+          id="target"
+          aria-labelledby="label"
+          aria-describedby="description"
+        >
+          <div id="label">Label</div>
+          <div id="description"><span>Description</span></div>
+          <div role="row"></div>
+        </div>
+      `);
+      assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
+    });
+
+    it('should pass text in a rowgroup', () => {
+      const params = checkSetup(html`
+        <div role="grid" id="target">
+          <div role="rowgroup">
+            Text
+            <div role="row"></div>
+          </div>
+        </div>
+      `);
+      assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
+    });
+
+    it('should pass text when aria-busy', () => {
+      const params = checkSetup(html`
+        <div role="grid" id="target" aria-busy="true">
+          <div role="row"></div>
+          <div>Loading</div>
+        </div>
+      `);
+      assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
+    });
+
+    it('should pass text that is owned by another element', () => {
+      const params = checkSetup(html`
+        <div role="grid" id="target">
+          <div role="row"></div>
+          <div id="status">Loading</div>
+        </div>
+        <div role="group" aria-owns="status"></div>
+      `);
+      assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
+    });
+
+    for (const [name, content] of [
+      ['hidden text', '<div aria-hidden="true">Text</div><i hidden>Text</i>'],
+      ['blank text', '<div>&nbsp; &#8203;</div>'],
+      ['separators', '<span>/</span> | &bull; &rarr;'],
+      ['Latin-1 symbols', '<span>&raquo;</span> &middot; &times; &deg;'],
+      ['emoji', '<span>&#127881;</span>'],
+      ['private use characters', '<i>&#xe001;</i>'],
+      ['graphics', '<svg><title>Text</title></svg><canvas>Text</canvas>'],
+      ['comments and styles', '<!-- Text --><style>.a {}</style>']
+    ]) {
+      it(`should pass with ${name}`, () => {
+        const params = checkSetup(
+          `<div role="list" id="target"><div role="listitem">Item</div>${content}</div>`
+        );
+        assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
+      });
+    }
+  });
+
+  it('should pass when an unallowed child is an action of a required child', () => {
+    const params = checkSetup(html`
+      <div role="tablist" id="target">
+        <div role="tab" aria-actions="close more">Tab</div>
+        <div><button id="close">Close</button></div>
+        <div role="menu" id="more"></div>
+      </div>
+    `);
+    assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
+  });
+
+  it('should fail when an unallowed child is not an action of a required child', () => {
+    const params = checkSetup(html`
+      <div role="tablist" id="target" aria-actions="button1">
+        <div role="tab" aria-actions="button2">Tab</div>
+        <button id="button1">Button</button>
+        <button id="button2">Button</button>
+      </div>
+      <div aria-actions="button1"></div>
+    `);
+    assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
+    const button1 = axe.utils.querySelectorAll(axe._tree, '#button1')[0];
+    assert.deepEqual(checkContext._relatedNodes, [button1]);
+  });
+
+  it('should fail when an action of a required child is not a control', () => {
+    const params = checkSetup(html`
+      <div role="tablist" id="target">
+        <div role="tab" aria-actions="actions">Tab</div>
+        <div role="group" id="actions"><button>Button</button></div>
+      </div>
+    `);
+    assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
+  });
+
+  it('should ignore aria-actions on a child without a DOM node', () => {
+    const vNode = new axe.SerialVirtualNode({
+      nodeName: 'div',
+      attributes: { role: 'tablist' }
+    });
+    const child = new axe.SerialVirtualNode({
+      nodeName: 'div',
+      attributes: { role: 'tab', 'aria-actions': 'close' }
+    });
+    vNode.children = [child];
+    assert.isTrue(requiredChildrenCheck.call(checkContext, null, {}, vNode));
+  });
+
+  describe('when children are owned by another element', () => {
+    it('should pass when unallowed children are owned by a row', () => {
+      const params = checkSetup(html`
+        <div role="grid" id="target">
+          <div role="columnheader" id="header">Corner</div>
+          <div role="row" aria-owns="header"></div>
+          <div role="row" aria-owns="cell1 cell2"></div>
+          <div role="none">
+            <div role="gridcell" id="cell1">1</div>
+            <div role="gridcell" id="cell2">2</div>
+          </div>
+        </div>
+      `);
+      assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
+    });
+
+    it('should pass when a wrapper of an unallowed child is owned', () => {
+      const params = checkSetup(html`
+        <div role="list" id="target">
+          <div role="listitem">Item</div>
+          <div id="wrapper"><button>Button</button></div>
+        </div>
+        <div role="group" aria-owns="wrapper"></div>
+      `);
+      assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
+    });
+
+    it('should fail when only some of the unallowed children are owned', () => {
+      const params = checkSetup(html`
+        <div role="grid" id="target">
+          <div role="row" aria-owns="cell"></div>
+          <div role="gridcell" id="cell">1</div>
+          <div role="columnheader">2</div>
+        </div>
+      `);
+      assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
+      assert.deepEqual(checkContext._data, {
+        messageKey: 'unallowed',
+        values: '[role=columnheader]'
+      });
+    });
+
+    it('should fail when the element also owns the unallowed child', () => {
+      const params = checkSetup(html`
+        <div role="list" id="target" aria-owns="button">
+          <div role="listitem">Item</div>
+        </div>
+        <button id="button">Button</button>
+        <div role="group" aria-owns="button"></div>
+      `);
+      assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
+    });
+
+    it('should fail a child without a role that has aria-owns', () => {
+      const params = checkSetup(html`
+        <div role="menu" id="target">
+          <div role="menuitem">Item</div>
+          <span aria-owns="submenu"></span>
+        </div>
+        <div role="menu" id="submenu"><div role="menuitem">Item</div></div>
+      `);
+      assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
+      assert.deepEqual(checkContext._data, {
+        messageKey: 'unallowed',
+        values: 'span[aria-owns]'
+      });
+    });
+
+    for (const [name, owner] of [
+      ['is hidden', '<div aria-hidden="true" aria-owns="button"></div>'],
+      ['is an input', '<input aria-owns="button" />'],
+      ['is an hr', '<hr aria-owns="button" />'],
+      ['is an iframe', '<iframe aria-owns="button"></iframe>'],
+      ['is a progress', '<progress aria-owns="button"></progress>'],
+      ['has role=img', '<div role="img" aria-owns="button"></div>'],
+      ['has role=textbox', '<div role="textbox" aria-owns="button"></div>'],
+      ['is editable', '<div contenteditable aria-owns="button"></div>'],
+      ['owns a different element', '<div aria-owns="other"></div>']
+    ]) {
+      it(`should fail when the other owner ${name}`, () => {
+        const params = checkSetup(html`
+          <div role="list" id="target">
+            <div role="listitem">Item</div>
+            <button id="button">Button</button>
+          </div>
+          ${owner}
+        `);
+        assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
+      });
+    }
+
+    for (const [role, childRole] of [
+      ['menu', 'menuitem'],
+      ['listbox', 'option'],
+      ['tree', 'treeitem']
+    ]) {
+      it(`should fail when a group in the ${role} owns the unallowed child`, () => {
+        const params = checkSetup(html`
+          <div role="${role}" id="target">
+            <div role="group" aria-owns="button">
+              <div role="${childRole}">Item</div>
+            </div>
+            <button id="button">Button</button>
+          </div>
+        `);
+        assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
+        assert.deepEqual(checkContext._data, {
+          messageKey: 'unallowed',
+          values: 'button'
+        });
+      });
+    }
+
+    it('should fail when only elementInternals own the unallowed child', () => {
+      const params = checkSetup(html`
+        <div role="list" id="target">
+          <div role="listitem">Item</div>
+          <button id="button">Button</button>
+        </div>
+        <testutils-element with-aria-owns="button"></testutils-element>
+      `);
+      assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
+    });
+
+    it('should fail the second element with an owned ID', () => {
+      const params = checkSetup(html`
+        <div role="group" aria-owns="button"></div>
+        <button id="button">Button</button>
+        <div role="list" id="target">
+          <div role="listitem">Item</div>
+          <button id="button">Button</button>
+        </div>
+      `);
+      assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
+    });
+
+    it('should fail when the owner is inside the unallowed child', () => {
+      const params = checkSetup(html`
+        <div role="list" id="target">
+          <div role="listitem">Item</div>
+          <div role="group" id="group"><div aria-owns="group"></div></div>
+        </div>
+      `);
+      assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
+    });
+
+    it('should return undefined when all required children are owned', () => {
+      const params = checkSetup(html`
+        <div role="listbox" id="owner" aria-owns="option2 option3">
+          <div role="option">Option 1</div>
+        </div>
+        <div role="listbox" id="target">
+          <div role="option" id="option2">Option 2</div>
+          <div role="option" id="option3">Option 3</div>
+        </div>
+      `);
+      assert.isUndefined(requiredChildrenCheck.apply(checkContext, params));
+      assert.deepEqual(checkContext._data, { messageKey: 'ownedByOther' });
+      assert.deepEqual(checkContext._relatedNodes, [
+        axe.utils.querySelectorAll(axe._tree, '#owner')[0]
+      ]);
+    });
+
+    it('should pass when only some required children are owned', () => {
+      const params = checkSetup(html`
+        <div role="listbox" aria-owns="option"></div>
+        <div role="listbox" id="target">
+          <div role="option" id="option">Option 1</div>
+          <div role="option">Option 2</div>
+        </div>
+      `);
+      assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
+    });
+
+    it('should pass when a descendant owns the required children', () => {
+      const params = checkSetup(html`
+        <div role="grid" id="target">
+          <div role="rowgroup" aria-owns="row"></div>
+          <div role="row" id="row"></div>
+        </div>
+      `);
+      assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
+    });
+
+    it('should pass when an owned group owns the required children', () => {
+      const params = checkSetup(html`
+        <div role="listbox" id="target" aria-owns="group">
+          <div role="option" id="option">Option</div>
+        </div>
+        <div role="group" id="group" aria-owns="option"></div>
+      `);
+      assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
+    });
+
+    it('should pass when all required children are owned but aria-busy', () => {
+      const params = checkSetup(html`
+        <div role="listbox" aria-owns="option"></div>
+        <div role="listbox" id="target" aria-busy="true">
+          <div role="option" id="option">Option</div>
+        </div>
+      `);
+      assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
+    });
+
+    it('should return undefined when all content is owned by another element', () => {
+      const params = checkSetup(
+        html`
+          <div role="list" id="target"><button id="button">Button</button></div>
+          <div role="group" aria-owns="button"></div>
+        `,
+        { reviewEmpty: ['list'] }
+      );
+      assert.isUndefined(requiredChildrenCheck.apply(checkContext, params));
+    });
   });
 
   describe('options', () => {

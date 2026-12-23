@@ -393,6 +393,62 @@ describe('aria-errormessage', () => {
     );
   });
 
+  describe('live regions', () => {
+    const checkEvaluate = axe.testUtils.getCheckEvaluate('aria-errormessage');
+
+    for (const [title, markup] of Object.entries({
+      'a message inside aria-live=polite': `<input id="target" aria-invalid="true" aria-errormessage="err" /><div aria-live="polite"><div id="err">Enter your name</div></div>`,
+      'a message with role=status': `<input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err" role="status">Enter your name</div>`,
+      'a message with role=log': `<input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err" role="log">Enter your name</div>`,
+      'a message in an output element': `<input id="target" aria-invalid="true" aria-errormessage="err" /><output id="err">Enter your name</output>`,
+      'a message with role=alert and an empty aria-live': `<input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err" role="alert" aria-live="">Enter your name</div>`,
+      'a live region in the same form that repeats the message': `<form><input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">Enter your name</div><div role="status">Enter your name</div></form>`,
+      'a live region that repeats the message': `<input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">Enter your name</div><div role="alert" aria-live="">Errors: Enter your name</div>`,
+      'a live region that repeats the message in a list': `<input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">Enter your name.</div><ul role="alert"><li>Enter your name</li><li>Enter your age</li></ul>`,
+      'a live region that repeats a message of one word': `<input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">Required</div><div role="alert">Required</div>`,
+      'a live region that repeats a message in a language without spaces': `<input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">名前は必須です</div><div role="alert">エラー：名前は必須です</div>`
+    })) {
+      it(`should return true for ${title}`, () => {
+        const vNode = queryFixture(markup);
+        assert.isTrue(checkEvaluate.call(checkContext, null, null, vNode));
+      });
+    }
+
+    for (const [title, markup] of Object.entries({
+      'an error summary in the same form': `<form><div role="alert">The form has 1 error</div><input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">Enter your name</div></form>`,
+      'a live region about something else in the same form': `<form><input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">Enter your name</div><div role="status">Cart is empty</div></form>`,
+      'a live region outside of the form': `<form><input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">Enter your name</div></form><div aria-live="polite">Slide 1</div>`,
+      'a live region when there is no form': `<input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">Enter your name</div><div role="log">Chat</div>`,
+      'an empty live region in the same form': `<form><div role="alert"></div><input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">Enter your name</div></form>`,
+      'an empty message and a live region with content': `<input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err"></div><div role="status">Saved</div>`,
+      'a live region that starts with the message of one word': `<input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">Required</div><div role="status">Required fields are marked with *</div>`,
+      'a live region that starts with the only word of the message': `<input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">Required *</div><div role="status">Required fields are marked with *</div>`,
+      'a live region with the message as part of other words': `<input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">Required field</div><div role="status">Required fields are marked with *</div>`,
+      'a live region with a longer word in a language without spaces': `<input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">必須</div><div role="status">必須項目には印が付いています</div>`
+    })) {
+      it(`should return undefined for ${title}`, () => {
+        const vNode = queryFixture(markup);
+        assert.isUndefined(checkEvaluate.call(checkContext, null, null, vNode));
+        assert.deepEqual(checkContext._data, {
+          messageKey: 'liveRegion',
+          values: ['err']
+        });
+      });
+    }
+
+    for (const [title, markup] of Object.entries({
+      'no live region': `<input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">Enter your name</div>`,
+      'a live region that is hidden': `<input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">Enter your name</div><div role="alert" aria-hidden="true">Enter your name</div><div aria-live="polite" hidden>Enter your name</div>`,
+      'a live region with aria-live=off': `<input id="target" aria-invalid="true" aria-errormessage="err" /><div id="err">Enter your name</div><div role="status" aria-live="off">Enter your name</div>`,
+      'a message inside role=status with aria-live=off': `<input id="target" aria-invalid="true" aria-errormessage="err" /><div role="status" aria-live="off"><div id="err">Enter your name</div></div>`
+    })) {
+      it(`should return false for ${title}`, () => {
+        const vNode = queryFixture(markup);
+        assert.isFalse(checkEvaluate.call(checkContext, null, null, vNode));
+      });
+    }
+  });
+
   describe('SerialVirtualNode', () => {
     it('should return undefined', () => {
       const vNode = new axe.SerialVirtualNode({

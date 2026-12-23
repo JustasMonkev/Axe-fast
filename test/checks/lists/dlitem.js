@@ -14,6 +14,29 @@ describe('dlitem', () => {
     assert.isTrue(checks.dlitem.evaluate.apply(null, checkArgs));
   });
 
+  it('should pass if the dlitem or its group is owned by a <dl>', () => {
+    for (const markup of [
+      '<dt id="target">My list item</dt>',
+      '<div id="group"><dt id="target">My list item</dt></div>'
+    ]) {
+      const checkArgs = checkSetup(html`
+        <dl aria-owns="target group"></dl>
+        <section>${markup}</section>
+      `);
+      assert.isTrue(checks.dlitem.evaluate.apply(null, checkArgs), markup);
+    }
+  });
+
+  it('should fail if the owner of the dlitem is not a list or is hidden', () => {
+    const checkArgs = checkSetup(html`
+      <div aria-owns="target"></div>
+      <dl role="menubar" aria-owns="target"></dl>
+      <dl aria-owns="target" aria-hidden="true"></dl>
+      <section><dt id="target">My list item</dt></section>
+    `);
+    assert.isFalse(checks.dlitem.evaluate.apply(null, checkArgs));
+  });
+
   it('should fail if the dt element has an incorrect parent', () => {
     const checkArgs = checkSetup(
       '<video><dt id="target">My list item</dt></video>'
@@ -129,6 +152,15 @@ describe('dlitem', () => {
     node.innerHTML = '<dt>My list item </dt>';
     const shadow = node.attachShadow({ mode: 'open' });
     shadow.innerHTML = '<dl><div><slot></slot></div></dl>';
+
+    const checkArgs = checkSetup(node, 'dt');
+    assert.isTrue(checks.dlitem.evaluate.apply(null, checkArgs));
+  });
+
+  it('should return true in the fallback content of a slot', () => {
+    const node = document.createElement('div');
+    const shadow = node.attachShadow({ mode: 'open' });
+    shadow.innerHTML = '<dl><slot><dt>My list item </dt></slot></dl>';
 
     const checkArgs = checkSetup(node, 'dt');
     assert.isTrue(checks.dlitem.evaluate.apply(null, checkArgs));

@@ -48,6 +48,97 @@ describe('dom.getElementStack', () => {
       assert.deepEqual(stack, ['target', '2', '1', 'fixture']);
     });
 
+    it('should only include the visible part of a clipped element in the stack', () => {
+      fixture.innerHTML = html`
+        <div id="clip" style="width: 40px; height: 20px; overflow: hidden">
+          <div id="child" style="height: 40px"></div>
+        </div>
+        <div id="target" style="width: 40px; height: 20px"></div>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const clip = fixture.querySelector('#clip');
+      const target = fixture.querySelector('#target');
+
+      assert.include(mapToIDs(getElementStack(clip)), 'child');
+      assert.notInclude(mapToIDs(getElementStack(target)), 'child');
+    });
+
+    it('should not clip the contents of an inline box', () => {
+      fixture.innerHTML = html`
+        <div style="position: relative; width: 100px">
+          <span style="overflow: hidden">
+            <span
+              id="child"
+              style="display: inline-block; width: 100px; height: 50px"
+            ></span>
+          </span>
+          <span id="target" style="position: absolute; left: 0; top: 0"
+            >Hello</span
+          >
+        </div>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const target = fixture.querySelector('#target');
+
+      assert.include(mapToIDs(getElementStack(target)), 'child');
+    });
+
+    it('should keep an absolute child that escapes a static clipping ancestor', () => {
+      fixture.innerHTML = html`
+        <div style="position: relative; width: 40px">
+          <div style="height: 20px; overflow: hidden">
+            <div style="position: absolute; inset: 0; height: 40px">
+              <div id="child" style="height: 40px"></div>
+            </div>
+          </div>
+          <div id="target" style="height: 20px"></div>
+        </div>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const target = fixture.querySelector('#target');
+
+      assert.include(mapToIDs(getElementStack(target)), 'child');
+    });
+
+    it('should clip an absolute child to its containing block', () => {
+      fixture.innerHTML = html`
+        <div style="width: 40px">
+          <div style="position: relative; height: 20px; overflow: hidden">
+            <div
+              id="child"
+              style="position: absolute; inset: 0; height: 40px"
+            ></div>
+          </div>
+          <div id="target" style="height: 20px"></div>
+        </div>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const target = fixture.querySelector('#target');
+
+      assert.notInclude(mapToIDs(getElementStack(target)), 'child');
+    });
+
+    it('should keep a fixed child that escapes a clipping ancestor', () => {
+      fixture.innerHTML = html`
+        <div
+          style="position: relative; width: 40px; height: 20px; overflow: hidden"
+        >
+          <div
+            id="child"
+            style="position: fixed; top: 0; left: 0; width: 40px; height: 60px"
+          ></div>
+        </div>
+        <div
+          id="target"
+          style="position: fixed; top: 40px; left: 0; width: 40px; height: 20px"
+        ></div>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const target = fixture.querySelector('#target');
+
+      assert.include(mapToIDs(getElementStack(target)), 'child');
+    });
+
     it('should return stack in DOM order of non-positioned elements with z-index', () => {
       fixture.innerHTML = html`
         <div id="1" style=";width:40px;height:40px;">
@@ -858,20 +949,209 @@ describe('dom.getElementStack', () => {
       const stack = mapToIDs(getElementStack(target));
       assert.deepEqual(stack, ['target', '2', '1', 'fixture']);
     });
+
+    it('should place a floating stacking context above an earlier positioned element', () => {
+      fixture.innerHTML = html`
+        <div id="1" style="position: relative; height: 40px"></div>
+        <div
+          id="target"
+          style="float: left; opacity: 0.95; margin-top: -40px; width: 175px"
+        >
+          hello world there
+        </div>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const target = fixture.querySelector('#target');
+      const stack = mapToIDs(getElementStack(target)).filter(
+        id => id !== 'fixture'
+      );
+      assert.deepEqual(stack, ['target', '1']);
+    });
+
+    it('should find fixed element', () => {
+      fixture.innerHTML = html`
+        <main id="1" style="height: 100px">
+          <div id="2" style="position: fixed; top: 0; left: 0">
+            <p id="target">Hello World</p>
+          </div>
+        </main>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const target = fixture.querySelector('#target');
+      const stack = mapToIDs(getElementStack(target));
+      assert.deepEqual(stack, ['target', '2', '1', 'fixture']);
+    });
+
+    it('should correctly order fixed elements behind positioned elements with greater z-index', () => {
+      fixture.innerHTML = html`
+        <div id="1" style="background: #fafbfc">
+          <div
+            id="2"
+            style="position: fixed; inset: 0; background: #0f1419; z-index: 0;"
+          ></div>
+          <main id="3" style="position: relative; z-index: 1; padding: 40px;">
+            <p id="target" style="color: #5fd1a7">Hello World</p>
+          </main>
+        </div>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const target = fixture.querySelector('#target');
+      const stack = mapToIDs(getElementStack(target));
+      assert.deepEqual(stack, ['target', '3', '2', '1', 'fixture']);
+    });
   });
 
-  it('should return elements beneath a fixed element', () => {
-    fixture.innerHTML = html`
-      <main id="1" style="height: 100px">
-        <div id="2" style="position: fixed; top: 0; left: 0">
-          <p id="target">Hello World</p>
+  describe('positioned floats', () => {
+    it('should sort a positioned float with its positioned ancestors', () => {
+      fixture.innerHTML = html`
+        <div id="1" style="position: relative;">
+          <div id="2" style="overflow: hidden;">
+            <div id="3" style="position: relative; float: left; width: 200px;">
+              <span id="target">text</span>
+            </div>
+          </div>
         </div>
-      </main>
-    `;
-    axe.testUtils.flatTreeSetup(document.documentElement);
-    const target = fixture.querySelector('#target');
-    const stack = getElementStack(target).map(node => node.id || node.nodeName);
-    assert.deepEqual(stack, ['target', '2', '1', 'fixture', 'BODY', 'HTML']);
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const target = fixture.querySelector('#target');
+      const stack = mapToIDs(getElementStack(target));
+      assert.deepEqual(stack, ['target', '3', '2', '1', 'fixture']);
+    });
+
+    it('should sort a positioned float with z-index: 0 with its positioned ancestors', () => {
+      fixture.innerHTML = html`
+        <div id="1" style="position: relative;">
+          <div id="2" style="overflow: hidden;">
+            <div
+              id="3"
+              style="position: relative; z-index: 0; float: left; width: 200px;"
+            >
+              <span id="target">text</span>
+            </div>
+          </div>
+        </div>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const target = fixture.querySelector('#target');
+      const stack = mapToIDs(getElementStack(target));
+      assert.deepEqual(stack, ['target', '3', '2', '1', 'fixture']);
+    });
+
+    it('should sort a positioned float above an earlier positioned sibling', () => {
+      fixture.innerHTML = html`
+        <div
+          id="1"
+          style="position: absolute; top: 0; left: 0; width: 200px; height: 50px;"
+        ></div>
+        <div
+          id="2"
+          style="position: relative; float: left; width: 200px; height: 50px;"
+        >
+          <span id="target">text</span>
+        </div>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const target = fixture.querySelector('#target');
+      const stack = mapToIDs(getElementStack(target));
+      assert.deepEqual(stack, ['target', '2', '1']);
+    });
+
+    it('should sort a positioned float above a later non-positioned float', () => {
+      fixture.innerHTML = html`
+        <div id="1" style="position: relative;">
+          <div
+            id="2"
+            style="position: relative; float: left; width: 200px; height: 50px;"
+          >
+            <span id="target">text</span>
+          </div>
+          <div
+            id="3"
+            style="float: left; margin-left: -200px; width: 200px; height: 50px;"
+          ></div>
+        </div>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const target = fixture.querySelector('#target');
+      const stack = mapToIDs(getElementStack(target));
+      assert.deepEqual(stack, ['target', '2', '3']);
+    });
+
+    it('should sort a positioned float below a later positioned sibling', () => {
+      fixture.innerHTML = html`
+        <div id="1" style="position: relative;">
+          <div
+            id="2"
+            style="position: relative; float: left; width: 200px; height: 50px;"
+          >
+            <span id="target">text</span>
+          </div>
+          <div
+            id="3"
+            style="position: absolute; top: 0; left: 0; width: 200px; height: 50px;"
+          ></div>
+        </div>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const target = fixture.querySelector('#target');
+      const stack = mapToIDs(getElementStack(target));
+      assert.deepEqual(stack, ['3', 'target', '2']);
+    });
+
+    it('should sort a positioned float with positive z-index above a later positioned sibling', () => {
+      fixture.innerHTML = html`
+        <div id="1" style="position: relative;">
+          <div
+            id="2"
+            style="position: relative; z-index: 1; float: left; width: 200px; height: 50px;"
+          >
+            <span id="target">text</span>
+          </div>
+          <div
+            id="3"
+            style="position: absolute; top: 0; left: 0; width: 200px; height: 50px;"
+          ></div>
+        </div>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const target = fixture.querySelector('#target');
+      const stack = mapToIDs(getElementStack(target));
+      assert.deepEqual(stack, ['target', '2', '3']);
+    });
+
+    it('should still sort a non-positioned float above its ancestors', () => {
+      fixture.innerHTML = html`
+        <div id="1" style="position: relative;">
+          <div id="2" style="overflow: hidden;">
+            <div id="3" style="float: left; width: 200px;">
+              <span id="target">text</span>
+            </div>
+          </div>
+        </div>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const target = fixture.querySelector('#target');
+      const stack = mapToIDs(getElementStack(target));
+      assert.deepEqual(stack, ['target', '3', '2', '1', 'fixture']);
+    });
+
+    it('should still sort a non-positioned float below a later positioned sibling', () => {
+      fixture.innerHTML = html`
+        <div id="1" style="position: relative;">
+          <div id="2" style="float: left; width: 200px; height: 50px;">
+            <span id="target">text</span>
+          </div>
+          <div
+            id="3"
+            style="position: absolute; top: 0; left: 0; width: 200px; height: 50px;"
+          ></div>
+        </div>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const target = fixture.querySelector('#target');
+      const stack = mapToIDs(getElementStack(target));
+      assert.deepEqual(stack, ['3', 'target', '2']);
+    });
   });
 
   describe('scroll regions', () => {
@@ -881,6 +1161,117 @@ describe('dom.getElementStack', () => {
     afterEach(() => {
       document.documentElement.style.height = origHeight;
       document.documentElement.style.overflowY = origOverflow;
+    });
+
+    ['vertical', 'horizontal'].forEach(direction => {
+      it(`should find escaped backgrounds at the target's ${direction} position`, () => {
+        const backdropSize =
+          direction === 'vertical'
+            ? 'width: 100%; height: 60px'
+            : 'width: 60px; height: 100%';
+        fixture.innerHTML = html`
+          <div style="position: relative; width: 300px; height: 300px">
+            <div
+              id="backdrop"
+              style="position: absolute; top: 0; left: 0; ${backdropSize}"
+            ></div>
+            <div style="overflow: auto; width: 300px; height: 300px">
+              <div style="width: 600px; height: 600px">
+                <p
+                  id="target"
+                  style="position: relative; margin: 10px; width: 40px"
+                >
+                  Text
+                </p>
+              </div>
+            </div>
+          </div>
+        `;
+        axe.testUtils.flatTreeSetup(fixture);
+        const target = fixture.querySelector('#target');
+        const stack = mapToIDs(getElementStack(target));
+
+        assert.include(stack, 'backdrop');
+        assert.isBelow(stack.indexOf('target'), stack.indexOf('backdrop'));
+      });
+    });
+
+    it('should find escaped backgrounds through nested scroll regions', () => {
+      fixture.innerHTML = html`
+        <div style="position: relative; width: 300px; height: 300px">
+          <div
+            id="backdrop"
+            style="position: absolute; top: 0; left: 0; width: 30px; height: 30px"
+          ></div>
+          <div style="overflow: auto; width: 300px; height: 300px">
+            <div style="width: 600px; height: 600px">
+              <div style="overflow: auto; width: 100px; height: 100px">
+                <div style="width: 300px; height: 300px">
+                  <p
+                    id="target"
+                    style="position: relative; margin: 5px; width: 40px; line-height: 20px"
+                  >
+                    Text
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const target = fixture.querySelector('#target');
+
+      assert.include(mapToIDs(getElementStack(target)), 'backdrop');
+    });
+
+    it('should find the page background beneath fixed text at its own position', () => {
+      fixture.innerHTML = html`
+        <div id="backdrop" style="width: 300px; height: 60px"></div>
+        <div style="height: 3000px"></div>
+        <p
+          id="target"
+          style="position: fixed; top: 10px; left: 10px; margin: 0"
+        >
+          Text
+        </p>
+      `;
+      axe.testUtils.flatTreeSetup(document.documentElement);
+      const target = fixture.querySelector('#target');
+
+      assert.include(mapToIDs(getElementStack(target)), 'backdrop');
+    });
+
+    [0, -20.5].forEach(offset => {
+      it(`should retain clipping ancestors at horizontal offset ${offset}`, () => {
+        fixture.innerHTML = html`
+          <div
+            id="clip"
+            style="overflow: hidden; width: 120px; height: 120px; margin-left: ${offset}px"
+          >
+            <div
+              id="scroller"
+              style="overflow: auto; width: 200px; height: 100px"
+            >
+              <div style="width: 300px; height: 300px">
+                <div
+                  id="target"
+                  style="position: relative; left: 90px; width: 40px; height: 20px"
+                >
+                  Text
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        axe.testUtils.flatTreeSetup(fixture);
+        const target = fixture.querySelector('#target');
+        const stack = mapToIDs(getElementStack(target));
+
+        assert.include(stack, 'target');
+        assert.include(stack, 'scroller');
+        assert.include(stack, 'clip');
+      });
     });
 
     it('should return stack of scroll regions', () => {
@@ -967,6 +1358,75 @@ describe('dom.getElementStack', () => {
       const target = fixture.querySelector('#target');
       const stack = mapToIDs(getElementStack(target));
       assert.deepEqual(stack, ['target', '3', '2', '1', 'fixture']);
+    });
+
+    it('should return stack of a visible child of a scroll region that is not visible', () => {
+      fixture.innerHTML = html`
+        <main id="1">
+          <div id="2" style="overflow:auto;height:40px;visibility:hidden">
+            <div id="3" style="height:100px;visibility:visible">
+              <p id="target">Hello World</p>
+            </div>
+          </div>
+        </main>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const target = fixture.querySelector('#target');
+      const stack = mapToIDs(getElementStack(target));
+      assert.deepEqual(stack, ['target', '3', '1', 'fixture']);
+    });
+
+    it('should return stack of a child of an offscreen scroll region', () => {
+      fixture.innerHTML = html`
+        <main id="1" style="height:100px">
+          <div
+            id="2"
+            style="overflow:auto;position:absolute;top:0;left:-500px;width:100px;height:40px"
+          >
+            <div id="3" style="position:relative;left:500px;height:100px">
+              <p id="target">Hello World</p>
+            </div>
+          </div>
+        </main>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const target = fixture.querySelector('#target');
+      const stack = mapToIDs(getElementStack(target));
+      assert.deepEqual(stack, ['target', '3', '1', 'fixture']);
+    });
+  });
+
+  it('should return html after an element with a negative z-index', () => {
+    fixture.innerHTML = html`
+      <div id="target" style="position: relative; z-index: -1">Hello</div>
+    `;
+    axe.testUtils.flatTreeSetup(document.documentElement);
+    const target = fixture.querySelector('#target');
+    const stack = getElementStack(target).map(node => node.id || node.nodeName);
+    assert.equal(stack.at(-1), 'HTML');
+  });
+
+  describe('negative z-index on body', () => {
+    let origBodyStyle;
+
+    beforeEach(() => {
+      origBodyStyle = document.body.style.cssText;
+      document.body.style.position = 'relative';
+      document.body.style.zIndex = '-1';
+    });
+
+    afterEach(() => {
+      document.body.style.cssText = origBodyStyle;
+    });
+
+    it('should return html as the last element', () => {
+      fixture.innerHTML = html`<div id="target">Hello World</div>`;
+      axe.testUtils.flatTreeSetup(document.documentElement);
+      const target = fixture.querySelector('#target');
+      const stack = getElementStack(target).map(
+        node => node.id || node.nodeName
+      );
+      assert.deepEqual(stack, ['target', 'fixture', 'BODY', 'HTML']);
     });
   });
 });

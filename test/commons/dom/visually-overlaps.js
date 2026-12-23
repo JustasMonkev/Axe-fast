@@ -99,4 +99,35 @@ describe('dom.visuallyOverlaps', () => {
       axe.commons.dom.visuallyOverlaps(targetRect, target.parentNode)
     );
   });
+
+  it('should only count overflow in the direction that scrolls', () => {
+    fixture.innerHTML = html`
+      <div
+        style="position: relative; height: 40px; width: 30px; overflow-x: hidden; overflow-y: auto;"
+      >
+        <div
+          id="below"
+          style="position: absolute; top: 60px; height: 20px; width: 15px;"
+        ></div>
+        <div
+          id="right"
+          style="position: absolute; top: 0; left: 60px; height: 20px; width: 15px;"
+        ></div>
+      </div>
+    `;
+    const below = fixture.querySelector('#below');
+    const right = fixture.querySelector('#right');
+    assert.isTrue(
+      axe.commons.dom.visuallyOverlaps(
+        below.getBoundingClientRect(),
+        below.parentNode
+      )
+    );
+    assert.isFalse(
+      axe.commons.dom.visuallyOverlaps(
+        right.getBoundingClientRect(),
+        right.parentNode
+      )
+    );
+  });
 });

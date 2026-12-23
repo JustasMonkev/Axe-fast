@@ -38,6 +38,12 @@ describe('aria-required-attr', () => {
     assert.deepEqual(checkContext._data, ['aria-checked']);
   });
 
+  it('returns true for a heading without aria-level', () => {
+    const params = checkSetup('<div id="target" role="heading">Hi</div>');
+    assert.isTrue(requiredAttrCheck.apply(checkContext, params));
+    assert.isNull(checkContext._data);
+  });
+
   it('returns true if there is no role', () => {
     const params = checkSetup('<div id="target"></div>');
     assert.isTrue(requiredAttrCheck.apply(checkContext, params));

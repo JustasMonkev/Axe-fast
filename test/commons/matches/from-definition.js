@@ -213,6 +213,17 @@ describe('matches.fromDefinition', () => {
     );
   });
 
+  it('matches a definition with an `inSelectButton` property', () => {
+    const select = document.createElement('select');
+    const button = document.createElement('button');
+    const other = document.createElement('button');
+    select.append(button, other);
+    fixture.appendChild(select);
+    axe.setup(fixture);
+    assert.isTrue(fromDefinition(button, { inSelectButton: true }));
+    assert.isFalse(fromDefinition(other, { inSelectButton: true }));
+  });
+
   it('matches a definition with an `isSummaryForDetails` property', () => {
     const virtualNode = queryFixture(
       '<details><summary id="target"></summary><summary id="other"></summary></details>'
@@ -227,6 +238,64 @@ describe('matches.fromDefinition', () => {
     assert.isFalse(
       fromDefinition(otherVNode, {
         isSummaryForDetails: true
+      })
+    );
+  });
+
+  it('matches a definition with an `hasAriaValue` property', () => {
+    const virtualNode = queryFixture(
+      '<div id="target" aria-disabled="true"></div>'
+    );
+    assert.isTrue(
+      fromDefinition(virtualNode, {
+        hasAriaValue: 'aria-disabled'
+      })
+    );
+    assert.isFalse(
+      fromDefinition(virtualNode, {
+        hasAriaValue: 'aria-label'
+      })
+    );
+  });
+
+  it('matches a definition with an `hasNonNativeRole` property', () => {
+    const virtualNode = queryFixture('<ul id="target" role="grid"></ul>');
+    assert.isTrue(
+      fromDefinition(virtualNode, {
+        hasNonNativeRole: true
+      })
+    );
+    assert.isFalse(
+      fromDefinition(virtualNode, {
+        hasNonNativeRole: false
+      })
+    );
+  });
+
+  it('matches a definition with an `nativeRole` property', () => {
+    const virtualNode = queryFixture('<ul id="target" role="list"></ul>');
+    assert.isTrue(
+      fromDefinition(virtualNode, {
+        nativeRole: 'list'
+      })
+    );
+    assert.isFalse(
+      fromDefinition(virtualNode, {
+        nativeRole: 'button'
+      })
+    );
+  });
+
+  it('matches a definition with an `nonNativeRole` property', () => {
+    const virtualNode = queryFixture('<ul id="target" role="grid"></ul>');
+    assert.isTrue(
+      fromDefinition(virtualNode, {
+        nonNativeRole: 'grid'
+      })
+    );
+    assert.isFalse(
+      fromDefinition(virtualNode, {
+        nonNativeRole: 'list'
       })
     );
   });

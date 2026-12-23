@@ -1,0 +1,36 @@
+<style>
+  .css-text::before {
+    content: 'Hello world';
+  }
+  .css-alt::before {
+    content: '\2715' / 'Close';
+  }
+  .css-symbol::before {
+    content: '?';
+  }
+  .css-icon::before {
+    content: '\e900';
+  }
+  .css-letter::before {
+    content: 'U';
+  }
+  .css-zero-width::before {
+    content: '\200b';
+  }
+  .css-hidden::before {
+    content: 'Text';
+    display: none;
+  }
+</style>
+<a href="#" id="css-pass1" class="css-text"></a>
+<a href="#" id="css-pass2" class="css-alt"></a>
+<a href="#" id="css-pass3" class=""><span class="css-text"></span></a>
+<a href="#" id="css-incomplete1" class="css-symbol"></a>
+<a href="#" id="css-fail1" class="css-icon"></a>
+<a href="#" id="css-fail2" class="css-hidden"></a>
+<a href="#" id="css-fail3" class=""
+  ><i class="css-text" aria-hidden="true"></i
+></a>
+<a href="#" id="css-fail4" class=""><img class="css-text" src="#" alt="" /></a>
+<a href="#" id="css-incomplete2" class="css-letter"></a>
+<a href="#" id="css-fail5" class="css-zero-width"></a>

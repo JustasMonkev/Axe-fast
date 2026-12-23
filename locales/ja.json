@@ -189,10 +189,6 @@
       "description": "<iframe>および<frame>要素にaxe-coreスクリプトが含まれていることを確認してください",
       "help": "フレームはaxe-coreでテストしなければなりません"
     },
-    "frame-title-unique": {
-      "description": "<iframe>および<frame>要素に一意のtitle属性が含まれていることを確認してください",
-      "help": "フレームには一意のtitle属性がなければなりません"
-    },
     "frame-title": {
       "description": "<iframe>および<frame>要素にアクセシブルな名前が存在することを確認してください",
       "help": "フレームにはアクセシブルな名前がなければなりません"
@@ -944,17 +940,13 @@
       "incomplete": "スキップリンクのターゲットは活性化された時に表示されるべきです",
       "fail": "スキップリンクのターゲットがありません"
     },
-    "unique-frame-title": {
-      "pass": "要素のtitle属性が一意です",
-      "fail": "要素のtitle属性が一意ではありません"
-    },
     "duplicate-id-active": {
       "pass": "ドキュメントに同じid属性を持つ有効な要素はありません",
-      "fail": "ドキュメントに同じid属性を持つ有効な要素があります: ${data}"
+      "fail": "ドキュメントに同じid属性を持つ有効な要素があります: ${data.id}"
     },
     "duplicate-id-aria": {
       "pass": "ARIAまたはラベルが参照している要素で、同じid属性を持つものはありません",
-      "fail": "ARIAが参照している要素で、複数の要素で同じid属性を持つものがあります: ${data}"
+      "fail": "ARIAが参照している要素で、複数の要素で同じid属性を持つものがあります: ${data.id}"
     },
     "duplicate-id": {
       "pass": "ドキュメントにid属性が同じ静的な要素はありません",
@@ -1026,7 +1018,10 @@
         "default": "要素にvalue属性が指定されていません",
         "has-label": "要素に空ではないvalue属性が指定されています"
       },
-      "fail": "要素にvalue属性が指定されていますが、value属性が空です"
+      "fail": {
+        "default": "要素にvalue属性が指定されていますが、value属性が空です",
+        "has-label": "要素に空ではないvalue属性が指定されています"
+      }
     },
     "non-empty-placeholder": {
       "pass": "要素にplaceholder属性が指定されています",

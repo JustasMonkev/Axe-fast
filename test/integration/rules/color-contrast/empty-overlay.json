@@ -1,0 +1,21 @@
+{
+  "description": "color-contrast empty overlay test",
+  "rule": "color-contrast",
+  "violations": [["#fail1"], ["#fail2"], ["#fail3"]],
+  "passes": [["#pass1"]],
+  "incomplete": [
+    ["#canttell1"],
+    ["#canttell2"],
+    ["#canttell3"],
+    ["#canttell4"],
+    ["#canttell5"],
+    ["#canttell6"],
+    ["#canttell7"],
+    ["#canttell8"],
+    ["#canttell9"],
+    ["#canttell10"],
+    ["#canttell11"],
+    ["#canttell12"],
+    ["#canttell13"]
+  ]
+}

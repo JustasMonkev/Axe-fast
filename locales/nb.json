@@ -137,10 +137,6 @@
       "description": "",
       "help": "Frame-elementer skal være testet med axe-core"
     },
-    "frame-title-unique": {
-      "description": "",
-      "help": "Frame-elementer skal ha en unik 'title'-attributt"
-    },
     "frame-title": {
       "description": "",
       "help": "Frame-elementer skal ha 'title'-attributt"
@@ -670,17 +666,13 @@
       "incomplete": "Element som 'skip link' refererer til, skal bli synlig ved aktivering",
       "fail": "Manglende 'skip link' 'target'-attributt"
     },
-    "unique-frame-title": {
-      "pass": "Elementets 'title'-attributt er unik",
-      "fail": "Elementets 'title'-attributt er ikke unik"
-    },
     "duplicate-id-active": {
       "pass": "Dokumentet har ingen aktive elementer som deler den samme 'id'-attributt",
-      "fail": "Dokumentet har aktive elementer som deler den samme 'id'-attributten: ${data}"
+      "fail": "Dokumentet har aktive elementer som deler den samme 'id'-attributten: ${data.id}"
     },
     "duplicate-id-aria": {
       "pass": "Dokumentet har ingen elementer referert med ARIA eller labels, som deler den samme 'id'-attributten",
-      "fail": "Dokumentet har flere elementer referert med ARIA med den samme 'id'-attributten: ${data}"
+      "fail": "Dokumentet har flere elementer referert med ARIA med den samme 'id'-attributten: ${data.id}"
     },
     "duplicate-id": {
       "pass": "Dokumentet har ingen statiske elementer som deler den samme 'id'-attributtet",
@@ -734,7 +726,10 @@
         "default": "Elementet har ikke en 'value'-attributt",
         "has-label": "Elementet har en 'verdi'-attributt med innhold"
       },
-      "fail": "Elementet har en 'value'-attributt, og 'verdi'-attributtet er tomt"
+      "fail": {
+        "default": "Elementet har en 'value'-attributt, og 'verdi'-attributtet er tomt",
+        "has-label": "Elementet har 'value'-attributt med innholdet"
+      }
     },
     "non-empty-title": {
       "pass": "Elementet har en 'title'-attributt",

@@ -66,8 +66,8 @@
       "help": "Required ARIA attributes must be provided"
     },
     "aria-required-children": {
-      "description": "Ensure elements with an ARIA role that require child roles contain them",
-      "help": "Certain ARIA roles must contain particular children"
+      "description": "Ensure elements with an ARIA role that require child roles contain them and no disallowed children",
+      "help": "Certain ARIA roles must contain particular children and no disallowed children"
     },
     "aria-required-parent": {
       "description": "Ensure elements with an ARIA role that require parent roles are contained by them",
@@ -194,8 +194,8 @@
       "help": "Frames should be tested with axe-core"
     },
     "frame-title-unique": {
-      "description": "Ensure <iframe> and <frame> elements contain a unique title attribute",
-      "help": "Frames must have a unique title attribute"
+      "description": "Ensure <iframe> and <frame> elements with different content have a unique accessible name",
+      "help": "Frames with different content must have a unique accessible name"
     },
     "frame-title": {
       "description": "Ensure <iframe> and <frame> elements have an accessible name",
@@ -246,7 +246,7 @@
       "help": "Elements must have their visible text as part of their accessible name"
     },
     "label-title-only": {
-      "description": "Ensure that every form element has a visible label and is not solely labeled using hidden labels, or the title or aria-describedby attributes",
+      "description": "Ensure that every form element has a visible label and is not solely labeled using hidden labels or the title attribute",
       "help": "Form elements should have a visible label"
     },
     "label": {
@@ -484,7 +484,8 @@
       "incomplete": {
         "singular": "Ensure aria-errormessage value `${data.values}` references an existing element",
         "plural": "Ensure aria-errormessage values `${data.values}` reference existing elements",
-        "idrefs": "Unable to determine if aria-errormessage element exists on the page: ${data.values}"
+        "idrefs": "Unable to determine if aria-errormessage element exists on the page: ${data.values}",
+        "liveRegion": "Ensure aria-errormessage value `${data.values}` is announced by a live region on the page"
       }
     },
     "aria-hidden-body": {
@@ -508,13 +509,21 @@
         "hasRolePlural": "${data.prohibited} attributes cannot be used with role \"${data.role}\".",
         "hasRoleSingular": "${data.prohibited} attribute cannot be used with role \"${data.role}\".",
         "noRolePlural": "${data.prohibited} attributes cannot be used on \"${data.nodeName}\" elements with no valid role attribute.",
-        "noRoleSingular": "${data.prohibited} attribute cannot be used on \"${data.nodeName}\" elements with no valid role attribute."
+        "noRoleSingular": "${data.prohibited} attribute cannot be used on \"${data.nodeName}\" elements with no valid role attribute.",
+        "noHrefPlural": "${data.prohibited} attributes cannot be used on \"${data.nodeName}\" elements without an href attribute.",
+        "noHrefSingular": "${data.prohibited} attribute cannot be used on \"${data.nodeName}\" elements without an href attribute.",
+        "svgNoRolePlural": "${data.prohibited} attributes are not sufficiently supported on SVG \"${data.nodeName}\" elements with no valid role attribute.",
+        "svgNoRoleSingular": "${data.prohibited} attribute is not sufficiently supported on SVG \"${data.nodeName}\" elements with no valid role attribute."
       },
       "incomplete": {
         "hasRoleSingular": "${data.prohibited} attribute is not well supported with role \"${data.role}\".",
         "hasRolePlural": "${data.prohibited} attributes are not well supported with role \"${data.role}\".",
         "noRoleSingular": "${data.prohibited} attribute is not well supported on \"${data.nodeName}\" elements with no valid role attribute.",
         "noRolePlural": "${data.prohibited} attributes are not well supported on \"${data.nodeName}\" elements with no valid role attribute.",
+        "noHrefSingular": "${data.prohibited} attribute is not well supported on \"${data.nodeName}\" elements without an href attribute.",
+        "noHrefPlural": "${data.prohibited} attributes are not well supported on \"${data.nodeName}\" elements without an href attribute.",
+        "svgNoRoleSingular": "${data.prohibited} attribute is not sufficiently supported on SVG \"${data.nodeName}\" elements with no valid role attribute.",
+        "svgNoRolePlural": "${data.prohibited} attributes are not sufficiently supported on SVG \"${data.nodeName}\" elements with no valid role attribute.",
         "visibleLabelSingular": "${data.prohibited} attribute is not well supported, but the elements referenced by aria-labelledby are visible in the page. Verify the label is not necessary.",
         "visibleLabelPlural": "${data.prohibited} attributes are not well supported, but the elements referenced by aria-labelledby are visible in the page. Verify the labels are not necessary.",
         "unresolvedLabel": "${data.prohibited} attribute is not well supported, and does not reference an existing element. Verify the label is not necessary."
@@ -541,14 +550,16 @@
       },
       "incomplete": {
         "singular": "Expecting ARIA child role to be added: ${data.values}",
-        "plural": "Expecting ARIA children role to be added: ${data.values}"
+        "plural": "Expecting ARIA children role to be added: ${data.values}",
+        "ownedByOther": "Required ARIA children are owned by another element with aria-owns, so browsers may leave them out of this element"
       }
     },
     "aria-required-parent": {
       "pass": "Required ARIA parent role present",
       "fail": {
         "singular": "Required ARIA parent role not present: ${data.values}",
-        "plural": "Required ARIA parents role not present: ${data.values}"
+        "plural": "Required ARIA parents role not present: ${data.values}",
+        "presentationalConflict": "Required ARIA parent role not present: ${data.values}; the presentational role of an ancestor is ignored because of [${data.attr}]"
       }
     },
     "aria-roledescription": {
@@ -570,6 +581,7 @@
         "noId": "ARIA attribute element ID does not exist on the page: ${data.needsReview}",
         "noIdShadow": "ARIA attribute element ID does not exist on the page or is a descendant of a different shadow DOM tree: ${data.needsReview}",
         "ariaCurrent": "ARIA attribute value is invalid and will be treated as \"aria-current=true\": ${data.needsReview}",
+        "switchMixed": "ARIA attribute value is not supported on role \"switch\" and will be treated as \"aria-checked=false\": ${data.needsReview}",
         "idrefs": "Unable to determine if ARIA attribute element ID exists on the page: ${data.needsReview}",
         "empty": "ARIA attribute value is ignored while empty: ${data.needsReview}",
         "controlsWithinPopup": "Unable to determine if aria-controls referenced ID exists on the page while using aria-haspopup: ${data.needsReview}"
@@ -617,8 +629,8 @@
     "invalidrole": {
       "pass": "ARIA role is valid",
       "fail": {
-        "singular": "Role must be one of the valid ARIA roles: ${data.values}",
-        "plural": "Roles must be one of the valid ARIA roles: ${data.values}"
+        "singular": "Role must be a valid ARIA role (current: ${data.values})",
+        "plural": "Roles must be valid ARIA roles (current: ${data.values})"
       }
     },
     "is-element-focusable": {
@@ -642,12 +654,14 @@
       "fail": {
         "default": "Element has insufficient color contrast of ${data.contrastRatio} (foreground color: ${data.fgColor}, background color: ${data.bgColor}, font size: ${data.fontSize}, font weight: ${data.fontWeight}). Expected contrast ratio of ${data.expectedContrastRatio}",
         "fgOnShadowColor": "Element has insufficient color contrast of ${data.contrastRatio} between the foreground and shadow color (foreground color: ${data.fgColor}, text-shadow color: ${data.shadowColor}, font size: ${data.fontSize}, font weight: ${data.fontWeight}). Expected contrast ratio of ${data.expectedContrastRatio}",
-        "shadowOnBgColor": "Element has insufficient color contrast of ${data.contrastRatio} between the shadow color and background color (text-shadow color: ${data.shadowColor}, background color: ${data.bgColor}, font size: ${data.fontSize}, font weight: ${data.fontWeight}). Expected contrast ratio of ${data.expectedContrastRatio}"
+        "shadowOnBgColor": "Element has insufficient color contrast of ${data.contrastRatio} between the shadow color and background color (text-shadow color: ${data.shadowColor}, background color: ${data.bgColor}, font size: ${data.fontSize}, font weight: ${data.fontWeight}). Expected contrast ratio of ${data.expectedContrastRatio}",
+        "opacity": "Element has insufficient color contrast of ${data.contrastRatio} (foreground color: ${data.fgColor}, background color: ${data.bgColor}, font size: ${data.fontSize}, font weight: ${data.fontWeight}). Expected contrast ratio of ${data.expectedContrastRatio}. Colors include opacity from ${data.opacitySource}"
       },
       "incomplete": {
         "default": "Unable to determine contrast ratio",
         "bgImage": "Element's background color could not be determined due to a background image",
         "bgGradient": "Element's background color could not be determined due to a background gradient",
+        "bgMask": "Element's background color could not be determined because of a CSS mask",
         "imgNode": "Element's background color could not be determined because element contains an image node",
         "bgOverlap": "Element's background color could not be determined because it is overlapped by another element",
         "fgAlpha": "Element's foreground color could not be determined because of alpha transparency",
@@ -670,12 +684,14 @@
       "fail": {
         "default": "Element has insufficient color contrast of ${data.contrastRatio} (foreground color: ${data.fgColor}, background color: ${data.bgColor}, font size: ${data.fontSize}, font weight: ${data.fontWeight}). Expected contrast ratio of ${data.expectedContrastRatio}",
         "fgOnShadowColor": "Element has insufficient color contrast of ${data.contrastRatio} between the foreground and shadow color (foreground color: ${data.fgColor}, text-shadow color: ${data.shadowColor}, font size: ${data.fontSize}, font weight: ${data.fontWeight}). Expected contrast ratio of ${data.expectedContrastRatio}",
-        "shadowOnBgColor": "Element has insufficient color contrast of ${data.contrastRatio} between the shadow color and background color (text-shadow color: ${data.shadowColor}, background color: ${data.bgColor}, font size: ${data.fontSize}, font weight: ${data.fontWeight}). Expected contrast ratio of ${data.expectedContrastRatio}"
+        "shadowOnBgColor": "Element has insufficient color contrast of ${data.contrastRatio} between the shadow color and background color (text-shadow color: ${data.shadowColor}, background color: ${data.bgColor}, font size: ${data.fontSize}, font weight: ${data.fontWeight}). Expected contrast ratio of ${data.expectedContrastRatio}",
+        "opacity": "Element has insufficient color contrast of ${data.contrastRatio} (foreground color: ${data.fgColor}, background color: ${data.bgColor}, font size: ${data.fontSize}, font weight: ${data.fontWeight}). Expected contrast ratio of ${data.expectedContrastRatio}. Colors include opacity from ${data.opacitySource}"
       },
       "incomplete": {
         "default": "Unable to determine contrast ratio",
         "bgImage": "Element's background color could not be determined due to a background image",
         "bgGradient": "Element's background color could not be determined due to a background gradient",
+        "bgMask": "Element's background color could not be determined because of a CSS mask",
         "imgNode": "Element's background color could not be determined because element contains an image node",
         "bgOverlap": "Element's background color could not be determined because it is overlapped by another element",
         "complexTextShadows": "Element's contrast could not be determined because it uses complex text shadows",
@@ -710,6 +726,7 @@
         "bgContrast": "Element's background contrast ratio could not be determined",
         "bgImage": "Element's contrast ratio could not be determined due to a background image",
         "bgGradient": "Element's contrast ratio could not be determined due to a background gradient",
+        "bgMask": "Element's contrast ratio could not be determined because of a CSS mask",
         "imgNode": "Element's contrast ratio could not be determined because element contains an image node",
         "bgOverlap": "Element's contrast ratio could not be determined because of element overlap"
       }
@@ -729,7 +746,11 @@
     },
     "focusable-content": {
       "pass": "Element contains focusable elements",
-      "incomplete": "Check that elements with a negative tabindex can receive keyboard focus so the region can be scrolled",
+      "incomplete": {
+        "default": "Check that elements with a negative tabindex can receive keyboard focus so the region can be scrolled",
+        "activedescendant": "Check that the element with aria-activedescendant scrolls the region so its active descendant is visible",
+        "scrollsnap": "Check that the region can be scrolled with the keyboard, for example with previous and next buttons"
+      },
       "fail": "Element should have focusable content"
     },
     "focusable-disabled": {
@@ -762,7 +783,8 @@
     },
     "landmark-is-top-level": {
       "pass": "The ${data.role} landmark is at the top level.",
-      "fail": "The ${data.role} landmark is contained in another landmark."
+      "fail": "The ${data.role} landmark is contained in another landmark.",
+      "incomplete": "Unable to determine if the ${data.role} landmark is contained in another landmark."
     },
     "no-focusable-content": {
       "pass": "Element does not have focusable descendants",
@@ -806,7 +828,10 @@
     },
     "explicit-label": {
       "pass": "Element has an explicit <label>",
-      "fail": "Element does not have an explicit <label>",
+      "fail": {
+        "default": "Element does not have an explicit <label>",
+        "labelledbyLabel": "Element has an explicit <label> with no text of its own. Do not use aria-labelledby on the <label>, use it on the element instead"
+      },
       "incomplete": "Unable to determine if form element has an explicit <label>"
     },
     "help-same-as-label": {
@@ -820,7 +845,10 @@
     },
     "implicit-label": {
       "pass": "Element has an implicit (wrapped) <label>",
-      "fail": "Element does not have an implicit (wrapped) <label>",
+      "fail": {
+        "default": "Element does not have an implicit (wrapped) <label>",
+        "labelledbyLabel": "Element has an implicit (wrapped) <label> with no text of its own. Do not use aria-labelledby on the <label>, use it on the element instead"
+      },
       "incomplete": "Unable to determine if form element has an implicit (wrapped) <label>"
     },
     "label-content-name-mismatch": {
@@ -828,7 +856,8 @@
       "fail": "Text inside the element is not included in the accessible name",
       "incomplete": {
         "default": "Unable to determine if the visible text is part of the accessible name",
-        "valueText": "Text inside the element may be value text rather than a label"
+        "valueText": "Text inside the element may be value text rather than a label",
+        "leadingParenthetical": "Label text that starts with parentheses is not well supported"
       }
     },
     "multiple-label": {
@@ -860,7 +889,8 @@
     },
     "dlitem": {
       "pass": "Description list item has a <dl> parent element",
-      "fail": "Description list item does not have a <dl> parent element"
+      "fail": "Description list item does not have a <dl> parent element",
+      "incomplete": "Unable to determine if description list item has a <dl> parent element"
     },
     "listitem": {
       "pass": "List item has a <ul>, <ol> or role=\"list\" parent element",
@@ -985,20 +1015,29 @@
       "fail": "No skip link target"
     },
     "unique-frame-title": {
-      "pass": "Element's title attribute is unique",
-      "fail": "Element's title attribute is not unique"
+      "pass": "Element's accessible name is unique, or is only shared with frames that have the same source",
+      "fail": "Element shares its accessible name with a frame that may have different content"
     },
     "duplicate-id-active": {
       "pass": "Document has no active elements that share the same id attribute",
-      "fail": "Document has active elements with the same id attribute: ${data}"
+      "fail": {
+        "default": "Document has active elements with the same id attribute: ${data.id}",
+        "hidden": "Document has active elements with the same id attribute: ${data.id}. Hidden elements also count as duplicates"
+      }
     },
     "duplicate-id-aria": {
       "pass": "Document has no elements referenced with ARIA or labels that share the same id attribute",
-      "fail": "Document has multiple elements referenced with ARIA with the same id attribute: ${data}"
+      "fail": {
+        "default": "Document has multiple elements referenced with ARIA with the same id attribute: ${data.id}",
+        "hidden": "Document has multiple elements referenced with ARIA with the same id attribute: ${data.id}. Hidden elements also count as duplicates"
+      }
     },
     "duplicate-id": {
       "pass": "Document has no static elements that share the same id attribute",
-      "fail": "Document has multiple static elements with the same id attribute: ${data}"
+      "fail": {
+        "default": "Document has multiple static elements with the same id attribute: ${data.id}",
+        "hidden": "Document has multiple static elements with the same id attribute: ${data.id}. Hidden elements also count as duplicates"
+      }
     },
     "aria-label": {
       "pass": "aria-label attribute exists and is not empty",
@@ -1018,8 +1057,15 @@
     },
     "button-has-visible-text": {
       "pass": "Element has inner text that is visible to screen readers",
-      "fail": "Element does not have inner text that is visible to screen readers",
-      "incomplete": "Unable to determine if element has children"
+      "fail": {
+        "default": "Element does not have inner text that is visible to screen readers",
+        "noAltText": "Element content has no text or alt-text available for screen readers",
+        "emptyLabel": "Element has an empty <label>, which stops some browsers from using its inner text as the name"
+      },
+      "incomplete": {
+        "default": "Unable to determine if element has children",
+        "cssSymbol": "Element's only text is a symbol or single letter added with CSS, which screen readers may not announce"
+      }
     },
     "doc-has-title": {
       "pass": "Document has a non-empty <title> element",
@@ -1039,8 +1085,14 @@
     },
     "has-visible-text": {
       "pass": "Element has text that is visible to screen readers",
-      "fail": "Element does not have text that is visible to screen readers",
-      "incomplete": "Unable to determine if element has children"
+      "fail": {
+        "default": "Element does not have text that is visible to screen readers",
+        "noAltText": "Element content has no text or alt-text available for screen readers"
+      },
+      "incomplete": {
+        "default": "Unable to determine if element has children",
+        "cssSymbol": "Element's only text is a symbol or single letter added with CSS, which screen readers may not announce"
+      }
     },
     "important-letter-spacing": {
       "pass": "Letter-spacing in the style attribute is not set to !important, or meets the minimum",
@@ -1074,7 +1126,8 @@
       "pass": "Element has a non-empty alt attribute",
       "fail": {
         "noAttr": "Element has no alt attribute",
-        "emptyAttr": "Element has an empty alt attribute"
+        "emptyAttr": "Element has an empty alt attribute",
+        "emptyLabel": "Element has an empty <label>, which stops some browsers from using its alt attribute as the name"
       }
     },
     "non-empty-if-present": {
@@ -1082,27 +1135,38 @@
         "default": "Element does not have a value attribute",
         "has-label": "Element has a non-empty value attribute"
       },
-      "fail": "Element has a value attribute and the value attribute is empty"
+      "fail": {
+        "default": "Element has a value attribute and the value attribute is empty",
+        "has-label": "Element has a non-empty value attribute",
+        "emptyLabel": "Element has an empty <label>, which stops some browsers from using its default text as the name"
+      }
     },
     "non-empty-placeholder": {
       "pass": "Element has a placeholder attribute",
       "fail": {
         "noAttr": "Element has no placeholder attribute",
-        "emptyAttr": "Element has an empty placeholder attribute"
+        "emptyAttr": "Element has an empty placeholder attribute",
+        "emptyLabel": "Element has an empty <label>, which stops some browsers from using its placeholder attribute as the name",
+        "unsupportedType": "Element's input type does not use the placeholder attribute as its accessible name"
       }
     },
     "non-empty-title": {
       "pass": "Element has a title attribute",
       "fail": {
         "noAttr": "Element has no title attribute",
-        "emptyAttr": "Element has an empty title attribute"
+        "emptyAttr": "Element has an empty title attribute",
+        "emptyLabel": "Element has an empty <label>, which stops some browsers from using its title attribute as the name"
+      },
+      "incomplete": {
+        "blankContent": "Element contains only a non-breaking space, which stops some browsers from using its title attribute as the name"
       }
     },
     "non-empty-value": {
       "pass": "Element has a non-empty value attribute",
       "fail": {
         "noAttr": "Element has no value attribute",
-        "emptyAttr": "Element has an empty value attribute"
+        "emptyAttr": "Element has an empty value attribute",
+        "emptyLabel": "Element has an empty <label>, which stops some browsers from using its value attribute as the name"
       }
     },
     "presentational-role": {
@@ -1146,7 +1210,10 @@
     },
     "scope-value": {
       "pass": "Scope attribute is used correctly",
-      "fail": "The value of the scope attribute may only be 'row' or 'col'"
+      "fail": {
+        "default": "The value of the scope attribute may only be 'row' or 'col'",
+        "notLowercase": "The value of the scope attribute must be lowercase, because some browsers ignore it otherwise"
+      }
     },
     "td-has-header": {
       "pass": "All non-empty data cells have table headers",

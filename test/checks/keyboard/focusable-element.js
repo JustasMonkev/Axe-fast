@@ -58,6 +58,14 @@ describe('focusable-element tests', () => {
     assert.isTrue(actual);
   });
 
+  it('returns true when contenteditable="true" is not lowercase', () => {
+    const params = checkSetup(
+      '<p id="target" contenteditable="TRUE">I hold some text </p>'
+    );
+    const actual = check.evaluate.apply(checkContext, params);
+    assert.isTrue(actual);
+  });
+
   it('returns false when element made focusable by contenteditable="false"', () => {
     const params = checkSetup(
       '<p id="target" contenteditable="false">I hold some text </p>'

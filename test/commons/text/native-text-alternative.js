@@ -28,7 +28,7 @@ describe('text.nativeTextAlternative', () => {
 
   it('returns `` when the node is not an element', () => {
     fixtureSetup('foo bar baz');
-    const fixture = axe.utils.querySelectorAll(axe._tree[0], '#fixture')[0];
+    const fixture = axe.commons.dom.queryDom(axe._tree, '#fixture')[0];
     assert.equal(fixture.children[0].actualNode.nodeType, 3);
     assert.equal(nativeTextAlternative(fixture.children[0]), '');
   });
@@ -60,6 +60,15 @@ describe('text.nativeTextAlternative', () => {
           '<testutils-form-element id="target"></testutils-form-element></label>'
       );
       assert.equal(nativeTextAlternative(vNode), 'My implicit label');
+    });
+
+    it('returns the label text when internals are not reachable', () => {
+      const vNode = queryFixture(`
+        <label for="target">My explicit label</label>
+        <testutils-form-element id="target"></testutils-form-element>
+      `);
+      vNode.elementInternals = undefined;
+      assert.equal(nativeTextAlternative(vNode), 'My explicit label');
     });
 
     it('does not add a label for non-form-associated custom elements', () => {

@@ -10,7 +10,8 @@
       "pass": "Element has a non-empty value attribute",
       "fail": {
         "noAttr": "Element has no value attribute",
-        "emptyAttr": "Element has an empty value attribute"
+        "emptyAttr": "Element has an empty value attribute",
+        "emptyLabel": "Element has an empty <label>, which stops some browsers from using its value attribute as the name"
       }
     }
   }

@@ -9,5 +9,12 @@
     ["#incorrectlygrouped"],
     ["#alsoincorrectlygrouped"]
   ],
-  "passes": [["#contained"], ["#alsocontained"], ["#grouped"], ["#alsogrouped"]]
+  "passes": [
+    ["#contained"],
+    ["#alsocontained"],
+    ["#grouped"],
+    ["#alsogrouped"],
+    ["#owned"],
+    ["#alsoowned"]
+  ]
 }

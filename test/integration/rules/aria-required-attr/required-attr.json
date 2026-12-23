@@ -4,7 +4,6 @@
   "violations": [
     ["#violation1"],
     ["#violation2"],
-    ["#violation3"],
     ["#violation4"],
     ["#violation5"],
     ["#violation6"],
@@ -25,6 +24,8 @@
     ["#pass12"],
     ["#pass13"],
     ["#pass14-aria-valuetext-slider"],
-    ["#pass15"]
+    ["#pass15"],
+    ["#pass16"],
+    ["#pass16-roles"]
   ]
 }

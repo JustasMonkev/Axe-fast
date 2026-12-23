@@ -133,10 +133,6 @@
       "description": "Garantiza que los elementos <iframe> y <frame> contienen el script axe-core",
       "help": "Los marcos deben probarse con axe-core"
     },
-    "frame-title-unique": {
-      "description": "Garantiza que los elementos <iframe> y <frame> contienen un atributo título único",
-      "help": "Los marcos deben tener un único atributo title"
-    },
     "frame-title": {
       "description": "Garantiza que los elementos <iframe> y <frame> contienen un atributo título no vacío",
       "help": "Los marcos deben tener el atributo title"
@@ -661,17 +657,13 @@
       "incomplete": "El destino del enlace de salto ('skip') debería volverse visible en la activación",
       "fail": "No hay destino para el enlace de salto ('skip')"
     },
-    "unique-frame-title": {
-      "pass": "El atributo title del elemento es único",
-      "fail": "El atributo title del elemento no es único"
-    },
     "duplicate-id-active": {
       "pass": "El documento no tiene elementos activos que compartan el mismo atributo id",
-      "fail": "El documento tiene elementos activos con el mismo atributo id: ${data}"
+      "fail": "El documento tiene elementos activos con el mismo atributo id: ${data.id}"
     },
     "duplicate-id-aria": {
       "pass": "El documento no tiene elementos referidos con ARIA o etiquetas que compartan el mismo atributo id",
-      "fail": "El documento tiene múltiples elementos referidos con ARIA con el mismo atributo id: ${data}"
+      "fail": "El documento tiene múltiples elementos referidos con ARIA con el mismo atributo id: ${data.id}"
     },
     "duplicate-id": {
       "pass": "El documento no tiene elementos estáticos que compartan el mismo atributo id",
@@ -725,7 +717,10 @@
         "default": "El elemento no tiene un atributo de valor",
         "has-label": "El elemento tiene un atributo de valor no vacío"
       },
-      "fail": "El elemento tiene un atributo de valor y el atributo de valor está vacío"
+      "fail": {
+        "default": "El elemento tiene un atributo de valor y el atributo de valor está vacío",
+        "has-label": "El elemento tiene un atributo de valor no vacío"
+      }
     },
     "non-empty-title": {
       "pass": "El elemento tiene un atributo title",

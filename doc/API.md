@@ -67,6 +67,7 @@ The axe APIs are provided in the JavaScript file axe.js. It must be included in 
 - A Rule test is made up of sub-tests. Each sub-test is returned in an array of 'checks'
 - The `"helpUrl"` in the results object is a link to a broader description of the accessibility issue and suggested remediation. These links point to Deque University help pages, which do not require a login.
 - Axe does not test hidden regions, such as inactive menus or modal windows. To test those for accessibility, write tests that activate or render the regions visible and run the analysis again.
+- Axe uses the `setTimeout` and `clearTimeout` functions that exist when axe-core loads. Fake timers, such as `jest.useFakeTimers()` or `sinon.useFakeTimers()`, need to be installed after axe-core has loaded. If they are installed before axe-core loads, for example with Jest's `fakeTimers: { enableGlobally: true }` option, `axe.run` does not resolve.
 
 ### Axe-core Tags
 
@@ -242,7 +243,7 @@ axe.configure({
       - `none` - array(optional, default `[]`). This is a list of checks that, if any "pass", will generate a violation.
       - `tags` - array(optional, default `[]`). A list if the tags that "classify" the rule. See [axe-core tags](#axe-core-tags).
       - `matches` - string(optional). The ID of the filtering function that will exclude elements that match the `selector` property. Each `-matches.js` file in `lib/rules` defines one ID: the file name without `.js` (e.g. `aria-allowed-attr-matches`). The map of all IDs, `lib/core/base/metadata-function-map.js`, is generated at build time.
-  - `standards` - object(optional). Used to configure the standards object. See the [Standards Object docs](./standards-object.md) for the structure of each standards object.
+  - `standards` - object(optional). Configures the [standards object](./standards-object.md), including [ARIA attributes allowed on elements without a role](./standards-object.md#html-elms).
   - `disableOtherRules` - Disables all rules not included in the `rules` property.
   - `locale` - A locale object to apply (at runtime) to all rules and checks, in the same shape as `/locales/*.json`.
   - `axeVersion` - Set the compatible version of a custom rule with the current axe version. Compatible versions are all patch and minor updates that are the same as, or newer than those of the `axeVersion` property.
@@ -538,6 +539,19 @@ axe.run(
 );
 ```
 
+To run every rule, including experimental and deprecated rules, set `runOnly` to `'<all>'`. Rules with `enabled: false` in the `rules` option are left out.
+
+```js
+axe.run(
+  {
+    runOnly: '<all>'
+  },
+  (err, results) => {
+    // ...
+  }
+);
+```
+
 3. Run all enabled Rules except for a list of rules
 
 The default operation for axe.run is to run all rules except for rules with the "experimental" tag. If certain rules should be disabled from being run, specify `options` as:
@@ -691,7 +705,7 @@ The results of axe are grouped according to their outcome into the following arr
 - `passes`: These results indicate what elements passed the rules
 - `violations`: These results indicate what elements failed the rules
 - `inapplicable`: These results indicate which rules did not run because no matching content was found on the page. For example, with no video, those rules won't run.
-- `incomplete`: Also known as "needs review," these results were aborted and require further testing. This can happen either because of technical restrictions to what the rule can test, or because a JavaScript error occurred.
+- `incomplete`: Also known as "needs review," these results were aborted and require further testing. This can happen either because of technical restrictions to what the rule can test, or because a JavaScript error occurred. If axe-core failed in a frame, the frame is reported by the `frame-tested` rule, and the `error` property of that result has the error.
 
 Each object returned in these arrays have the following properties:
 
@@ -874,6 +888,8 @@ But if you need to query the flattened tree, the documented function below shoul
 
 ##### Description
 
+_Deprecated. Use `axe.commons.dom.queryDom` instead which maintains the same function signature._
+
 A querySelectorAll implementation that works on the virtual DOM and open Shadow DOM by manually walking the flattened tree instead of relying on DOM API methods which don’t step into Shadow DOM.
 
 Note: while there is no `axe.utils.querySelector` method, you can reproduce that behavior by accessing the first item returned in the array.
@@ -887,7 +903,7 @@ axe.utils.querySelectorAll(virtualNode, 'a[href]');
 ##### Parameters
 
 - `virtualNode` – object, the flattened DOM tree to query against. `axe._tree` is available for this purpose during an audit; see below.
-- `selector` – string, the [CSS selector](./developer-guide.md#supported-css-selectors) to use as a filter. For the most part, this should work seamlessly with `document.querySelectorAll`.
+- `selector` – string, the [CSS selector](./developer-guide.md#supported-css-selectors) to use as a filter. For the most part, this should work seamlessly with `document.querySelectorAll`. One exception: selectors for the value of `role` compare it trimmed and case-insensitively, the same way axe resolves explicit roles, so `[role=img]` also matches `role="IMG"` and `role=" img "`. `document.querySelectorAll` does not.
 
 ##### Returns
 

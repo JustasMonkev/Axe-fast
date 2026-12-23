@@ -45,6 +45,32 @@ describe('axe.utils.isHidden', () => {
     assert.isTrue(axe.utils.isHidden(el));
   });
 
+  it('should return true if `aria-hidden` is true in any letter case', () => {
+    for (const value of ['TRUE', 'True']) {
+      fixture.innerHTML = `<div id="target" aria-hidden="${value}">Hidden from screen readers</div>`;
+
+      const el = document.getElementById('target');
+      assert.isTrue(axe.utils.isHidden(el), value);
+    }
+  });
+
+  it('should return true if `aria-hidden` is true with surrounding whitespace', () => {
+    fixture.innerHTML =
+      '<div id="target" aria-hidden=" true ">Hidden from screen readers</div>';
+
+    const el = document.getElementById('target');
+    assert.isTrue(axe.utils.isHidden(el));
+  });
+
+  it('should return false if `aria-hidden` is false in any letter case', () => {
+    for (const value of ['false', 'FALSE']) {
+      fixture.innerHTML = `<div id="target" aria-hidden="${value}">Not hidden</div>`;
+
+      const el = document.getElementById('target');
+      assert.isFalse(axe.utils.isHidden(el), value);
+    }
+  });
+
   it('should return true if `display: none` is set', () => {
     fixture.innerHTML =
       '<div id="target" style="display: none">Hidden from screen readers</div>';
@@ -79,7 +105,7 @@ describe('axe.utils.isHidden', () => {
     fixture.innerHTML = '<div></div>';
     makeShadowTreeHidden(fixture.firstChild);
     tree = axe.utils.getFlattenedTree(fixture.firstChild);
-    node = axe.utils.querySelectorAll(tree, 'input')[0];
+    node = axe.commons.dom.queryDom(tree, 'input')[0];
     assert.isFalse(axe.utils.isHidden(node.actualNode));
   });
 
@@ -90,7 +116,7 @@ describe('axe.utils.isHidden', () => {
     fixture.innerHTML = '<div style="display:none"></div>';
     makeShadowTreeHidden(fixture.firstChild);
     tree = axe.utils.getFlattenedTree(fixture.firstChild);
-    node = axe.utils.querySelectorAll(tree, 'input')[0];
+    node = axe.commons.dom.queryDom(tree, 'input')[0];
     assert.isTrue(axe.utils.isHidden(node.actualNode));
   });
 
@@ -110,7 +136,7 @@ describe('axe.utils.isHidden', () => {
     fixture.innerHTML = '<div><p><a>hello</a></p></div>';
     makeShadowTree(fixture.firstChild);
     const tree = axe.utils.getFlattenedTree(fixture.firstChild);
-    const el = axe.utils.querySelectorAll(tree, 'a')[0];
+    const el = axe.commons.dom.queryDom(tree, 'a')[0];
     assert.isTrue(axe.utils.isHidden(el.actualNode));
   });
 });

@@ -99,6 +99,21 @@ describe('duplicate-id', () => {
     });
   });
 
+  it('should look up the elements with an id once', () => {
+    axe.testUtils.fixtureSetup('<p id="target"></p><p id="target"></p>');
+    const spy = sinon.spy(document, 'querySelectorAll');
+    try {
+      for (const vNode of axe.utils.querySelectorAll(axe._tree, '#target')) {
+        axe.testUtils
+          .getCheckEvaluate('duplicate-id')
+          .call(checkContext, vNode.actualNode, undefined, vNode);
+      }
+      assert.equal(spy.withArgs('[id="target"]').callCount, 1);
+    } finally {
+      spy.restore();
+    }
+  });
+
   it('should ignore empty ids', () => {
     fixture.innerHTML =
       '<div data-testelm="1" id=""></div><div data-testelm="2"  id=""></div>';

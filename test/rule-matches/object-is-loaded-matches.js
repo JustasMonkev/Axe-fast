@@ -3,10 +3,14 @@ describe('object-is-loaded-matches', () => {
   let rule, fixture;
   const data = `data:text/html,Object%20content`;
 
-  // Give enough time for the browser to load / decide it cannot load objects
-  async function delayedQueryFixture(markup, delay = 250) {
+  async function delayedQueryFixture(markup) {
     fixture.innerHTML = markup;
-    await new Promise(r => setTimeout(r, delay));
+    const object = fixture.querySelector('object');
+    await new Promise(resolve => {
+      object.addEventListener('load', resolve);
+      object.addEventListener('error', resolve);
+    });
+    await new Promise(resolve => setTimeout(resolve, 250));
     const tree = axe.setup();
     return axe.commons.dom.queryDom(tree, '#target')[0];
   }

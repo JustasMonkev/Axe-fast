@@ -1051,6 +1051,8 @@ describe('text.accessibleTextVirtual', () => {
     [
       '<label for="target"></label><input id="target" title="Name">',
       '<label for="target"></label><input id="target" placeholder="Name">',
+      '<label for="target"><svg><metadata>Icon</metadata></svg></label><input id="target" placeholder="Name">',
+      '<label for="target"><i role="progressbar"></i></label><input id="target" placeholder="Name">',
       '<label for="target"></label><input type="button" id="target" value="Name">',
       '<label for="target"></label><button id="target">Name</button>',
       '<label><button id="target">Name</button></label>'
@@ -1070,6 +1072,8 @@ describe('text.accessibleTextVirtual', () => {
       '<label for="target"><ul><li>Name</li></ul></label><input id="target" title="Name">',
       '<style>li::before { content: "Name" }</style><label for="target"><ul><li></li></ul></label><input id="target" title="Name">',
       '<label for="target"><meter value="5" max="10"></meter></label><input id="target" title="Name">',
+      '<label for="target"><i role="progressbar" aria-valuenow="5"></i></label><input id="target" title="Name">',
+      '<label for="target"><i role="slider" aria-valuetext="Low"></i></label><input id="target" title="Name">',
       '<input id="target" aria-label="" title="Name">'
     ].forEach(content => {
       it(`still names ${content}`, () => {

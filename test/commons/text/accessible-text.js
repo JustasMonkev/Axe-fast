@@ -1065,6 +1065,11 @@ describe('text.accessibleTextVirtual', () => {
       '<label for="target"></label><i id="ref">Name</i><input id="target" aria-labelledby="ref">',
       '<label for="target"></label><label for="target">Name</label><input id="target" title="Title">',
       '<label for="target" hidden></label><input id="target" title="Name">',
+      '<i id="ref" hidden>Name</i><label for="target"><svg role="img" aria-labelledby="ref"></svg></label><input id="target" placeholder="Name">',
+      '<label for="target"><svg><text>Name</text></svg></label><button id="target">Name</button>',
+      '<label for="target"><ul><li>Name</li></ul></label><input id="target" title="Name">',
+      '<style>li::before { content: "Name" }</style><label for="target"><ul><li></li></ul></label><input id="target" title="Name">',
+      '<label for="target"><meter value="5" max="10"></meter></label><input id="target" title="Name">',
       '<input id="target" aria-label="" title="Name">'
     ].forEach(content => {
       it(`still names ${content}`, () => {

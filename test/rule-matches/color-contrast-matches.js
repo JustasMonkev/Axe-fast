@@ -482,6 +482,48 @@ describe('color-contrast-matches', () => {
           `)
         );
       });
+
+      [
+        '<a href="#guide"><b><span id="target">Text</span></b></a>',
+        '<a href="#guide" role="listitem"><span id="target">Text</span></a>',
+        '<button><span id="target">Text</span></button>',
+        '<details open><summary><span id="target">Text</span></summary></details>',
+        '<div role="option"><span id="target">Text</span></div>',
+        '<div contenteditable="true"><span id="target">Text</span></div>'
+      ].forEach(control => {
+        it(`should match when only the text inside is referenced - ${control}`, () => {
+          assert.isTrue(
+            matchesTarget(`${control}<input ${attr}="target" disabled />`)
+          );
+        });
+      });
+
+      it('should match slotted text inside an enabled link', () => {
+        fixture.innerHTML = html`
+          <div id="host"><span id="target">Text</span></div>
+          <input ${attr}="target" disabled />
+        `;
+        fixture
+          .querySelector('#host')
+          .attachShadow({ mode: 'open' }).innerHTML =
+          '<a href="#guide"><slot></slot></a>';
+        axe.testUtils.flatTreeSetup(fixture);
+        const target = fixture.querySelector('#target');
+        assert.isTrue(rule.matches(target, axe.utils.getNodeFromTree(target)));
+      });
+
+      [
+        '<a><span id="target">Text</span></a>',
+        '<details open><span id="target">Text</span></details>',
+        '<div role="region" tabindex="0"><span id="target">Text</span></div>',
+        '<div role="gridcell" tabindex="-1"><span id="target">Text</span></div>'
+      ].forEach(container => {
+        it(`should not match when only the text inside is referenced - ${container}`, () => {
+          assert.isFalse(
+            matchesTarget(`${container}<input ${attr}="target" disabled />`)
+          );
+        });
+      });
     });
   });
 

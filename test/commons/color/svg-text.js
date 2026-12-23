@@ -40,7 +40,14 @@ describe('color.svgText', () => {
       '<path d="M150 20L90 25L150 30" fill="none" stroke="#000" stroke-width="10" stroke-miterlimit="20" />',
       '<defs><line id="used" x2="200" stroke="#000" stroke-width="50" /></defs><use href="#used" />',
       '<defs><line id="used" x2="200" stroke-width="50" /></defs><use href="#used" stroke="#000" />',
-      '<defs><g id="used"><line x2="200" stroke="#000" stroke-width="50" /></g></defs><use href="#used" />'
+      '<defs><g id="used"><line x2="200" stroke="#000" stroke-width="50" /></g></defs><use href="#used" />',
+      '<text x="10" y="30" stroke="#000" stroke-width="10">Hello</text>',
+      '<text x="10" y="30" fill="none" stroke="#000">Hello</text>',
+      '<text><tspan x="10" y="30" stroke="#000" stroke-width="10">Hello</tspan></text>',
+      '<text x="60" y="30" stroke="#000" stroke-width="50">Hello</text>',
+      '<text x="150" y="30" style="filter: drop-shadow(0 0 90px #000)">Hello</text>',
+      '<text x="11" y="31">Hello</text>',
+      '<text font-size="60" y="45">Hello</text>'
     ].forEach(shape => {
       it(`is unknown on top of ${shape}`, () => {
         assert.equal(getMessageKey(svgWith(shape)), 'imgNode');
@@ -55,7 +62,17 @@ describe('color.svgText', () => {
       '<defs><rect width="200" height="50" /></defs>',
       '<path d="M0 0H200" stroke="#000" stroke-width="5" vector-effect="non-scaling-stroke" />',
       '<g transform="scale(10)"><path d="M0 0H20" stroke="#000" stroke-width="5" vector-effect="non-scaling-stroke" /></g>',
-      '<defs><line id="used" x2="200" stroke="#000" /></defs><use href="#used" />'
+      '<defs><line id="used" x2="200" stroke="#000" /></defs><use href="#used" />',
+      '<foreignObject width="1" height="1"><p><use>a</use><path>b</path></p></foreignObject>',
+      '<g opacity="0"><rect width="200" height="50" /></g>',
+      '<g opacity="0"><text x="10" y="30">Hello</text></g>',
+      '<text x="10" y="30" fill="none" stroke-width="10">Hello</text>',
+      '<text x="10" y="30" stroke="#000" style="visibility: hidden">Hello</text>',
+      '<text stroke="#000" style="display: none">Hello</text>',
+      '<defs><text x="10" y="30" stroke="#000">Hello</text></defs>',
+      '<text x="10" y="12" stroke="#000">Hello</text>',
+      '<text x="10" y="16">Hello</text>',
+      '<text x="150" y="30" stroke="#000" stroke-width="10">Hello</text>'
     ].forEach(shape => {
       it(`ignores ${shape}`, () => {
         assert.isNull(getMessageKey(svgWith(shape)));
@@ -86,6 +103,31 @@ describe('color.svgText', () => {
         </svg>
       `);
       assert.equal(getMessageKey(vNode), 'imgNode');
+    });
+
+    it('is unknown on top of text of the parent', () => {
+      const vNode = queryFixture(html`
+        <svg width="200" height="50">
+          <text x="10" y="30" stroke="#000" stroke-width="10">
+            Hello
+            <tspan id="target" x="10" stroke="none">Hello</tspan>
+          </text>
+        </svg>
+      `);
+      assert.equal(getMessageKey(vNode), 'imgNode');
+    });
+
+    it('ignores the stroke of the text next to it', () => {
+      const vNode = queryFixture(html`
+        <svg width="200" height="50">
+          <text id="target" x="10" y="30">
+            Hello
+            <tspan stroke="#000">big</tspan>
+            world
+          </text>
+        </svg>
+      `);
+      assert.isNull(getMessageKey(vNode));
     });
 
     it('is unknown on top of a non-scaling stroke that the page scales up', () => {

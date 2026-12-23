@@ -273,6 +273,21 @@ describe('color-contrast', () => {
     ]);
   });
 
+  it('should only add the nearest overlapping elements to the related nodes', () => {
+    const layer = '<div class="layer" style="position: absolute">Layer</div>';
+    const params = checkSetup(html`
+      <div style="position: relative">
+        <div id="target">Text</div>
+        <div style="position: absolute; top: 0">${layer.repeat(8)}</div>
+      </div>
+    `);
+    assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+    assert.deepEqual(
+      checkContext._relatedNodes,
+      [...[...fixture.querySelectorAll('.layer')].slice(0, 5)].reverse()
+    );
+  });
+
   it('should add the elements that differ between lines of text to the related nodes', () => {
     const params = checkSetup(html`
       <div style="position: relative; width: 80px; line-height: 20px">
@@ -833,6 +848,192 @@ x
       assert.isFalse(contrastEvaluate.apply(checkContext, params));
     });
 
+    describe('fixed behind or over the page', () => {
+      function setup(pseudoStyle, cardStyle, parentStyle = '') {
+        return checkSetup(html`
+          <style>
+            .foo:before {
+              content: '';
+              position: fixed;
+              inset: 0;
+              background: #024;
+              ${pseudoStyle}
+            }
+          </style>
+          <div class="foo" style="${parentStyle}">
+            <div style="${cardStyle}">
+              <p id="target" style="color: #767676">Content</p>
+            </div>
+          </div>
+        `);
+      }
+
+      it('should not return undefined if an opaque background covers the pseudo element', () => {
+        [
+          ['z-index: -1', 'background: #eee'],
+          ['', 'background: #eee; position: relative'],
+          ['z-index: -1', 'background: #eee', 'isolation: isolate']
+        ].forEach(([pseudoStyle, cardStyle, parentStyle]) => {
+          const params = setup(pseudoStyle, cardStyle, parentStyle);
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.isFalse(actual, cardStyle);
+        });
+      });
+
+      it('should return undefined if the background does not cover the pseudo element', () => {
+        [
+          ['', 'background: #eee'],
+          ['z-index: -1', 'background: #eee8'],
+          ['z-index: -1', '', 'background: #eee; isolation: isolate'],
+          ['z-index: -1', 'background: #eee; opacity: 0.5'],
+          ['z-index: -1', 'background: #eee; position: relative; z-index: -2']
+        ].forEach(([pseudoStyle, cardStyle, parentStyle]) => {
+          const params = setup(pseudoStyle, cardStyle, parentStyle);
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.isUndefined(actual, cardStyle);
+          assert.equal(checkContext._data.messageKey, 'pseudoContent');
+        });
+      });
+
+      it('should return undefined if only a parent of the pseudo element is positioned', () => {
+        const params = checkSetup(html`
+          <style>
+            .foo:before {
+              content: '';
+              position: fixed;
+              inset: 0;
+              background: #024;
+            }
+          </style>
+          <div style="position: relative">
+            <div class="foo">
+              <p id="target" style="background: #eee; color: #767676">
+                Content
+              </p>
+            </div>
+          </div>
+        `);
+        assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+      });
+
+      describe('with a wrapper that makes its own layer', () => {
+        const layerStyles = [
+          'translate: 0 1px',
+          'will-change: opacity, filter',
+          'contain: layout style',
+          'view-transition-name: foo',
+          'animation: pseudo-fade 1ms both'
+        ];
+        function setupLayer(pseudoStyle, layerStyle, cardStyle) {
+          const params = checkSetup(html`
+            <style>
+              @keyframes pseudo-fade {
+                from {
+                  opacity: 0;
+                }
+              }
+              #fixture:after {
+                content: '';
+                position: fixed;
+                inset: 0;
+                background: #024;
+                ${pseudoStyle}
+              }
+            </style>
+            <div style="${layerStyle}">
+              <div style="background: #eee; ${cardStyle}">
+                <p id="target" style="color: #767676">Content</p>
+              </div>
+            </div>
+          `);
+          document.getAnimations().forEach(animation => animation.finish());
+          return params;
+        }
+
+        it('should return undefined if the pseudo element is above the layer', () => {
+          layerStyles.forEach(layerStyle => {
+            const params = setupLayer(
+              'z-index: 1',
+              layerStyle,
+              'position: relative; z-index: 9'
+            );
+            const actual = contrastEvaluate.apply(checkContext, params);
+            assert.isUndefined(actual, layerStyle);
+            assert.equal(checkContext._data.messageKey, 'pseudoContent');
+          });
+        });
+
+        it('should not return undefined if the pseudo element is below the layer', () => {
+          layerStyles.forEach(layerStyle => {
+            const params = setupLayer('z-index: -1', layerStyle);
+            const actual = contrastEvaluate.apply(checkContext, params);
+            assert.isFalse(actual, layerStyle);
+          });
+        });
+      });
+
+      it('should add up the visible parts of two pseudo elements', () => {
+        [
+          ['', undefined],
+          ['z-index: -1', false]
+        ].forEach(([afterStyle, expected]) => {
+          const params = checkSetup(html`
+            <style>
+              .foo:before,
+              .foo:after {
+                content: '';
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 36px;
+                height: 100%;
+                background: #024;
+              }
+              .foo:after {
+                left: 172px;
+                ${afterStyle}
+              }
+            </style>
+            <div
+              class="foo"
+              style="position: absolute; left: 0; width: 200px; background: #eee"
+            >
+              <p id="target" style="color: #767676">Content</p>
+            </div>
+          `);
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, afterStyle);
+        });
+      });
+
+      it('should return undefined if a faint pseudo element has a strong shadow or border', () => {
+        ['box-shadow: inset 0 0 200px 60px #000', 'border: 50px solid'].forEach(
+          style => {
+            const params = setup(
+              `z-index: 9; background: #00000005; ${style}`,
+              'background: #ddd'
+            );
+            const actual = contrastEvaluate.apply(checkContext, params);
+            assert.isUndefined(actual, style);
+          }
+        );
+      });
+
+      it('should only return undefined if a faint pseudo element can change the result', () => {
+        const pseudoStyle = 'z-index: 9; opacity: 0.03';
+        [
+          ['#ddd', false],
+          ['#fff', undefined],
+          ['#000', undefined],
+          ['#222', false]
+        ].forEach(([color, expected]) => {
+          const params = setup(pseudoStyle, `background: ${color}`);
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, color);
+        });
+      });
+    });
+
     describe('fixed in one part of the window', () => {
       function setup(pseudoStyle, textTop = '100px', parentStyle = '') {
         return checkSetup(html`
@@ -974,6 +1175,36 @@ x
           const params = setup(placement, 'grid-area: 1 / 1');
           const actual = contrastEvaluate.apply(checkContext, params);
           assert.isFalse(actual, placement);
+        });
+      });
+
+      it('should not return undefined if the item has its own background', () => {
+        const params = setup(
+          'grid-area: 1 / 1',
+          'grid-area: 1 / 1; background: #fff'
+        );
+        assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      });
+
+      it('should only return undefined if the pseudo element is above the background of the item', () => {
+        const buttonStyle =
+          '} .foo span { display: inline-block; background: #fff';
+        [
+          ['filter: saturate(1.2)', 'background: #fff', undefined],
+          ['will-change: transform', 'background: #fff', undefined],
+          ['order: 1', 'background: #fff', undefined],
+          ['order: 1', buttonStyle, undefined],
+          ['', 'background: #fff; order: -1', undefined],
+          ['', buttonStyle, false],
+          ['order: -1', 'background: #fff', false],
+          ['filter: saturate(1.2)', 'background: #fff; z-index: 1', false]
+        ].forEach(([pseudoStyle, itemStyle, expected]) => {
+          const params = setup(
+            `grid-area: 1 / 1; ${pseudoStyle}`,
+            `grid-area: 1 / 1; ${itemStyle}`
+          );
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, `${pseudoStyle} ${itemStyle}`);
         });
       });
 
@@ -2239,6 +2470,29 @@ x
       assert.equal(checkContext._data.messageKey, 'opacity');
       assert.equal(checkContext._data.opacitySource, 'the element');
       assert.include(failMessage(), 'Colors include opacity from the element');
+    });
+
+    it('notes opacity from a filter', () => {
+      const parentParams = checkSetup(html`
+        <div id="filter" style="filter: opacity(0.85); background-color: #fff">
+          <span id="target" style="color: #0065b9">Hello World</span>
+        </div>
+      `);
+      assert.isFalse(contrastEvaluate.apply(checkContext, parentParams));
+      assert.equal(checkContext._data.messageKey, 'opacity');
+      assert.equal(checkContext._data.opacitySource, 'a parent element');
+      assert.deepEqual(checkContext._relatedNodes, [
+        document.querySelector('#filter')
+      ]);
+
+      const ownParams = checkSetup(html`
+        <p id="target" style="color: #0065b9; filter: opacity(85%)">
+          Hello World
+        </p>
+      `);
+      assert.isFalse(contrastEvaluate.apply(checkContext, ownParams));
+      assert.equal(checkContext._data.messageKey, 'opacity');
+      assert.equal(checkContext._data.opacitySource, 'the element');
     });
 
     it('prefers the parent source when both the element and a parent have opacity', () => {

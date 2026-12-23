@@ -1,6 +1,6 @@
 # fast-axe-core
 
-[axe-core](https://github.com/dequelabs/axe-core) 4.14.1, made faster. Same rules, same API, same results.
+[axe-core](https://github.com/dequelabs/axe-core) 4.14.1, made faster and with reported bugs fixed. Same rules and same API. The results differ only where a bug is fixed.
 
 This is a modified copy of axe-core. It is not made or supported by Deque.
 
@@ -28,25 +28,28 @@ Tools such as `@axe-core/playwright` and `jest-axe` bring their own axe-core. Re
 
 With pnpm, put `overrides` in `pnpm-workspace.yaml`. Then delete `node_modules` and the lock file, and install again. If you skip that, the tool can keep the old axe-core without a warning. To check, run `npm ls axe-core`: every line must say `fast-axe-core`.
 
-The override also replaces the axe-core version the tool asked for, so its results can change if that version was not 4.14.1.
+The override also replaces the axe-core version the tool asked for, so its results can change more if that version was not 4.14.1.
 
 ## Speed
 
 Time of one `axe.run()` with all WCAG rules, on saved copies of real pages (Chromium, Apple silicon Mac, middle of 3 runs):
 
-| Page            | axe-core 4.14.1 | fast-axe-core |
-| --------------- | --------------: | ------------: |
-| GitHub          |         2865 ms |       1292 ms |
-| npm docs        |         1804 ms |        939 ms |
-| Wikipedia table |          613 ms |        291 ms |
-| WCAG            |          437 ms |        258 ms |
-| MDN             |          229 ms |        127 ms |
-| GOV.UK          |           53 ms |         36 ms |
+| Page            | axe-core | fast-axe-core |
+| --------------- | -------: | ------------: |
+| GitHub          |  2976 ms |       1558 ms |
+| npm docs        |  1866 ms |       1110 ms |
+| Wikipedia table |   637 ms |        342 ms |
+| WCAG            |   449 ms |        294 ms |
+| MDN             |   235 ms |        150 ms |
+| GOV.UK          |    54 ms |         41 ms |
 
 Loading the script into a page takes about 17 ms instead of 35 ms.
 
 ## What is different
 
+- 113 open axe-core issues are fixed and 11 are partly fixed. [This list](doc/fixed-axe-issues.md) names them. Some fixes find new problems on a page, and some remove false ones.
+- `aria-hidden-body` is deprecated and off, because browsers ignore `aria-hidden` on the `body` of a page.
+- It has the fixes that axe-core merged after 4.14.1, up to its commit `a2d21d2`.
 - It needs Chrome 111, Firefox 115 or Safari 16.4, or newer. It needs Node.js 18 or newer.
 - A form control named like a DOM property, such as `<input name="style">` or `<input name="parentNode">`, makes axe-core crash, hang or skip the content of the form. Here the form is tested like any other.
 - When axe-core fails or times out in a frame, the whole run fails. Here `frame-tested` reports that frame as `incomplete`, unless that rule is off or `debug` is on. `heading-order` passes the first heading after a frame without results, also with `iframes: false`.
@@ -71,8 +74,8 @@ Needs [Bun](https://bun.sh) 1.5.0. Node.js is not needed.
 bun install
 bun run build
 bun run playwright-core install chromium firefox webkit
-bun run test:parity   # same results as axe-core on fixed pages, in 3 browsers
-bun run fuzz          # same results as axe-core on random pages
+bun run test:parity   # compares with axe-core on fixed pages, in 3 browsers
+bun run fuzz          # compares two builds on random pages, see AGENTS.md
 bun run test:unit     # the axe-core tests
 ```
 

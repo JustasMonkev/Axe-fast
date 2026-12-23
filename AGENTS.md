@@ -1,10 +1,12 @@
 # fast-axe-core
 
-A copy of [axe-core](https://github.com/dequelabs/axe-core) 4.14.1 that runs faster. `lib/` is axe-core's code with speed changes on top.
+A copy of [axe-core](https://github.com/dequelabs/axe-core) 4.14.1 that runs faster and has reported bugs fixed. `lib/` is axe-core's code with those changes on top.
 
-**The one promise:** `axe.run()` gives the same result as `axe-core` of the same version. A faster function that changes a result is a bug. The few allowed differences are listed in `README.md` under "What is different".
+**The one promise:** `axe.run()` gives the same result as `axe-core`, except where a bug reported to axe-core is fixed. A speed change that changes a result is a bug. `README.md` ("What is different") and `doc/fixed-axe-issues.md` list the differences.
 
-Rules, messages, locales and the public API come from axe-core. Do not add or change them here: send those changes to axe-core and merge its next release.
+A fix needs an open axe-core issue with a clear right answer: from its maintainers, a specification or what browsers do. Leave out what the maintainers have not decided. Do not add rules. Add a test that fails without the fix, a line in `doc/fixed-axe-issues.md`, and the outcome to `fixedInThisPackage` in `parity.test.mjs` if that test meets it.
+
+In commit messages, write "axe issue 123" and never a link or `#123`, because GitHub would post a note on that issue.
 
 ## Commands
 
@@ -14,7 +16,7 @@ Use Bun only. `packageManager` in `package.json` sets the version. `bunfig.toml`
 | ------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `bun run build`                                   | Builds `axe.js` and `axe.min.js`. All tests use these files, so build first.   |
 | `bun run test:parity`                             | Compares with `axe-core` on fixed pages, in Chromium, Firefox and WebKit.      |
-| `bun run fuzz`                                    | Compares with `axe-core` on random pages.                                      |
+| `bun run fuzz`                                    | Compares two builds on random pages. Without builds it uses `axe-core`.        |
 | `bun run test:unit`                               | axe-core's unit and rule tests. Needs Chrome.                                  |
 | `bun run test:unit:commons`                       | One group. Others: `core`, `checks`, `rule-matches`, `api`, `integration`, ... |
 | `bun run test:unit --files 'test/core/base/*.js'` | Some files.                                                                    |
@@ -35,7 +37,7 @@ Use Bun only. `packageManager` in `package.json` sets the version. `bunfig.toml`
 
 1. `bun run build`
 2. `bun run test:parity`
-3. `bun run fuzz --browser=all`
+3. `bun run fuzz --browser=all stock=old.js mine=axe.js`, where `old.js` is a copy of `axe.js` from before the change. Without `stock=`, it also reports every fixed bug.
 4. The `test:unit:*` group for the folder you changed
 5. `bun run eslint` and `bun run fmt`
 

@@ -56,7 +56,9 @@ describe('color.svgText', () => {
       '<symbol id="used" viewBox="0 0 10 10"><path d="M0 0H10" /></symbol><use href="#used" width="200" height="200" stroke="#000" stroke-width="8" />',
       '<symbol id="used" viewBox="0 0 10 10" preserveAspectRatio="xMidYMin slice"><path d="M0 0H10" stroke="#000" stroke-width="8" /></symbol><use href="#used" width="200" height="50" />',
       '<defs><g id="used"><g transform="scale(20)"><path d="M0 0H10" stroke="#000" stroke-width="2" /></g></g></defs><use href="#used" />',
-      '<defs><g id="used"><g style="transform: scale(20)"><path d="M0 0H10" stroke="#000" stroke-width="2" /></g></g></defs><use href="#used" />'
+      '<defs><g id="used"><g style="transform: scale(20)"><path d="M0 0H10" stroke="#000" stroke-width="2" /></g></g></defs><use href="#used" />',
+      '<filter id="wide" x="-5" width="10"></filter><text x="150" y="30" filter="url(#wide)">Hello</text>',
+      '<filter id="wide" filterUnits="userSpaceOnUse" width="200" height="50"></filter><text x="150" y="30" filter="url(#wide)">Hello</text>'
     ].forEach(shape => {
       it(`is unknown on top of ${shape}`, () => {
         assert.equal(getMessageKey(svgWith(shape)), 'imgNode');
@@ -94,7 +96,10 @@ describe('color.svgText', () => {
       '<polyline points="0,0 200,0" stroke="#000" stroke-width="8" />',
       '<line x2="200" stroke="#000" stroke-width="1%" />',
       '<line x2="200" stroke="#000" style="stroke-width: calc(1% + 1px)" />',
-      '<symbol id="used" viewBox="0 0 10 10"><path d="M0 0H10" stroke="#000" /></symbol><use href="#used" x="60" width="10" />'
+      '<symbol id="used" viewBox="0 0 10 10"><path d="M0 0H10" stroke="#000" /></symbol><use href="#used" x="60" width="10" />',
+      '<text x="150" y="30" style="filter: drop-shadow(0 1px 1px #000)">Hello</text>',
+      '<filter id="shadow"></filter><text x="150" y="30" filter="url(#shadow)">Hello</text>',
+      '<g style="filter: brightness(2)"><rect x="150" width="20" height="20" /></g>'
     ].forEach(shape => {
       it(`ignores ${shape}`, () => {
         assert.isNull(getMessageKey(svgWith(shape)));

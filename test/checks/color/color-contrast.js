@@ -2081,6 +2081,34 @@ x
       assert.equal(checkContext._data.bgColor, '#000000');
     });
 
+    it('should use the background of an ancestor that has no height until the section is rendered', async () => {
+      const params = await setup(html`
+        <div style="background: #000">
+          <section style="content-visibility: auto">
+            <p id="target" style="color: #eee">Text</p>
+          </section>
+        </div>
+      `);
+      assert.isTrue(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.bgColor, '#000000');
+    });
+
+    it('should not use the background of an ancestor that stays empty around a floated section', async () => {
+      const params = await setup(html`
+        <div style="background: #fff; height: 100px">
+          <div style="background: #000">
+            <section
+              style="content-visibility: auto; float: left; width: 300px"
+            >
+              <p id="target" style="color: #333">Text</p>
+            </section>
+          </div>
+        </div>
+      `);
+      assert.isTrue(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.bgColor, '#ffffff');
+    });
+
     it('should use the background of such a section when only nested content sticks out', async () => {
       const contents = {
         floated: html`<div>

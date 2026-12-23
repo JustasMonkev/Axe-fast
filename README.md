@@ -36,19 +36,20 @@ Time of one `axe.run()` with all WCAG rules, on saved copies of real pages (Chro
 
 | Page            | axe-core | fast-axe-core |
 | --------------- | -------: | ------------: |
-| GitHub          |  2976 ms |       1558 ms |
-| npm docs        |  1866 ms |       1110 ms |
-| Wikipedia table |   637 ms |        342 ms |
-| WCAG            |   449 ms |        294 ms |
-| MDN             |   235 ms |        150 ms |
-| GOV.UK          |    54 ms |         41 ms |
+| GitHub          |  3188 ms |       1730 ms |
+| npm docs        |  1981 ms |       1196 ms |
+| Wikipedia table |   699 ms |        381 ms |
+| WCAG            |   511 ms |        353 ms |
+| MDN             |   258 ms |        163 ms |
+| GOV.UK          |    58 ms |         45 ms |
 
-Loading the script into a page takes about 17 ms instead of 35 ms.
+Loading the script into a page takes about 20 ms instead of 38 ms.
 
 ## What is different
 
 - 113 open axe-core issues are fixed and 11 are partly fixed. [This list](doc/fixed-axe-issues.md) names them. Some fixes find new problems on a page, and some remove false ones.
 - `aria-hidden-body` is deprecated and off, because browsers ignore `aria-hidden` on the `body` of a page.
+- `aria-required-attr` passes `role="heading"` without `aria-level`, as axe-core's maintainers decided, because it counts as level 2. The W3C test example for this still expects a failure, so `test:act` skips that example.
 - While a modal dialog is open, rules about the page itself, such as `html-has-lang` and `document-title`, still run. axe-core skips them on pages without frames.
 - It has the fixes that axe-core merged after 4.14.1, up to its commit `a2d21d2`.
 - It needs Chrome 111, Firefox 115 or Safari 16.4, or newer. It needs Node.js 18 or newer.

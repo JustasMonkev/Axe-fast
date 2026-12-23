@@ -130,6 +130,24 @@ describe('color.svgText', () => {
       assert.isNull(getMessageKey(vNode));
     });
 
+    it('works in a form with a control named parentElement', () => {
+      const vNode = queryFixture(html`
+        <form>
+          <input name="parentElement" />
+          <svg width="200" height="50">
+            <foreignObject x="150" width="50" height="50">
+              <form>
+                <input name="parentElement" />
+                <svg width="10" height="10"><rect width="5" height="5" /></svg>
+              </form>
+            </foreignObject>
+            <text id="target" x="10" y="30">Hello</text>
+          </svg>
+        </form>
+      `);
+      assert.isNull(getMessageKey(vNode));
+    });
+
     it('is unknown on top of a non-scaling stroke that the page scales up', () => {
       const vNode = queryFixture(html`
         <svg

@@ -259,6 +259,25 @@ describe('aria.getAccessibleRefs', () => {
       assert.deepEqual(getAccessibleRefs(target), [ref]);
     });
 
+    it('does not copy the earlier references for each reference', () => {
+      const target = queryFixture(html`
+        <div id="target"></div>
+        <button></button>
+        <button></button>
+        <button></button>
+      `).actualNode;
+      const refs = [...fixture.querySelectorAll('button')];
+      refs.forEach(ref => {
+        ref.ariaLabelledByElements = [target];
+      });
+      const set = sinon.spy(Map.prototype, 'set');
+      const accessibleRefs = getAccessibleRefs(target);
+      const calls = set.getCalls().filter(({ args }) => args[0] === target);
+      set.restore();
+      assert.deepEqual(accessibleRefs, refs);
+      assert.lengthOf(calls, 1);
+    });
+
     it('only returns nodes that use the attr option', () => {
       const target = queryFixture(html`
         <div id="target"></div>

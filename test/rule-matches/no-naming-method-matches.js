@@ -57,6 +57,47 @@ describe('no-naming-method-matches', () => {
     assert.isFalse(actual);
   });
 
+  ['button', 'checkbox', 'textbox'].forEach(role => {
+    it(`returns true for a summary with role="${role}"`, () => {
+      const vNode = queryFixture(html`
+        <details>
+          <summary id="target" role="${role}"></summary>
+        </details>
+      `);
+      assert.isTrue(rule.matches(null, vNode));
+    });
+  });
+
+  ['none', 'presentation', 'invalid', 'command', ''].forEach(role => {
+    it(`returns false for a summary with role="${role}"`, () => {
+      const vNode = queryFixture(html`
+        <details>
+          <summary id="target" role="${role}"></summary>
+        </details>
+      `);
+      assert.isFalse(rule.matches(null, vNode));
+    });
+  });
+
+  it('returns false for a summary combobox with a child input', () => {
+    const vNode = queryFixture(html`
+      <details>
+        <summary id="target" role="combobox"><input type="text" /></summary>
+      </details>
+    `);
+    assert.isFalse(rule.matches(null, vNode));
+  });
+
+  it('returns false for a summary listbox popup of a combobox', () => {
+    const vNode = queryFixture(html`
+      <div role="combobox" aria-controls="target"></div>
+      <details>
+        <summary id="target" role="listbox"></summary>
+      </details>
+    `);
+    assert.isFalse(rule.matches(null, vNode));
+  });
+
   it('returns false for INPUT of type `BUTTON`, `SUBMIT` or `RESET`', () => {
     ['button', 'submit', 'reset'].forEach(type => {
       const vNode = queryFixture(
@@ -100,6 +141,75 @@ describe('no-naming-method-matches', () => {
     `);
     const actual = rule.matches(null, vNode);
     assert.isTrue(actual);
+  });
+
+  describe('form-associated custom elements', () => {
+    it('returns false when named by an explicit label', () => {
+      const vNode = queryFixture(html`
+        <label for="target">Label</label>
+        <testutils-form-element
+          id="target"
+          role="checkbox"
+        ></testutils-form-element>
+      `);
+      assert.isFalse(rule.matches(null, vNode));
+    });
+
+    it('returns false when named by an implicit label', () => {
+      const vNode = queryFixture(html`
+        <label>
+          Label
+          <testutils-form-element
+            id="target"
+            role="checkbox"
+          ></testutils-form-element>
+        </label>
+      `);
+      vNode.elementInternals = undefined;
+      assert.isFalse(rule.matches(null, vNode));
+    });
+
+    it('returns true when the name differs from the label', () => {
+      const vNode = queryFixture(html`
+        <label for="target">Label</label>
+        <testutils-form-element
+          id="target"
+          role="checkbox"
+          aria-label="Name"
+        ></testutils-form-element>
+      `);
+      assert.isTrue(rule.matches(null, vNode));
+    });
+
+    it('returns true when the label is empty or missing', () => {
+      let vNode = queryFixture(html`
+        <label for="target"></label>
+        <testutils-form-element
+          id="target"
+          role="checkbox"
+        ></testutils-form-element>
+      `);
+      assert.isTrue(rule.matches(null, vNode));
+
+      vNode = queryFixture(
+        '<testutils-form-element id="target" role="checkbox"></testutils-form-element>'
+      );
+      assert.isTrue(rule.matches(null, vNode));
+    });
+
+    it('returns true for elements a label does not name', () => {
+      let vNode = queryFixture(html`
+        <label for="target">Label</label>
+        <testutils-element id="target" role="checkbox"></testutils-element>
+      `);
+      assert.isTrue(rule.matches(null, vNode));
+
+      vNode = queryFixture(html`
+        <label for="target">Label</label>
+        <div id="target" role="checkbox"></div>
+      `);
+      assert.isTrue(rule.matches(null, vNode));
+    });
   });
 
   it('returns true for a div with role=`button`', () => {

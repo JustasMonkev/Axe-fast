@@ -11,6 +11,145 @@ describe('text.subtreeText', () => {
     );
   });
 
+  describe('CSS generated text', () => {
+    const { queryFixture, html } = axe.testUtils;
+    const button = (css, content = '') =>
+      queryFixture(
+        `<style>${css}</style><button id="target" data-label="Label">${content}</button>`
+      );
+
+    [
+      [
+        '::before and ::after',
+        '#target::before { content: "Open " } #target::after { content: "settings" }',
+        '',
+        'Open settings'
+      ],
+      [
+        'an attribute',
+        '#target::before { content: attr(data-label) }',
+        '',
+        'Label'
+      ],
+      [
+        'alternative text',
+        '#target::before { content: "\\2715" / "Close" }',
+        '',
+        'Close'
+      ],
+      [
+        'escaped quotes',
+        '#target::before { content: "Say \\"hi\\"" }',
+        '',
+        'Say "hi"'
+      ],
+      [
+        'strings next to an image or counter',
+        '#target::before { content: url("a/b") counter(c) "Text" }',
+        '',
+        'Text'
+      ],
+      ['a single ideograph', '#target::before { content: "戻" }', '', '戻'],
+      [
+        'a descendant',
+        '#target span::before { content: "Nested" }',
+        '<span></span>',
+        'Nested'
+      ],
+      [
+        'an icon font character with text',
+        '#target::before { content: "\\e900  Close" }',
+        '',
+        ' Close'
+      ]
+    ].forEach(([name, css, content, expected]) => {
+      it(`uses ${name} when there is no other text`, () => {
+        assert.equal(subtreeText(button(css, content)).trim(), expected.trim());
+      });
+    });
+
+    [
+      ['icon font characters', '#target::before { content: "\\e900" }'],
+      ['symbols', '#target::before { content: "\\2715" }'],
+      ['a single letter', '#target::before { content: "U" }'],
+      ['a single digit', '#target::before { content: "\\34" }'],
+      [
+        'single letters next to each other',
+        '#target::before { content: "U" } #target::after { content: "M" }'
+      ],
+      ['invisible characters', '#target::before { content: "\\200b\\ad" }'],
+      ['counters', '#target::before { content: counters(c, "a") }'],
+      ['empty alternative text', '#target::before { content: "Text" / "" }'],
+      ['display: none', '#target::before { content: "Text"; display: none }'],
+      [
+        'visibility: hidden',
+        '#target::before { content: "Text"; visibility: hidden }'
+      ],
+      [
+        'content-visibility: hidden',
+        '#target::before { content: "Text" } #target { content-visibility: hidden }'
+      ],
+      [
+        'hidden descendants',
+        '#target i::before { content: "Text" }',
+        '<i aria-hidden="true"></i>'
+      ],
+      [
+        'replaced content',
+        '#target::before { content: "Text" } #target { content: linear-gradient(red, blue) }'
+      ],
+      [
+        'form controls',
+        '#target input::before { content: "Text" }',
+        '<input type="checkbox">'
+      ],
+      [
+        'named images',
+        '#target span::before { content: "Text" }',
+        '<span role="img"></span>'
+      ]
+    ].forEach(([name, css, content]) => {
+      it(`ignores ${name}`, () => {
+        assert.equal(subtreeText(button(css, content)), '');
+      });
+    });
+
+    it('is not used when the element has other text', () => {
+      const vNode = button('#target::before { content: "New" }', 'Text');
+      assert.equal(subtreeText(vNode), 'Text');
+    });
+
+    it('is not used when looking for real content', () => {
+      const vNode = button('#target::before { content: "New" }');
+      assert.equal(subtreeText(vNode, { subtreeDescendant: true }), '');
+    });
+
+    it('is used for labels, but not from the labelled control', () => {
+      let vNode = queryFixture(html`
+        <style>
+          .text::before {
+            content: 'Text';
+          }
+        </style>
+        <label class="text"><input id="target" /></label>
+      `);
+      assert.equal(axe.commons.text.labelText(vNode), 'Text');
+
+      vNode = queryFixture(html`
+        <style>
+          .text::before {
+            content: 'Text';
+          }
+        </style>
+        <label><button class="text" id="target"></button></label>
+      `);
+      assert.equal(
+        subtreeText(vNode.parent, { inControlContext: true, startNode: vNode }),
+        ''
+      );
+    });
+  });
+
   it('returns `` when the element is not named from contents', () => {
     fixtureSetup('<main>foo bar baz</main>');
     const main = axe.commons.dom.queryDom(axe._tree, 'main')[0];

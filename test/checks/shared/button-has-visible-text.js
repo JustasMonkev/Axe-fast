@@ -18,6 +18,49 @@ describe('button-has-visible-text', () => {
     );
   });
 
+  it('should return true if CSS adds text to an empty button', () => {
+    const checkArgs = checkSetup(
+      '<style>#target::before { content: "Name" }</style><button id="target"></button>'
+    );
+
+    assert.isTrue(
+      axe.testUtils
+        .getCheckEvaluate('button-has-visible-text')
+        .apply(checkContext, checkArgs)
+    );
+  });
+
+  ['?', 'U', '4', '\\61'].forEach(content => {
+    it(`should return undefined if CSS only adds "${content}"`, () => {
+      const checkArgs = checkSetup(
+        `<style>#target::before { content: "${content}" }</style><button id="target"></button>`
+      );
+
+      assert.isUndefined(
+        axe.testUtils
+          .getCheckEvaluate('button-has-visible-text')
+          .apply(checkContext, checkArgs)
+      );
+      assert.deepEqual(checkContext._data, { messageKey: 'cssSymbol' });
+    });
+  });
+
+  ['\\e900', '\\200b', '\\ad', '\\2060', '\\200e', '\\feff', '\\2003'].forEach(
+    content => {
+      it(`should return false if CSS only adds "${content}"`, () => {
+        const checkArgs = checkSetup(
+          `<style>#target::before { content: "${content}" }</style><button id="target"></button>`
+        );
+
+        assert.isFalse(
+          axe.testUtils
+            .getCheckEvaluate('button-has-visible-text')
+            .apply(checkContext, checkArgs)
+        );
+      });
+    }
+  );
+
   it('should return true if a button element has text', () => {
     const checkArgs = checkSetup('<button>Name</button>', 'button');
 
@@ -133,6 +176,20 @@ describe('button-has-visible-text', () => {
           node
         )
       );
+    });
+  });
+
+  it('should return false if the button only has empty labels', () => {
+    [
+      '<label for="target"></label><button id="target">Name</button>',
+      '<label><button id="target">Name</button></label>'
+    ].forEach(content => {
+      assert.isFalse(
+        axe.testUtils
+          .getCheckEvaluate('button-has-visible-text')
+          .apply(checkContext, checkSetup(content))
+      );
+      assert.deepEqual(checkContext._data, { messageKey: 'emptyLabel' });
     });
   });
 });

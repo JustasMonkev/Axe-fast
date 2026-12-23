@@ -52,6 +52,13 @@
   foo
   <div id="pass6" role="textbox" aria-labelledby="foo"></div>
 </label>
+<details>
+  <summary
+    id="summary-textbox-pass"
+    role="textbox"
+    aria-label="Search details"
+  ></summary>
+</details>
 
 <!-- FAIL -->
 <!-- aria-label with empty text string -->
@@ -100,6 +107,9 @@
   foo
   <div id="fail10" role="textbox"></div>
 </label>
+<details>
+  <summary id="summary-textbox-fail" role="textbox"></summary>
+</details>
 
 <!-- INAPPLICABLE -->
 <input id="inapplicable2" />
@@ -120,3 +130,26 @@
 <!--  Explicit label -->
 <label for="canttell2">first name</label>
 <div role="textbox" id="canttell2" aria-label="name"></div>
+
+<!-- Form-associated custom elements -->
+<label>
+  Hello
+  <testutils-form-element
+    id="inapplicable-face1"
+    role="textbox"
+  ></testutils-form-element>
+</label>
+<label for="inapplicable-face2">World</label>
+<testutils-form-element
+  id="inapplicable-face2"
+  role="textbox"
+></testutils-form-element>
+<testutils-form-element id="fail-face1" role="textbox"></testutils-form-element>
+<label for="fail-face2"></label>
+<testutils-form-element id="fail-face2" role="textbox"></testutils-form-element>
+<label for="canttell-face1">first name</label>
+<testutils-form-element
+  id="canttell-face1"
+  role="textbox"
+  aria-label="name"
+></testutils-form-element>

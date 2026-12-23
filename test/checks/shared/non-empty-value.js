@@ -6,6 +6,7 @@ describe('non-empty-value', () => {
 
   afterEach(() => {
     fixture.innerHTML = '';
+    checkContext.reset();
   });
 
   it('should return true if an value is present', () => {
@@ -35,5 +36,28 @@ describe('non-empty-value', () => {
 
     assert.isFalse(checkEvaluate.apply(checkContext, params));
     assert.equal(checkContext._data.messageKey, 'emptyAttr');
+  });
+
+  it('should return false if the element only has empty labels', () => {
+    [
+      '<label for="target"> </label><input id="target" value="woohoo" />',
+      '<label><input id="target" value="woohoo" /></label>'
+    ].forEach(content => {
+      const params = checkSetup(content);
+      assert.isFalse(checkEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.messageKey, 'emptyLabel');
+    });
+  });
+
+  it('should return true if a label has text, is hidden or names another element', () => {
+    [
+      '<label for="target"></label><label for="target">Text</label><input id="target" value="woohoo" />',
+      '<label for="target" hidden></label><input id="target" value="woohoo" />',
+      '<label for="target" aria-labelledby="ref"></label><i id="ref">Text</i><input id="target" value="woohoo" />',
+      '<label><input /><input id="target" value="woohoo" /></label>'
+    ].forEach(content => {
+      const params = checkSetup(content);
+      assert.isTrue(checkEvaluate.apply(checkContext, params), content);
+    });
   });
 });

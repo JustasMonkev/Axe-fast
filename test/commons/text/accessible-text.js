@@ -1044,7 +1044,139 @@ describe('text.accessibleTextVirtual', () => {
     });
   });
 
+  describe('empty labels', () => {
+    const { queryFixture } = axe.testUtils;
+    const { accessibleTextVirtual } = axe.commons.text;
+
+    [
+      '<label for="target"></label><input id="target" title="Name">',
+      '<label for="target"></label><input id="target" placeholder="Name">',
+      '<label for="target"></label><input type="button" id="target" value="Name">',
+      '<label for="target"></label><button id="target">Name</button>',
+      '<label><button id="target">Name</button></label>'
+    ].forEach(content => {
+      it(`gives an empty name to ${content}`, () => {
+        assert.equal(accessibleTextVirtual(queryFixture(content)), '');
+      });
+    });
+
+    [
+      '<label for="target"></label><input id="target" aria-label="Name">',
+      '<label for="target"></label><i id="ref">Name</i><input id="target" aria-labelledby="ref">',
+      '<label for="target"></label><label for="target">Name</label><input id="target" title="Title">',
+      '<label for="target" hidden></label><input id="target" title="Name">',
+      '<input id="target" aria-label="" title="Name">'
+    ].forEach(content => {
+      it(`still names ${content}`, () => {
+        assert.equal(accessibleTextVirtual(queryFixture(content)), 'Name');
+      });
+    });
+
+    it('keeps the title when CSS adds a symbol to the label', () => {
+      const vNode = queryFixture(
+        '<style>label::before { content: "?" }</style><label for="target"></label><input id="target" title="Name">'
+      );
+      assert.equal(accessibleTextVirtual(vNode), 'Name');
+    });
+
+    it('ignores the labels property of a custom element', () => {
+      const vNode = queryFixture(
+        '<label>Size <my-toggle id="target" role="img" title="Name"></my-toggle></label>'
+      );
+      vNode.actualNode.labels = { on: 'On', off: 'Off' };
+      assert.equal(accessibleTextVirtual(vNode), 'Name');
+    });
+
+    it('ignores a control named labels in a form', () => {
+      const vNode = queryFixture(
+        '<label for="target"></label><form id="target" title="Name"><input name="labels"></form>'
+      );
+      assert.equal(accessibleTextVirtual(vNode), 'Name');
+    });
+  });
+
   describe('tables', () => {
+    it('uses the table title instead of row text in strict mode', () => {
+      const table = axe.testUtils.queryFixture(html`
+        <table id="target" title="Highlight table">
+          <tr aria-label="Workout stats">
+            <th>Day</th>
+            <th>Miles</th>
+          </tr>
+          <tr>
+            <td>Friday</td>
+            <td>30</td>
+          </tr>
+        </table>
+      `);
+      const accessibleText = axe.commons.text.accessibleText;
+      assert.equal(
+        accessibleText(table.actualNode, { strict: true }),
+        'Highlight table'
+      );
+      assert.equal(accessibleText(table.actualNode), 'Workout stats Friday 30');
+    });
+
+    it('uses the caption before the title in strict mode', () => {
+      const table = axe.testUtils.queryFixture(html`
+        <table id="target" title="Title">
+          <caption>
+            Schedule
+          </caption>
+          <tr>
+            <td>Friday</td>
+          </tr>
+        </table>
+      `);
+      assert.equal(
+        axe.commons.text.accessibleTextVirtual(table, { strict: true }),
+        'Schedule'
+      );
+    });
+
+    it('does not name an ARIA table from its cells in strict mode', () => {
+      const table = axe.testUtils.queryFixture(html`
+        <div role="table" id="target">
+          <div role="row"><div role="cell">Friday</div></div>
+        </div>
+      `);
+      assert.equal(
+        axe.commons.text.accessibleTextVirtual(table, { strict: true }),
+        ''
+      );
+    });
+
+    it('keeps cell text when naming a link that contains a table', () => {
+      const link = axe.testUtils.queryFixture(html`
+        <a id="target" href="#"
+          ><table>
+            <tr>
+              <td>Friday</td>
+            </tr>
+          </table></a
+        >
+      `);
+      assert.equal(
+        axe.commons.text.accessibleTextVirtual(link, { strict: true }),
+        'Friday'
+      );
+    });
+
+    it('keeps cell text when a table labels another element', () => {
+      const button = axe.testUtils.queryFixture(html`
+        <button id="target" aria-labelledby="days"></button>
+        <table id="days">
+          <tr>
+            <td>Friday</td>
+          </tr>
+        </table>
+      `);
+      assert.equal(
+        axe.commons.text.accessibleTextVirtual(button, { strict: true }),
+        'Friday'
+      );
+    });
+
     it('should work with aria-labelledby', () => {
       fixture.innerHTML = html`
         <div id="t1">Hello</div>
@@ -1221,6 +1353,45 @@ describe('text.accessibleTextVirtual', () => {
           'Hello World',
           type
         );
+      });
+    });
+
+    it('should find a placeholder attribute on type=number', () => {
+      fixture.innerHTML = html`<input
+        type="number"
+        placeholder="Hello World"
+      />`;
+      axe.testUtils.flatTreeSetup(fixture);
+
+      const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+      assert.equal(
+        axe.commons.text.accessibleTextVirtual(target),
+        'Hello World'
+      );
+    });
+
+    it('should ignore the placeholder attribute on types that do not use it', () => {
+      const otherTypes = [
+        'checkbox',
+        'radio',
+        'range',
+        'color',
+        'date',
+        'datetime-local',
+        'month',
+        'week',
+        'time',
+        'file'
+      ];
+      otherTypes.forEach(type => {
+        fixture.innerHTML = html`<input
+          type="${type}"
+          placeholder="Hello World"
+        />`;
+        axe.testUtils.flatTreeSetup(fixture);
+
+        const target = axe.utils.querySelectorAll(axe._tree, 'input')[0];
+        assert.equal(axe.commons.text.accessibleTextVirtual(target), '', type);
       });
     });
 

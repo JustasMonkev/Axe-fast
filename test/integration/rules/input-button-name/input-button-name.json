@@ -13,7 +13,12 @@
     ["#fail9"],
     ["#fail10"],
     ["#fail11"],
-    ["#fail12"]
+    ["#fail12"],
+    ["#fail11-names"],
+    ["#empty-label-value-for"],
+    ["#empty-label-value-wrap"],
+    ["#empty-label-title-for"],
+    ["#empty-label-title-wrap"]
   ],
   "passes": [
     ["#pass1"],
@@ -32,6 +37,7 @@
     ["#pass14"],
     ["#pass15"],
     ["#pass16"],
-    ["#pass17"]
+    ["#pass17"],
+    ["#pass16-names"]
   ]
 }

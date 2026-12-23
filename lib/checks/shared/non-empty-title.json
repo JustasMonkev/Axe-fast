@@ -10,7 +10,11 @@
       "pass": "Element has a title attribute",
       "fail": {
         "noAttr": "Element has no title attribute",
-        "emptyAttr": "Element has an empty title attribute"
+        "emptyAttr": "Element has an empty title attribute",
+        "emptyLabel": "Element has an empty <label>, which stops some browsers from using its title attribute as the name"
+      },
+      "incomplete": {
+        "blankContent": "Element contains only a non-breaking space, which stops some browsers from using its title attribute as the name"
       }
     }
   }

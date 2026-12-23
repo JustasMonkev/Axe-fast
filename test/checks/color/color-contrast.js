@@ -1149,6 +1149,44 @@ x
         });
       });
 
+      it('should use the place of the pseudo element if the text is outside the element that contains it', () => {
+        [
+          ['top: 300px; height: 40px', '', false],
+          ['top: 90px; height: 80px', '', undefined],
+          ['top: 300px; height: 40px', 'height: 20px', false],
+          ['top: 300px; height: 40px', 'height: 50px; overflow: auto', false],
+          ['top: 90px; height: 80px', 'height: 50px; overflow: auto', undefined]
+        ].forEach(([pseudoStyle, parentStyle, expected]) => {
+          const params = setup(
+            `width: 300px; ${pseudoStyle}`,
+            '100px',
+            `transform: translateX(0); ${parentStyle}`
+          );
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, `${pseudoStyle} ${parentStyle}`);
+        });
+      });
+
+      it('should return undefined if the text can scroll over the pseudo element inside the element that contains it', () => {
+        const params = checkSetup(html`
+          <style>
+            .foo:before {
+              content: '';
+              position: fixed;
+              inset: 0;
+              z-index: -1;
+              background: #024;
+            }
+          </style>
+          <div class="foo" style="transform: translateX(0)">
+            <div style="height: 100px; overflow: auto">
+              <p id="target" style="color: #ddd; margin: 500px 0">Content</p>
+            </div>
+          </div>
+        `);
+        assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+      });
+
       it('should use the scroll position of an element that contains fixed elements', () => {
         [
           ['top: 400px; height: 40px', undefined],

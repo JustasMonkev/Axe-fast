@@ -233,6 +233,17 @@ describe('dom.isFixedPosition', () => {
       });
     });
 
+    it('returns false for fixed element in an inline element that always has a block container', () => {
+      fixedContainingBlockStyles.forEach(style => {
+        const vNode = queryFixture(html`
+          <fieldset style="display: inline; ${style}">
+            <div id="target" style="position: fixed"></div>
+          </fieldset>
+        `);
+        assert.isFalse(isFixedPositionToViewport(vNode), style);
+      });
+    });
+
     it('returns false for fixed element in an inline element with a filter', () => {
       const vNode = queryFixture(html`
         <span style="filter: grayscale(1)">

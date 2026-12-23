@@ -65,6 +65,22 @@ describe('dom.getOverflowHiddenAncestors', () => {
     assert.deepEqual(ids(actual), ['target', '2', '1']);
   });
 
+  it('ignores inline nodes that do not have a block container', () => {
+    [
+      ['span', []],
+      ['fieldset', ['fieldset']]
+    ].forEach(([nodeName, expected]) => {
+      const vNode = queryFixture(html`
+        <${nodeName} style="display: inline; overflow: hidden">
+          <b id="target"></b>
+        </${nodeName}>
+      `);
+
+      const actual = getOverflowHiddenAncestors(vNode);
+      assert.deepEqual(nodeNames(actual), expected);
+    });
+  });
+
   it('ignores other overflow types', () => {
     const vNode = queryFixture(html`
       <div id="1" style="overflow: visible">

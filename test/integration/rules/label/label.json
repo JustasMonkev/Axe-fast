@@ -25,7 +25,8 @@
     ["#empty-label-placeholder-for"],
     ["#empty-label-placeholder-wrap"],
     ["#empty-label-title-for"],
-    ["#empty-label-title-wrap"]
+    ["#empty-label-title-wrap"],
+    ["#empty-label-reference"]
   ],
   "passes": [
     ["#pass1"],

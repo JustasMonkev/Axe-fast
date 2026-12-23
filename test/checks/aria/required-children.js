@@ -629,6 +629,20 @@ describe('aria-required-children', () => {
       });
     }
 
+    for (const display of ['inline', 'contents', 'table', 'table-row']) {
+      it(`should fail text in a wrapper with display ${display} which ignores content-visibility`, () => {
+        const params = checkSetup(html`
+          <div role="list" id="target">
+            <div role="listitem">Item</div>
+            <div style="content-visibility: hidden; display: ${display}">
+              Text
+            </div>
+          </div>
+        `);
+        assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
+      });
+    }
+
     it('should pass text in a graphic owned with aria-owns', () => {
       const params = checkSetup(html`
         <div role="grid" id="target" aria-owns="graphic">

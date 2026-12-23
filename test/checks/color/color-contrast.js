@@ -872,7 +872,12 @@ x
         [
           ['z-index: -1', 'background: #eee'],
           ['', 'background: #eee; position: relative'],
-          ['z-index: -1', 'background: #eee', 'isolation: isolate']
+          ['z-index: -1', 'background: #eee', 'isolation: isolate'],
+          [
+            'transform: translateZ(0)',
+            'background: #eee; position: relative',
+            'display: contents'
+          ]
         ].forEach(([pseudoStyle, cardStyle, parentStyle]) => {
           const params = setup(pseudoStyle, cardStyle, parentStyle);
           const actual = contrastEvaluate.apply(checkContext, params);
@@ -1019,6 +1024,97 @@ x
         );
       });
 
+      it('should only return undefined if the color of a pseudo element behind the text can change the result', () => {
+        [
+          ['background: #ddd', false],
+          ['background: #fff', undefined],
+          ['background: #000', undefined],
+          ['background: #024', undefined],
+          ['background: linear-gradient(#ddd, #ddd)', undefined],
+          ['background: #ddd; mix-blend-mode: difference', undefined],
+          ['background: #ddd; filter: invert(1)', undefined]
+        ].forEach(([style, expected]) => {
+          const params = setup(
+            `z-index: -1; ${style}`,
+            '',
+            'background: #eee; isolation: isolate'
+          );
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, style);
+        });
+      });
+
+      it('should not return undefined if a faint pseudo element is behind text that is almost as light as its background', () => {
+        const params = setup(
+          'z-index: -1; background: #00000005',
+          '',
+          'background: #777; isolation: isolate'
+        );
+        assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      });
+
+      it('should return true if the text passes with and without the pseudo element behind it', () => {
+        [
+          ['', '', true],
+          ['z-index: 0', '', undefined],
+          ['z-index: 0', 'position: relative', true],
+          ['', 'color: #222b', true],
+          ['background: #aaa', 'color: #222b', undefined],
+          ['', 'text-shadow: 0 0 9px #fff', undefined],
+          ['', 'background: #fff8', undefined],
+          ['', 'opacity: 0.9', undefined],
+          ['', 'filter: brightness(0.5)', undefined],
+          ['', 'mix-blend-mode: multiply', undefined]
+        ].forEach(([pseudoStyle, textStyle, expected]) => {
+          const params = checkSetup(html`
+            <style>
+              .foo:before {
+                content: '';
+                position: fixed;
+                inset: 0;
+                z-index: -1;
+                background: #ddd;
+                ${pseudoStyle}
+              }
+            </style>
+            <div class="foo" style="background: #fff; isolation: isolate">
+              <p id="target" style="color: #000; ${textStyle}">Content</p>
+            </div>
+          `);
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, `${pseudoStyle} ${textStyle}`);
+        });
+      });
+
+      it('should add up the colors of the pseudo elements behind the text', () => {
+        [
+          ['#eee', '#ddd', true],
+          ['#0000004d', 'none', true],
+          ['#0000004d', '#0000004d', undefined]
+        ].forEach(([before, after, expected]) => {
+          const params = checkSetup(html`
+            <style>
+              .foo:before,
+              .foo:after {
+                content: '';
+                position: fixed;
+                inset: 0;
+                z-index: -1;
+                background: ${before};
+              }
+              .foo:after {
+                background: ${after};
+              }
+            </style>
+            <div class="foo" style="background: #fff; isolation: isolate">
+              <p id="target" style="color: #222">Content</p>
+            </div>
+          `);
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, `${before} ${after}`);
+        });
+      });
+
       it('should only return undefined if a faint pseudo element can change the result', () => {
         const pseudoStyle = 'z-index: 9; opacity: 0.03';
         [
@@ -1080,14 +1176,148 @@ x
         });
       });
 
-      it('should not return undefined if the place of the pseudo element is unknown', () => {
-        const params = setup('transform: translateX(-100%)');
-        assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      it('should not return undefined if a transform moves the pseudo element away from the text', () => {
+        [
+          'transform: translateX(-100%)',
+          'translate: -100%',
+          'scale: 0 1',
+          'transform: rotate(180deg); transform-origin: 0 0',
+          'height: 4px; transform: translateZ(0)'
+        ].forEach(style => {
+          const actual = contrastEvaluate.apply(checkContext, setup(style));
+          assert.isFalse(actual, style);
+        });
+      });
+
+      it('should return undefined if a transformed pseudo element is behind the text', () => {
+        [
+          'transform: translateZ(0)',
+          'inset: 100% auto auto 100%; width: 100%; height: 100%; translate: -100% -100%',
+          'inset: 0 auto auto 0; width: 20px; height: 20px; scale: 100',
+          'height: 60px; translate: 0 100px',
+          'rotate: 180deg'
+        ].forEach(style => {
+          const actual = contrastEvaluate.apply(checkContext, setup(style));
+          assert.isUndefined(actual, style);
+          assert.equal(checkContext._data.messageKey, 'pseudoContent');
+        });
+      });
+
+      it('should return undefined if the place of the pseudo element is unknown', () => {
+        [
+          'rotate: x 180deg',
+          'transform: perspective(500px) translateZ(10px)',
+          'translate: calc(1% + 1px)',
+          'offset-path: path("M600 300h1"); offset-rotate: 0deg'
+        ].forEach(style => {
+          const actual = contrastEvaluate.apply(checkContext, setup(style));
+          assert.isUndefined(actual, style);
+        });
       });
 
       it('should not return undefined if the pseudo element is not fixed to the window', () => {
         const params = setup('', '100px', 'transform: translateX(0)');
         assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      });
+
+      it('should use the place of the pseudo element in an element that contains fixed elements', () => {
+        const page =
+          'position: absolute; top: 200px; width: 300px; height: 400px;';
+        [
+          ['', 'transform: translateX(0)', undefined],
+          ['top: 90px; height: 80px', 'will-change: transform', undefined],
+          ['height: 4px', 'transform: translateX(0)', false],
+          ['translate: -100%', 'filter: blur(0)', false],
+          ['', 'transform: scale(0.5)', undefined],
+          ['', 'rotate: 180deg', undefined],
+          ['top: 90px; height: 80px', 'rotate: 180deg', undefined],
+          ['height: 4px', 'rotate: 180deg', false],
+          ['height: 4px', 'transform: scale(0.5)', false]
+        ].forEach(([pseudoStyle, parentStyle, expected]) => {
+          const params = setup(pseudoStyle, '100px', page + parentStyle);
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, `${pseudoStyle} ${parentStyle}`);
+        });
+      });
+
+      it('should use the place of the pseudo element if the text is outside the element that contains it', () => {
+        [
+          ['top: 300px; height: 40px', '', false],
+          ['top: 90px; height: 80px', '', undefined],
+          ['top: 300px; height: 40px', 'height: 20px', false],
+          ['top: 300px; height: 40px', 'height: 50px; overflow: auto', false],
+          ['top: 90px; height: 80px', 'height: 50px; overflow: auto', undefined]
+        ].forEach(([pseudoStyle, parentStyle, expected]) => {
+          const params = setup(
+            `width: 300px; ${pseudoStyle}`,
+            '100px',
+            `transform: translateX(0); ${parentStyle}`
+          );
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, `${pseudoStyle} ${parentStyle}`);
+        });
+      });
+
+      it('should return undefined if the text can scroll over the pseudo element inside the element that contains it', () => {
+        const params = checkSetup(html`
+          <style>
+            .foo:before {
+              content: '';
+              position: fixed;
+              inset: 0;
+              z-index: -1;
+              background: #024;
+            }
+          </style>
+          <div class="foo" style="transform: translateX(0)">
+            <div style="height: 100px; overflow: auto">
+              <p id="target" style="color: #ddd; margin: 500px 0">Content</p>
+            </div>
+          </div>
+        `);
+        assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+      });
+
+      it('should use the scroll position of an element that contains fixed elements', () => {
+        [
+          ['top: 400px; height: 40px', undefined],
+          ['top: 100px; height: 40px', false]
+        ].forEach(([pseudoStyle, expected]) => {
+          const params = setup(
+            pseudoStyle,
+            '400px',
+            'transform: translateX(0); height: 200px; overflow: auto'
+          );
+          document.querySelector('.foo').scrollTop = 300;
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, pseudoStyle);
+        });
+      });
+
+      it('should not use form controls that are named like a property', () => {
+        const params = checkSetup(html`
+          <style>
+            form:before {
+              content: '';
+              position: fixed;
+              inset: 0;
+              z-index: -1;
+              background: #024;
+            }
+          </style>
+          <form style="transform: translateX(0)">
+            <input name="clientTop" hidden />
+            <input name="scrollTop" hidden />
+            <input name="currentCSSZoom" hidden />
+            <p id="target" style="color: #ddd">Content</p>
+          </form>
+        `);
+        assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+      });
+
+      it('should use the zoom of the page', () => {
+        const params = setup('top: 90px; height: 80px', '100px', 'zoom: 2');
+        assert.isUndefined(contrastEvaluate.apply(checkContext, params));
       });
     });
 
@@ -1153,11 +1383,112 @@ x
           ['grid-area: 1 / 1', 'grid-area: 1 / 2'],
           ['grid-area: 1 / 1', 'grid-area: 2 / 1'],
           ['grid-area: 1 / 1', 'grid-area: 1 / -2'],
-          ['grid-area: icon', 'grid-area: text']
-        ].forEach(([pseudoPlacement, itemPlacement]) => {
-          const params = setup(pseudoPlacement, itemPlacement);
+          [
+            'grid-area: icon',
+            'grid-area: text',
+            'grid-template-areas: "icon text"'
+          ]
+        ].forEach(([pseudoPlacement, itemPlacement, gridStyle]) => {
+          const params = setup(pseudoPlacement, itemPlacement, gridStyle);
           const actual = contrastEvaluate.apply(checkContext, params);
           assert.isFalse(actual, itemPlacement);
+        });
+      });
+
+      it('should find the cells of named areas and lines', () => {
+        const areas = 'grid-template-areas: "foo bar" "foo baz"';
+        const edges =
+          'grid-template-columns: [full-start] 9px [main-start] 1fr [main-end] 9px [full-end]';
+        const columns = 'grid-template-columns: repeat(3, [col] 1fr) [last]';
+        [
+          [areas, 'foo', '1 / 1', undefined],
+          [areas, 'foo', '2 / 1', undefined],
+          [areas, 'foo', '1 / 2', false],
+          [areas, '1 / 2', 'bar', undefined],
+          [areas, '2 / 1 / 3 / -1', 'baz', undefined],
+          [areas, 'bar', 'baz', false],
+          [areas, 'foo-start / bar-start', '1 / 2', undefined],
+          [edges, '1 / full', '1 / main', undefined],
+          [edges, '1 / full-start / 2 / main-start', '1 / main', false],
+          [columns, '1 / 2 col', '1 / 2', undefined],
+          [columns, '1 / 2 col', '1 / 3', false],
+          [columns, '1 / -1 col', '1 / 3', undefined],
+          [columns, '1 / -9 col / 2 / 2', '1 / 1', undefined],
+          [columns, '1 / span 2 / 2 / 2', '1 / -9 col', undefined],
+          [columns, '1 / 1 / 2 / span 2 col', '1 / 2', undefined],
+          [columns, '1 / 1 / 2 / span last', '1 / 3', undefined],
+          [columns, '1 / span 2 col / 2 / last', '1 / 1', false],
+          [columns, '1 / span 2 col / 2 / last', '1 / 2', undefined]
+        ].forEach(([gridStyle, pseudoArea, itemArea, expected]) => {
+          const params = setup(
+            `grid-area: ${pseudoArea}`,
+            `grid-area: ${itemArea}`,
+            gridStyle
+          );
+          const actual = contrastEvaluate.apply(checkContext, params);
+          const message = `${gridStyle}: ${pseudoArea} and ${itemArea}`;
+          assert.equal(actual, expected, message);
+        });
+      });
+
+      it('should place names that the grid does not have after its last line', () => {
+        [
+          ['icon', 'text', undefined],
+          ['icon', '1 / 1', false],
+          ['1 / 1 / 2 / icon', '1 / 2', undefined],
+          ['1 / 1', 'text', false]
+        ].forEach(([pseudoArea, itemArea, expected]) => {
+          const params = setup(
+            `grid-area: ${pseudoArea}`,
+            `grid-area: ${itemArea}`
+          );
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, `${pseudoArea} and ${itemArea}`);
+        });
+      });
+
+      it('should return undefined if the lines of a subgrid are unknown', () => {
+        const params = checkSetup(html`
+          <style>
+            .foo {
+              display: grid;
+              grid-template-columns: subgrid;
+              grid-column: 1 / -1;
+            }
+            .foo:before {
+              content: '';
+              background: #024;
+              grid-area: 1 / 1 / 2 / -1;
+            }
+          </style>
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr">
+            <div class="foo">
+              <p id="target" style="color: #ddd; grid-area: 1 / 3">Content</p>
+            </div>
+          </div>
+        `);
+        assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+      });
+
+      it('should count all columns up to -1 if the grid adds columns after it', () => {
+        [
+          ['1 / 1', undefined],
+          ['1 / 2', undefined],
+          ['1 / 3', false]
+        ].forEach(([itemArea, expected]) => {
+          const params = setup(
+            'grid-area: 1 / 1 / 2 / -1',
+            `grid-area: ${itemArea}`,
+            'grid-template-columns: 90px 90px; grid-auto-columns: 90px'
+          );
+          params[2].actualNode
+            .closest('.foo')
+            .insertAdjacentHTML(
+              'beforeend',
+              '<b style="grid-area: 1 / 3">Other</b>'
+            );
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, itemArea);
         });
       });
 
@@ -1205,6 +1536,96 @@ x
           );
           const actual = contrastEvaluate.apply(checkContext, params);
           assert.equal(actual, expected, `${pseudoStyle} ${itemStyle}`);
+        });
+      });
+
+      it('should look past elements without a box between the grid and the item', () => {
+        [
+          ['.foo:before', '1 / 1', undefined],
+          ['.wrapper:before', '1 / 1', undefined],
+          ['.foo:before', '1 / 2', false],
+          ['.wrapper:before', '1 / 2', false]
+        ].forEach(([pseudo, itemArea, expected]) => {
+          const params = checkSetup(html`
+            <style>
+              .foo {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+              }
+              .wrapper {
+                display: contents;
+              }
+              ${pseudo} {
+                content: '';
+                background: #024;
+                grid-area: 1 / 1;
+              }
+            </style>
+            <div class="foo">
+              <div class="wrapper">
+                <p id="target" style="color: #ddd; grid-area: ${itemArea}">
+                  Content
+                </p>
+              </div>
+            </div>
+          `);
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, `${pseudo} ${itemArea}`);
+        });
+      });
+
+      it('should only return undefined if the color of the pseudo element can change the result', () => {
+        [
+          ['#eee', '#222', true],
+          ['#eee', '#ddd', false],
+          ['#000', '#222', undefined]
+        ].forEach(([pseudoColor, textColor, expected]) => {
+          const params = setup(
+            `grid-area: 1 / 1; background: ${pseudoColor}`,
+            `grid-area: 1 / 1; color: ${textColor}`
+          );
+          params[0].style.color = 'inherit';
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, `${textColor} on ${pseudoColor}`);
+        });
+      });
+
+      it('should compare the background of an item with the pseudo element of an element without a box', () => {
+        [
+          ['.wrapper:before', '', false],
+          ['.wrapper:before', 'order: -1', undefined],
+          ['.wrapper:after', '', undefined],
+          ['.wrapper:after', 'order: 1', false]
+        ].forEach(([pseudo, itemStyle, expected]) => {
+          const params = checkSetup(html`
+            <style>
+              .foo {
+                display: grid;
+              }
+              .wrapper {
+                display: contents;
+              }
+              ${pseudo} {
+                content: '';
+                background: #024;
+                grid-area: 1 / 1;
+              }
+              .foo p {
+                grid-area: 1 / 1;
+                background: #fff;
+                color: #ddd;
+              }
+            </style>
+            <div class="foo">
+              <div class="wrapper">
+                <div style="display: contents; order: -1">
+                  <p style="${itemStyle}"><span id="target">Content</span></p>
+                </div>
+              </div>
+            </div>
+          `);
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, `${pseudo} ${itemStyle}`);
         });
       });
 

@@ -54,6 +54,14 @@ describe('page rules behind an open modal dialog', () => {
     assertAllPass(await axe.finishRun(partials, options));
   });
 
+  it('tests the language and the title of the page', async () => {
+    await setup(pageWithModal(''));
+    const results = await axe.run({
+      runOnly: ['html-has-lang', 'document-title']
+    });
+    assert.lengthOf(results.passes, 2);
+  });
+
   it('still fails when no modal is open', async () => {
     await setup(html`<a href="/">Home</a>${frameMarkup}`);
     const results = await axe.run({ runOnly: rules });

@@ -1024,6 +1024,97 @@ x
         );
       });
 
+      it('should only return undefined if the color of a pseudo element behind the text can change the result', () => {
+        [
+          ['background: #ddd', false],
+          ['background: #fff', undefined],
+          ['background: #000', undefined],
+          ['background: #024', undefined],
+          ['background: linear-gradient(#ddd, #ddd)', undefined],
+          ['background: #ddd; mix-blend-mode: difference', undefined],
+          ['background: #ddd; filter: invert(1)', undefined]
+        ].forEach(([style, expected]) => {
+          const params = setup(
+            `z-index: -1; ${style}`,
+            '',
+            'background: #eee; isolation: isolate'
+          );
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, style);
+        });
+      });
+
+      it('should not return undefined if a faint pseudo element is behind text that is almost as light as its background', () => {
+        const params = setup(
+          'z-index: -1; background: #00000005',
+          '',
+          'background: #777; isolation: isolate'
+        );
+        assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      });
+
+      it('should return true if the text passes with and without the pseudo element behind it', () => {
+        [
+          ['', '', true],
+          ['z-index: 0', '', undefined],
+          ['z-index: 0', 'position: relative', true],
+          ['', 'color: #222b', true],
+          ['background: #aaa', 'color: #222b', undefined],
+          ['', 'text-shadow: 0 0 9px #fff', undefined],
+          ['', 'background: #fff8', undefined],
+          ['', 'opacity: 0.9', undefined],
+          ['', 'filter: brightness(0.5)', undefined],
+          ['', 'mix-blend-mode: multiply', undefined]
+        ].forEach(([pseudoStyle, textStyle, expected]) => {
+          const params = checkSetup(html`
+            <style>
+              .foo:before {
+                content: '';
+                position: fixed;
+                inset: 0;
+                z-index: -1;
+                background: #ddd;
+                ${pseudoStyle}
+              }
+            </style>
+            <div class="foo" style="background: #fff; isolation: isolate">
+              <p id="target" style="color: #000; ${textStyle}">Content</p>
+            </div>
+          `);
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, `${pseudoStyle} ${textStyle}`);
+        });
+      });
+
+      it('should add up the colors of the pseudo elements behind the text', () => {
+        [
+          ['#eee', '#ddd', true],
+          ['#0000004d', 'none', true],
+          ['#0000004d', '#0000004d', undefined]
+        ].forEach(([before, after, expected]) => {
+          const params = checkSetup(html`
+            <style>
+              .foo:before,
+              .foo:after {
+                content: '';
+                position: fixed;
+                inset: 0;
+                z-index: -1;
+                background: ${before};
+              }
+              .foo:after {
+                background: ${after};
+              }
+            </style>
+            <div class="foo" style="background: #fff; isolation: isolate">
+              <p id="target" style="color: #222">Content</p>
+            </div>
+          `);
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, `${before} ${after}`);
+        });
+      });
+
       it('should only return undefined if a faint pseudo element can change the result', () => {
         const pseudoStyle = 'z-index: 9; opacity: 0.03';
         [
@@ -1480,6 +1571,22 @@ x
           `);
           const actual = contrastEvaluate.apply(checkContext, params);
           assert.equal(actual, expected, `${pseudo} ${itemArea}`);
+        });
+      });
+
+      it('should only return undefined if the color of the pseudo element can change the result', () => {
+        [
+          ['#eee', '#222', true],
+          ['#eee', '#ddd', false],
+          ['#000', '#222', undefined]
+        ].forEach(([pseudoColor, textColor, expected]) => {
+          const params = setup(
+            `grid-area: 1 / 1; background: ${pseudoColor}`,
+            `grid-area: 1 / 1; color: ${textColor}`
+          );
+          params[0].style.color = 'inherit';
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, `${textColor} on ${pseudoColor}`);
         });
       });
 

@@ -28,12 +28,13 @@ describe('form controls named after DOM properties', () => {
     },
     'a scrolling form with text, a label and styles': name => {
       fixture.innerHTML = `
-        <form aria-labelledby="form-label" style="overflow: auto; height: 60px; line-height: 2 !important">
+        <form aria-labelledby="form-label" style="overflow: auto; height: 60px; background: #fff; line-height: 2 !important">
           Direct text
           <h2 id="form-label">Heading</h2>
           <input name="${name}" aria-label="input" tabindex="-1">
           <p style="font-weight: bold">Bold</p>
           <p style="color: #bbb; background: #fff; margin-bottom: 200px">Text</p>
+          <p style="color: #bbb">Text below</p>
         </form>`;
     },
     'a form in a shadow tree': name => {
@@ -85,6 +86,7 @@ describe('form controls named after DOM properties', () => {
         'parentElement',
         'parentNode',
         'scrollHeight',
+        'scrollWidth',
         'style'
       ].forEach(name => {
         it(`does not change the results for name="${name}"`, async () => {

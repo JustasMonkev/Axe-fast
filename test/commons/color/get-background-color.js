@@ -2411,4 +2411,27 @@ describe('color.getBackgroundColor', () => {
     const actual = axe.commons.color.getBackgroundColor(target);
     assert.equal(actual?.toHexString(), '#112233');
   });
+
+  it('does not use a background behind a scroll region that the text is positioned out of', () => {
+    const target = axe.testUtils.queryFixture(html`
+      <div style="position: relative">
+        <div style="background: #123; height: 80px">
+          <div style="height: 80px; overflow: auto">
+            <div style="height: 300px"></div>
+            <p
+              id="target"
+              style="position: absolute; top: 70px; margin: 0; font: 16px/20px Arial"
+            >
+              Text
+            </p>
+          </div>
+        </div>
+      </div>
+    `).actualNode;
+    assert.isNull(axe.commons.color.getBackgroundColor(target));
+    assert.equal(
+      axe.commons.color.incompleteData.get('bgColor'),
+      'elmPartiallyObscured'
+    );
+  });
 });

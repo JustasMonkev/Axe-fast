@@ -137,7 +137,7 @@ describe('visually-sort', () => {
   });
 
   it('sorts the elements of an SVG in DOM order, whatever their display', () => {
-    const root = axe.testUtils.queryFixture(html`
+    const target = axe.testUtils.queryFixture(html`
       <div id="target">
         <svg>
           <rect width="90" height="40" />
@@ -146,7 +146,7 @@ describe('visually-sort', () => {
       </div>
     `);
     const [rect, group, text] = ['rect', 'g', 'text'].map(
-      name => axe.utils.querySelectorAll(root, name)[0]
+      name => axe.utils.querySelectorAll(target, name)[0]
     );
     assert.isBelow(visuallySort(text, group), 0);
     assert.isBelow(visuallySort(group, rect), 0);

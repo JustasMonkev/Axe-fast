@@ -149,6 +149,16 @@
   <a id="owned4" href="#">Moved to a visible owner</a>
 </div>
 
+<button aria-owns="owned5">Owner</button>
+<div id="pass17" aria-hidden="true">
+  <button id="owned5">Moved to a button</button>
+</div>
+
+<div contenteditable aria-label="Owner" aria-owns="owned6"></div>
+<div id="violation13" aria-hidden="true">
+  <button id="owned6">Not moved, the owner is editable</button>
+</div>
+
 <!-- ///////////////// -->
 <!-- Incomplete -->
 <!-- ///////////////// -->

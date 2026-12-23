@@ -111,6 +111,22 @@ describe('dom.isVisibleToScreenReaders', () => {
       assert.isTrue(isVisibleToScreenReaders(vNode));
     });
 
+    for (const owner of [
+      '<button aria-owns="target"></button>',
+      '<div role="button" aria-owns="target"></div>',
+      '<meter aria-owns="target"></meter>',
+      '<select aria-owns="target"></select>',
+      '<div contenteditable><p aria-owns="target"></p></div>'
+    ]) {
+      it(`should return true if the owner is ${owner}`, () => {
+        const vNode = queryFixture(html`
+          ${owner}
+          <div aria-hidden="true"><div id="target">Hello world</div></div>
+        `);
+        assert.isTrue(isVisibleToScreenReaders(vNode));
+      });
+    }
+
     it('should return true in a shadow tree', () => {
       fixture.innerHTML = '<div id="host"></div>';
       const root = fixture.firstChild.attachShadow({ mode: 'open' });
@@ -143,6 +159,12 @@ describe('dom.isVisibleToScreenReaders', () => {
         '<div aria-owns="target" hidden></div><div aria-hidden="true"><div id="target"></div></div>',
       'the owner cannot have children':
         '<input aria-owns="target"><div role="img" aria-owns="target"></div><div aria-hidden="true"><div id="target"></div></div>',
+      'the owner is editable':
+        '<div contenteditable aria-owns="target"></div><div aria-hidden="true"><div id="target"></div></div>',
+      'the owner has role=textbox':
+        '<div role="textbox" aria-owns="target"></div><div aria-hidden="true"><div id="target"></div></div>',
+      'the owner is a map or an option':
+        '<map aria-owns="target"></map><select size="2"><option aria-owns="target"></option></select><div aria-hidden="true"><div id="target"></div></div>',
       'the owner is inside the owned element':
         '<div aria-hidden="true"><div id="target"><div aria-owns="target"></div></div></div>',
       'elements own each other':

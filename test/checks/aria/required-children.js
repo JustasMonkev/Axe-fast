@@ -891,7 +891,7 @@ describe('aria-required-children', () => {
       });
     }
 
-    it('should pass when elementInternals own the unallowed child', () => {
+    it('should fail when only elementInternals own the unallowed child', () => {
       const params = checkSetup(html`
         <div role="list" id="target">
           <div role="listitem">Item</div>
@@ -899,7 +899,7 @@ describe('aria-required-children', () => {
         </div>
         <testutils-element with-aria-owns="button"></testutils-element>
       `);
-      assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
+      assert.isFalse(requiredChildrenCheck.apply(checkContext, params));
     });
 
     it('should fail the second element with an owned ID', () => {

@@ -235,6 +235,11 @@ describe('text.formControlValue', () => {
       assert.equal(nativeSelectValue(target), 'foo');
     });
 
+    it('returns `` when there are no options', () => {
+      const target = queryFixture('<select id="target"></select>');
+      assert.equal(nativeSelectValue(target), '');
+    });
+
     it('returns `` for other elements', () => {
       // some random elements:
       ['div', 'span', 'h1', 'output', 'summary', 'style', 'template'].forEach(

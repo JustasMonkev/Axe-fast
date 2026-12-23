@@ -12,7 +12,6 @@
     ["#abstract-role-fail"],
     ["#empty-role-fail"],
     ["#fallback-none-role-fail"],
-    ["#fallback-dpub-role-fail"],
     ["#marker-only-fail"],
     ["#whitespace-title-fail"],
     ["#value-attr-fail"],

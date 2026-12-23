@@ -154,7 +154,8 @@
     ["#fail-img-invalid-role-aria-labelledby"],
     ["#fail-img-no-accessible-name-present"],
     ["#fail-imgmap-1"],
-    ["#fail-imgmap-2"]
+    ["#fail-imgmap-2"],
+    ["#fail-input-file-textbox"]
   ],
   "incomplete": [["#incomplete1"], ["#incomplete2"]]
 }

@@ -70,6 +70,7 @@ Import limits, checked by `bun run eslint`:
 - **Form-associated custom elements.** In an extension's isolated world `isFormAssociated` cannot see the element's definition. It then knows only the elements that have a captured label.
 - **Order in WebKit.** The stacking sort can compare elements in a way that has no single right order, so the answer depends on the input order. Do not change the order or the kind of array in `get-rect-stack.js` without `fuzz` in WebKit.
 - **jsdom.** Some versions treat `label[for="null"]` in their own way. That is why `get-explicit-labels.js` asks for it separately.
+- **Fallback roles.** In axe's own selectors (`matches`, `querySelectorAll`, rule selectors), `[role=x]` also matches when `x` is the first valid role in the attribute, in any letter case. This is unlike CSS. A list whose first valid role is a `doc-*` role counts as that role alone. As in axe-core, `tokenList` does not split at a single tab or newline. Keep `getFallbackRole` in `core/utils/matches.js` and `getExplicitRole` in step.
 - **Options in results.** `toolOptions` in the result holds the caller's options. Do not put internal settings in that object.
 - **Browser targets.** `.babelrc` sets Chrome 111, Firefox 115 and Safari 16.4. There are no polyfills, so do not use newer APIs in `lib/`.
 

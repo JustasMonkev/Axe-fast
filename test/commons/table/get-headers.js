@@ -359,4 +359,18 @@ describe('table.getHeaders', () => {
     axe.testUtils.flatTreeSetup(fixture.firstElementChild);
     assert.deepEqual(axe.commons.table.getHeaders(target), [$id('t1')]);
   });
+
+  ['tbody', 'table', 'div'].forEach(parentName => {
+    it(`returns no headers for a TD that a script put directly in a ${parentName}`, () => {
+      const table = document.createElement('table');
+      const parent = document.createElement(parentName);
+      const target = document.createElement('td');
+      parent.append(target);
+      if (parentName === 'tbody') {
+        table.append(parent);
+      }
+      axe.testUtils.fixtureSetup(parentName === 'tbody' ? table : parent);
+      assert.deepEqual(axe.commons.table.getHeaders(target), []);
+    });
+  });
 });

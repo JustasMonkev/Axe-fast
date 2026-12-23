@@ -9,7 +9,8 @@
     ["#violation5"],
     ["#violation6"],
     ["#violation7"],
-    ["#violation8"]
+    ["#violation8"],
+    ["#violation7-roles"]
   ],
   "passes": [
     ["#pass1"],
@@ -17,6 +18,7 @@
     ["#pass3"],
     ["#pass4"],
     ["#pass5"],
-    ["#pass6"]
+    ["#pass6"],
+    ["#pass6-roles"]
   ]
 }

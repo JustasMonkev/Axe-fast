@@ -148,24 +148,15 @@ describe('summary-interactive-matches', () => {
     assert.isFalse(rule.matches(null, vNode));
   });
 
-  it('is true when no other rule selects the role', () => {
-    const vNode = queryFixture(html`
-      <details>
-        <summary id="target" role="not-a-valid-role doc-abstract">
-          Summary
-        </summary>
-      </details>
-    `);
-    assert.isTrue(rule.matches(null, vNode));
-  });
-
-  it('is false for an uppercase role that another rule selects', () => {
-    const vNode = queryFixture(html`
-      <details>
-        <summary id="target" role="BUTTON">Summary</summary>
-      </details>
-    `);
-    assert.isFalse(rule.matches(null, vNode));
+  ['BUTTON', 'not-a-valid-role doc-abstract'].forEach(role => {
+    it(`is false when the first valid role in role="${role}" replaces summary`, () => {
+      const vNode = queryFixture(html`
+        <details>
+          <summary id="target" role="${role}">Summary</summary>
+        </details>
+      `);
+      assert.isFalse(rule.matches(null, vNode));
+    });
   });
 
   it('is true even if summary has tabindex=-1', () => {

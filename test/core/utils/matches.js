@@ -235,11 +235,11 @@ describe('utils.matches', () => {
         assert.isFalse(matches(virtualNode, '[role=img]'));
       });
 
-      it('does not match when the role is the first of multiple tokens', () => {
+      it('matches when the role is the first of multiple tokens', () => {
         const virtualNode = queryFixture(
           '<span id="target" role="IMG button"></span>'
         );
-        assert.isFalse(matches(virtualNode, '[role=img]'));
+        assert.isTrue(matches(virtualNode, '[role=img]'));
       });
 
       it('does not match a different role', () => {
@@ -333,6 +333,37 @@ describe('utils.matches', () => {
           });
         }
       });
+    });
+  });
+
+  describe('role attribute with fallback roles', () => {
+    [
+      ['button link', '[role=button]', true],
+      ['foo Button', '[role=button]', true],
+      ['BUTTON', '[role=button]', true],
+      [' button ', '[role=button]', true],
+      ['doc-foo link', '[role=link]', true],
+      ['doc-noteref link', '[role=link]', false],
+      ['doc-noteref link', '[role=doc-noteref]', true],
+      ['graphics-document document', '[role="graphics-document"]', true],
+      ['button link', '[role="button link"]', true],
+      ['button link', '[role=link]', false],
+      ['foo bar', '[role=foo]', false],
+      ['button link', ':not([role=link])', true]
+    ].forEach(([role, selector, expected]) => {
+      it(`returns ${expected} for role="${role}" and ${selector}`, () => {
+        const virtualNode = queryFixture(
+          `<div id="target" role="${role}"></div>`
+        );
+        assert.equal(matches(virtualNode, selector), expected);
+      });
+    });
+
+    it('does not apply to other attributes', () => {
+      const virtualNode = queryFixture(
+        '<div id="target" data-role="button link"></div>'
+      );
+      assert.isFalse(matches(virtualNode, '[data-role=button]'));
     });
   });
 

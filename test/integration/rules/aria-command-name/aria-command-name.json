@@ -15,7 +15,8 @@
     ["#pass11"],
     ["#pass12"],
     ["#pass13"],
-    ["#summary-button-pass"]
+    ["#summary-button-pass"],
+    ["#pass13-roles"]
   ],
   "violations": [
     ["#uppercase-summary-violation"],
@@ -30,6 +31,10 @@
     ["#fail9"],
     ["#fail10"],
     ["#fail11"],
-    ["#summary-button-fail"]
+    ["#summary-button-fail"],
+    ["#fail10-roles"],
+    ["#fail11-roles"],
+    ["#fail12"],
+    ["#fail13"]
   ]
 }

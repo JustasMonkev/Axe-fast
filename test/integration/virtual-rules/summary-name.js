@@ -92,9 +92,7 @@ describe('summary-name virtual-rule', () => {
     'command presentation button',
     'invalid',
     'command',
-    '',
-    'BUTTON',
-    'invalid doc-abstract'
+    ''
   ].forEach(role => {
     it(`fails without a name with role="${role}"`, () => {
       const vSummary = new axe.SerialVirtualNode({
@@ -107,6 +105,22 @@ describe('summary-name virtual-rule', () => {
       const results = axe.runVirtualRule('summary-name', vSummary);
       assert.lengthOf(results.passes, 0);
       assert.lengthOf(results.violations, 1);
+      assert.lengthOf(results.incomplete, 0);
+    });
+  });
+
+  ['BUTTON', 'invalid doc-abstract'].forEach(role => {
+    it(`does not apply with role="${role}"`, () => {
+      const vSummary = new axe.SerialVirtualNode({
+        nodeName: 'summary',
+        attributes: { role }
+      });
+      vSummary.children = [];
+      appendSerialChild(vDetails, vSummary);
+
+      const results = axe.runVirtualRule('summary-name', vSummary);
+      assert.lengthOf(results.passes, 0);
+      assert.lengthOf(results.violations, 0);
       assert.lengthOf(results.incomplete, 0);
     });
   });

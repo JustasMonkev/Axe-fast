@@ -26,6 +26,23 @@ describe('landmark-no-duplicate-main virtual-rule', () => {
     assert.lengthOf(results.incomplete, 0);
   });
 
+  it('should search the whole tree when the node has a parent', () => {
+    const node = new axe.SerialVirtualNode({ nodeName: 'div' });
+    node.children = ['main', 'main'].map(nodeName => {
+      const main = new axe.SerialVirtualNode({ nodeName });
+      main.parent = node;
+      main.children = [];
+      return main;
+    });
+    const results = axe.runVirtualRule(
+      'landmark-no-duplicate-main',
+      node.children[0]
+    );
+
+    assert.lengthOf(results.violations, 1);
+    assert.lengthOf(results.passes, 0);
+  });
+
   it('should give the same result when called again', () => {
     runWithMains(2);
     assert.lengthOf(runWithMains(2).violations, 1);

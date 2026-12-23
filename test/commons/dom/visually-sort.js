@@ -135,4 +135,22 @@ describe('visually-sort', () => {
     assert.isAbove(visuallySort(negative, content), 0);
     assert.isBelow(visuallySort(content, negative), 0);
   });
+
+  it('sorts the elements of an SVG in DOM order, whatever their display', () => {
+    const root = axe.testUtils.queryFixture(html`
+      <div id="target">
+        <svg>
+          <rect width="90" height="40" />
+          <g><text x="10" y="20">Text</text></g>
+        </svg>
+      </div>
+    `);
+    const [rect, group, text] = ['rect', 'g', 'text'].map(
+      name => axe.utils.querySelectorAll(root, name)[0]
+    );
+    assert.isBelow(visuallySort(text, group), 0);
+    assert.isBelow(visuallySort(group, rect), 0);
+    assert.isBelow(visuallySort(text, rect), 0);
+    assert.isAbove(visuallySort(rect, text), 0);
+  });
 });

@@ -872,7 +872,12 @@ x
         [
           ['z-index: -1', 'background: #eee'],
           ['', 'background: #eee; position: relative'],
-          ['z-index: -1', 'background: #eee', 'isolation: isolate']
+          ['z-index: -1', 'background: #eee', 'isolation: isolate'],
+          [
+            'transform: translateZ(0)',
+            'background: #eee; position: relative',
+            'display: contents'
+          ]
         ].forEach(([pseudoStyle, cardStyle, parentStyle]) => {
           const params = setup(pseudoStyle, cardStyle, parentStyle);
           const actual = contrastEvaluate.apply(checkContext, params);
@@ -1437,6 +1442,45 @@ x
           `);
           const actual = contrastEvaluate.apply(checkContext, params);
           assert.equal(actual, expected, `${pseudo} ${itemArea}`);
+        });
+      });
+
+      it('should compare the background of an item with the pseudo element of an element without a box', () => {
+        [
+          ['.wrapper:before', '', false],
+          ['.wrapper:before', 'order: -1', undefined],
+          ['.wrapper:after', '', undefined],
+          ['.wrapper:after', 'order: 1', false]
+        ].forEach(([pseudo, itemStyle, expected]) => {
+          const params = checkSetup(html`
+            <style>
+              .foo {
+                display: grid;
+              }
+              .wrapper {
+                display: contents;
+              }
+              ${pseudo} {
+                content: '';
+                background: #024;
+                grid-area: 1 / 1;
+              }
+              .foo p {
+                grid-area: 1 / 1;
+                background: #fff;
+                color: #ddd;
+              }
+            </style>
+            <div class="foo">
+              <div class="wrapper">
+                <div style="display: contents; order: -1">
+                  <p style="${itemStyle}"><span id="target">Content</span></p>
+                </div>
+              </div>
+            </div>
+          `);
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, `${pseudo} ${itemStyle}`);
         });
       });
 

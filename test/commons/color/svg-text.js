@@ -47,7 +47,10 @@ describe('color.svgText', () => {
       '<text x="60" y="30" stroke="#000" stroke-width="50">Hello</text>',
       '<text x="150" y="30" style="filter: drop-shadow(0 0 90px #000)">Hello</text>',
       '<text x="11" y="31">Hello</text>',
-      '<text font-size="60" y="45">Hello</text>'
+      '<text font-size="60" y="45">Hello</text>',
+      '<text font-size="30" x="8" y="36">1</text>',
+      '<text font-size="30" x="36" y="36">1</text>',
+      '<text transform="translate(20 50) rotate(-45)">Hello</text>'
     ].forEach(shape => {
       it(`is unknown on top of ${shape}`, () => {
         assert.equal(getMessageKey(svgWith(shape)), 'imgNode');
@@ -72,7 +75,10 @@ describe('color.svgText', () => {
       '<defs><text x="10" y="30" stroke="#000">Hello</text></defs>',
       '<text x="10" y="12" stroke="#000">Hello</text>',
       '<text x="10" y="16">Hello</text>',
-      '<text x="150" y="30" stroke="#000" stroke-width="10">Hello</text>'
+      '<text x="150" y="30" stroke="#000" stroke-width="10">Hello</text>',
+      '<text font-size="60" x="10" y="75">Hello</text>',
+      '<defs><path id="ring" d="M-62 25A90 90 0 1 1 -62 26" /></defs><text><textPath href="#ring">This text goes around the other text and never gets close to it, not even here</textPath></text>',
+      '<defs><path id="ring" d="M-62 25A90 90 0 0 1 118 25" /></defs><text><textPath href="#ring">This text goes around the other text, but it does not fit on the short line that it has to follow</textPath></text>'
     ].forEach(shape => {
       it(`ignores ${shape}`, () => {
         assert.isNull(getMessageKey(svgWith(shape)));
@@ -125,6 +131,69 @@ describe('color.svgText', () => {
             <tspan stroke="#000">big</tspan>
             world
           </text>
+        </svg>
+      `);
+      assert.isNull(getMessageKey(vNode));
+    });
+
+    [
+      '<text transform="translate(20 80) rotate(-45)">Hello world and more</text>',
+      '<text transform="rotate(30) scale(1 0)">Hello world</text>'
+    ].forEach(text => {
+      it(`ignores ${text} with the text in its corner`, () => {
+        const vNode = svgWith(text, 'transform="translate(0 0)"');
+        assert.isNull(getMessageKey(vNode));
+      });
+    });
+
+    it('ignores labels that are rotated the same way', () => {
+      const vNode = queryFixture(html`
+        <svg width="300" height="150" font-size="12">
+          <text transform="translate(100 60) rotate(-45)" text-anchor="end">
+            Customer support
+          </text>
+          <text
+            id="target"
+            transform="translate(125 60) rotate(-45)"
+            text-anchor="end"
+          >
+            Human resources
+          </text>
+        </svg>
+      `);
+      assert.isNull(getMessageKey(vNode));
+    });
+
+    it('ignores the rest of a long text', () => {
+      const words = 'Hello world, this is a long text. '.repeat(4);
+      const vNode = queryFixture(html`
+        <svg width="1200" height="50" font-size="6">
+          <text x="10" y="30">
+            ${words}
+            <tspan id="target">part</tspan>
+            ${words}
+          </text>
+        </svg>
+      `);
+      assert.isNull(getMessageKey(vNode));
+    });
+
+    it('is unknown on top of a long text', () => {
+      const words = 'Hello world, this is a long text. '.repeat(8);
+      const vNode = queryFixture(html`
+        <svg width="1200" height="50" font-size="6">
+          <text x="10" y="30">${words}</text>
+          <text id="target" x="403" y="31">Hi</text>
+        </svg>
+      `);
+      assert.equal(getMessageKey(vNode), 'imgNode');
+    });
+
+    it('ignores text painted on top of a part of it', () => {
+      const vNode = queryFixture(html`
+        <svg width="200" height="50">
+          <text id="target" x="10" y="30">Hello</text>
+          <text font-size="30" x="8" y="36">1</text>
         </svg>
       `);
       assert.isNull(getMessageKey(vNode));

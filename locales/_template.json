@@ -66,8 +66,8 @@
       "help": "Required ARIA attributes must be provided"
     },
     "aria-required-children": {
-      "description": "Ensure elements with an ARIA role that require child roles contain them",
-      "help": "Certain ARIA roles must contain particular children"
+      "description": "Ensure elements with an ARIA role that require child roles contain them and no disallowed children",
+      "help": "Certain ARIA roles must contain particular children and no disallowed children"
     },
     "aria-required-parent": {
       "description": "Ensure elements with an ARIA role that require parent roles are contained by them",
@@ -550,14 +550,16 @@
       },
       "incomplete": {
         "singular": "Expecting ARIA child role to be added: ${data.values}",
-        "plural": "Expecting ARIA children role to be added: ${data.values}"
+        "plural": "Expecting ARIA children role to be added: ${data.values}",
+        "ownedByOther": "Required ARIA children are owned by another element with aria-owns, so browsers may leave them out of this element"
       }
     },
     "aria-required-parent": {
       "pass": "Required ARIA parent role present",
       "fail": {
         "singular": "Required ARIA parent role not present: ${data.values}",
-        "plural": "Required ARIA parents role not present: ${data.values}"
+        "plural": "Required ARIA parents role not present: ${data.values}",
+        "presentationalConflict": "Required ARIA parent role not present: ${data.values}; the presentational role of an ancestor is ignored because of [${data.attr}]"
       }
     },
     "aria-roledescription": {

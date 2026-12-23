@@ -702,6 +702,53 @@ describe('axe.configure', () => {
       });
     });
 
+    it('should use the default fail messages the second locale does not have', () => {
+      axe._load({
+        rules: [],
+        data: {
+          checks: {
+            banana: {
+              impact: 'serious',
+              messages: { pass: 'yay', fail: { foo: 'a', bar: 'b' } }
+            }
+          }
+        }
+      });
+      axe.configure({
+        locale: { checks: { banana: { fail: { foo: 'c', bar: 'd' } } } }
+      });
+      axe.configure({
+        locale: { checks: { banana: { fail: { foo: 'e' } } } }
+      });
+
+      assert.deepEqual(axe._audit.data.checks.banana.messages.fail, {
+        foo: 'e',
+        bar: 'b'
+      });
+    });
+
+    it('should keep fail messages the locale does not have', () => {
+      axe._load({
+        rules: [],
+        data: {
+          checks: {
+            banana: {
+              impact: 'serious',
+              messages: { pass: 'yay', fail: { foo: 'a', bar: 'b' } }
+            }
+          }
+        }
+      });
+      axe.configure({
+        locale: { checks: { banana: { fail: { foo: 'meat' } } } }
+      });
+
+      assert.deepEqual(axe._audit.data.checks.banana.messages.fail, {
+        foo: 'meat',
+        bar: 'b'
+      });
+    });
+
     describe('check incomplete messages', () => {
       beforeEach(() => {
         axe.configure({

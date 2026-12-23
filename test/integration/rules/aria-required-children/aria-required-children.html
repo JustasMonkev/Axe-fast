@@ -198,3 +198,62 @@
   <div role="caption">Caption</div>
   <div role="row" id="pass26"><span role="gridcell">Cell</span></div>
 </div>
+
+<div role="grid" id="pass27">
+  <div role="columnheader" id="ignore16">Corner</div>
+  <div role="row" id="pass28" aria-owns="ignore16"></div>
+  <div role="row" id="pass29" aria-owns="ignore17 ignore18"></div>
+  <div role="none">
+    <div role="gridcell" id="ignore17">1</div>
+    <div role="gridcell" id="ignore18">2</div>
+  </div>
+</div>
+
+<div role="menu" id="fail17">
+  <button role="menuitem">Share</button>
+  <span aria-owns="pass30"></span>
+</div>
+<div role="menu" id="pass30">
+  <button role="menuitem">Copy link</button>
+</div>
+
+<div role="listbox" id="pass31" aria-owns="ignore19">
+  <div role="option">Option 1</div>
+</div>
+<div role="listbox" id="incomplete12">
+  <div role="option" id="ignore19">Option 2</div>
+</div>
+
+<div role="tablist" id="pass32">
+  <div role="tab" aria-actions="ignore20">Tab</div>
+  <button id="ignore20">Close</button>
+</div>
+<div role="tablist" id="fail18">
+  <div role="tab">Tab</div>
+  <button>Close</button>
+</div>
+
+<div role="grid" id="fail19">
+  <div role="row" id="pass33"><div role="gridcell">name</div></div>
+  <div>You have no data</div>
+</div>
+<div role="list" id="fail20">
+  <div>extraneous content</div>
+  <div role="listitem">item A</div>
+</div>
+<ul role="list" id="fail21">
+  <li>item A</li>
+  text
+</ul>
+<div role="list" id="fail22">
+  <div aria-live="polite">extraneous content</div>
+  <div role="listitem">item A</div>
+</div>
+<table role="grid" id="pass34">
+  <caption>
+    Caption
+  </caption>
+  <tr>
+    <td>Cell</td>
+  </tr>
+</table>

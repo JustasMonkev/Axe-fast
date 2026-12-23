@@ -415,4 +415,18 @@ describe('axe.utils.getFlattenedTree', () => {
     );
     assert.equal(error.cause, cause);
   });
+
+  it('names the element with a shadowRoot that can not be read', () => {
+    const div = document.createElement('div');
+    Object.defineProperty(div, 'shadowRoot', {
+      get() {
+        throw new TypeError('no access');
+      }
+    });
+
+    assert.throws(
+      () => axe.utils.getFlattenedTree(div),
+      'Could not read <div> while building the virtual tree: no access'
+    );
+  });
 });

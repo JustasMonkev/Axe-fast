@@ -36,5 +36,5 @@
     ["#nbsp-title-pass"],
     ["#css-text-pass"]
   ],
-  "incomplete": [["#nbsp-title-incomplete"]]
+  "incomplete": [["#nbsp-title-incomplete"], ["#css-letter-incomplete"]]
 }

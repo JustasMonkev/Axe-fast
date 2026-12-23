@@ -48,6 +48,19 @@ describe('label-content-name-mismatch tests', () => {
     assert.isTrue(checkEvaluate(vNode.actualNode, options, vNode));
   });
 
+  it('uses transparent text with a visible stroke', () => {
+    const vNode = queryFixture(html`
+      <button
+        id="target"
+        aria-label="Delete"
+        style="color: transparent; -webkit-text-stroke: 1px black"
+      >
+        Save
+      </button>
+    `);
+    assert.isFalse(checkEvaluate(vNode.actualNode, options, vNode));
+  });
+
   it('returns true when visible text and accessible name (`aria-label`) matches (text sanitized)', () => {
     const vNode = queryFixture(
       '<div id="target" role="link" aria-label="next page &nbsp ">next page</div>'

@@ -56,6 +56,7 @@ Loading the script into a page takes about 20 ms instead of 38 ms.
 - A form control named like a DOM property, such as `<input name="style">` or `<input name="parentNode">`, makes axe-core crash, hang or skip the content of the form. Here the form is tested like any other.
 - When axe-core fails or times out in a frame, the whole run fails. Here `frame-tested` reports that frame as `incomplete`, unless that rule is off or `debug` is on. `heading-order` passes the first heading after a frame without results, also with `iframes: false`.
 - When a stylesheet answers with an error status, `css-orientation-lock` is `incomplete` instead of `passes`. A lock found in another stylesheet is still a violation.
+- Transparent text with a visible `-webkit-text-stroke` counts as visible, and text in an SVG is visible when its `fill` or `stroke` is. axe-core looks only at the text color and the shadow.
 - `runOnly: '<all>'` runs every rule.
 - `axe.runVirtualRule()` works for rules that search the whole page, such as `landmark-no-duplicate-main`.
 - In jsdom, `object-alt` gives a result instead of an error.

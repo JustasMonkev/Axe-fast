@@ -15,6 +15,18 @@ describe('avoid-inline-spacing-matches', () => {
     assert.isTrue(rule.matches(vNode.actualNode, vNode));
   });
 
+  it('returns true for transparent text only when it has a visible stroke', () => {
+    [
+      ['1px black', true],
+      ['1px transparent', false]
+    ].forEach(([stroke, expected]) => {
+      const vNode = queryFixture(
+        `<p id="target" style="letter-spacing: 0.1em !important; color: transparent; -webkit-text-stroke: ${stroke}">Hello</p>`
+      );
+      assert.equal(rule.matches(vNode.actualNode, vNode), expected, stroke);
+    });
+  });
+
   it('returns true for an element with text in a descendant', () => {
     const vNode = queryFixture(html`
       <div id="target" style="word-spacing: 0.1em !important">

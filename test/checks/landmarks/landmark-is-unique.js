@@ -185,6 +185,20 @@ describe('landmark-is-unique', () => {
       assert.notEqual(hashes[0], hashes[3]);
     });
 
+    it('is the same when single letters from CSS differ, with or without accents', () => {
+      const hashes = getHashes(
+        '<style>.plain::before { content: "e" } .composed::before { content: "\u00e9" } .decomposed::before { content: "e\u0301" }</style>' +
+          ['', 'plain', 'composed', 'decomposed']
+            .map(
+              name =>
+                `<nav aria-label="Pages"><a href="#1" class="${name}">1</a></nav>`
+            )
+            .join('')
+      );
+      assert.isString(hashes[0]);
+      assert.equal(new Set(hashes).size, 1);
+    });
+
     it('is the same with content-visibility: auto', () => {
       const hashes = getHashes(
         '<nav aria-label="Pages"><ul><li><a href="#1">1</a></ul></nav>' +

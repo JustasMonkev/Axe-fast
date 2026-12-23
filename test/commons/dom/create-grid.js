@@ -178,6 +178,18 @@ describe('create-grid', () => {
       });
     });
 
+    it('does not create a stacking context for elements without a box', () => {
+      const vNode = queryFixture(html`
+        <div
+          style="display: contents; translate: 1px; opacity: 0.9; position: relative; will-change: transform"
+        >
+          <div id="target">Hello world</div>
+        </div>
+      `);
+      createGrid();
+      assert.isNull(vNode._stackingOrder.at(-1).vNode);
+    });
+
     ['contain: size style', 'will-change: scroll-position, top'].forEach(
       style => {
         it(`does not create a stacking context for ${style}`, () => {

@@ -48,3 +48,32 @@
 <nav id="pass-nav-identical-content-2" aria-label="Search results">
   <a href="#page-1">1</a> <a href="#page-2">2</a> <a href="#page-2">Next</a>
 </nav>
+
+<style>
+  .pass-nav-icon {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    background: red;
+  }
+  #pass-nav-hidden-icon-2 .pass-nav-icon {
+    display: none;
+  }
+  #pass-nav-hidden-icon-2 ul {
+    content-visibility: auto;
+  }
+</style>
+<nav id="pass-nav-hidden-icon-1" aria-label="Menu">
+  <ul>
+    <li>
+      <a href="/home"><i class="pass-nav-icon"></i>Home</a>
+    </li>
+  </ul>
+</nav>
+<nav id="pass-nav-hidden-icon-2" aria-label="Menu">
+  <ul>
+    <li>
+      <a href="/home"><i class="pass-nav-icon"></i>Home</a>
+    </li>
+  </ul>
+</nav>

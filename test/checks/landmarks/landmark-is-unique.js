@@ -102,7 +102,7 @@ describe('landmark-is-unique', () => {
           ['display: none', ''],
           ['', 'display: none'],
           ['visibility: hidden', 'visibility: visible'],
-          ['content-visibility: hidden', '']
+          ['', 'content-visibility: hidden; display: block']
         ]
           .map(
             ([outer, inner]) =>
@@ -118,8 +118,77 @@ describe('landmark-is-unique', () => {
     it('is the same when the same parts are hidden', () => {
       const hashes = getHashes(
         '<style>.hide { display: none }</style>' +
-          '<nav aria-label="Pages"><a href="#1">1</a><a href="#2" class="hide">2</a></nav>' +
-          '<nav aria-label="Pages"><a href="#1">1</a><a href="#2" style="display: none">2</a></nav>'
+          '<nav aria-label="Pages"><a href="#1">1</a><p class="hide"><a href="#2">2</a></p></nav>' +
+          '<nav aria-label="Pages"><a href="#1">1</a><p style="display: none"><a href="#2">2</a></p></nav>' +
+          '<nav aria-label="Pages"><a href="#1">1</a><p style="content-visibility: hidden"><a href="#2">2</a></p></nav>'
+      );
+      assert.isString(hashes[0]);
+      assert.equal(hashes[0], hashes[1]);
+      assert.equal(hashes[0], hashes[2]);
+    });
+
+    it('is the same when only elements without content are hidden', () => {
+      const hashes = getHashes(
+        '<style>.hide * { display: none }</style>' +
+          ['', ' class="hide"']
+            .map(
+              attr =>
+                `<nav aria-label="Pages"><a href="#1"><b${attr}><i></i><img src="#" alt=""><svg><path d="M0 0h9v9z"/></svg><br>\ue001<span> | </span></b>1</a></nav>`
+            )
+            .join('')
+      );
+      assert.isString(hashes[0]);
+      assert.equal(hashes[0], hashes[1]);
+    });
+
+    [
+      '<span>New</span>',
+      '<img src="#" alt="New">',
+      '<i title="New"></i>',
+      '<i aria-label="New"></i>',
+      '<i role="img" aria-labelledby="new"></i>',
+      '<svg><title>New</title><path d="M0 0h9v9z"/></svg>',
+      '<svg><text y="20">New</text></svg>',
+      '<i class="new"></i>',
+      '<a href="#2"></a>'
+    ].forEach(content => {
+      it(`is different when this is hidden in one of them: ${content}`, () => {
+        const hashes = getHashes(
+          '<style>.hide * { display: none } .new::before { content: "New" }</style>' +
+            ['', ' class="hide"']
+              .map(
+                attr =>
+                  `<nav aria-label="Pages"><a href="#1">1</a><b${attr}>${content}</b></nav>`
+              )
+              .join('') +
+            '<p id="new">New</p>'
+        );
+        assert.isString(hashes[0]);
+        assert.isString(hashes[1]);
+        assert.notEqual(hashes[0], hashes[1]);
+      });
+    });
+
+    it('is different when words from CSS differ, but not when symbols do', () => {
+      const hashes = getHashes(
+        '<style>.bar::before { content: "|" } .icon::before { content: "\\f015" } .new::before { content: "New" }</style>' +
+          ['', 'bar', 'icon', 'new']
+            .map(
+              name =>
+                `<nav aria-label="Pages"><a href="#1" class="${name}">1</a></nav>`
+            )
+            .join('')
+      );
+      assert.isString(hashes[0]);
+      assert.equal(hashes[0], hashes[1]);
+      assert.equal(hashes[0], hashes[2]);
+      assert.notEqual(hashes[0], hashes[3]);
+    });
+
+    it('is the same with content-visibility: auto', () => {
+      const hashes = getHashes(
+        '<nav aria-label="Pages"><ul><li><a href="#1">1</a></ul></nav>' +
+          '<nav aria-label="Pages"><ul style="content-visibility: auto"><li><a href="#1">1</a></ul></nav>'
       );
       assert.isString(hashes[0]);
       assert.equal(hashes[0], hashes[1]);

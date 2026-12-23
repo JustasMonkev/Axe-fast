@@ -1080,14 +1080,110 @@ x
         });
       });
 
-      it('should not return undefined if the place of the pseudo element is unknown', () => {
-        const params = setup('transform: translateX(-100%)');
-        assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      it('should not return undefined if a transform moves the pseudo element away from the text', () => {
+        [
+          'transform: translateX(-100%)',
+          'translate: -100%',
+          'scale: 0 1',
+          'transform: rotate(180deg); transform-origin: 0 0',
+          'height: 4px; transform: translateZ(0)'
+        ].forEach(style => {
+          const actual = contrastEvaluate.apply(checkContext, setup(style));
+          assert.isFalse(actual, style);
+        });
+      });
+
+      it('should return undefined if a transformed pseudo element is behind the text', () => {
+        [
+          'transform: translateZ(0)',
+          'inset: 100% auto auto 100%; width: 100%; height: 100%; translate: -100% -100%',
+          'inset: 0 auto auto 0; width: 20px; height: 20px; scale: 100',
+          'height: 60px; translate: 0 100px',
+          'rotate: 180deg'
+        ].forEach(style => {
+          const actual = contrastEvaluate.apply(checkContext, setup(style));
+          assert.isUndefined(actual, style);
+          assert.equal(checkContext._data.messageKey, 'pseudoContent');
+        });
+      });
+
+      it('should return undefined if the place of the pseudo element is unknown', () => {
+        [
+          'rotate: x 180deg',
+          'transform: perspective(500px) translateZ(10px)',
+          'translate: calc(1% + 1px)',
+          'offset-path: path("M600 300h1"); offset-rotate: 0deg'
+        ].forEach(style => {
+          const actual = contrastEvaluate.apply(checkContext, setup(style));
+          assert.isUndefined(actual, style);
+        });
       });
 
       it('should not return undefined if the pseudo element is not fixed to the window', () => {
         const params = setup('', '100px', 'transform: translateX(0)');
         assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      });
+
+      it('should use the place of the pseudo element in an element that contains fixed elements', () => {
+        const page =
+          'position: absolute; top: 200px; width: 300px; height: 400px;';
+        [
+          ['', 'transform: translateX(0)', undefined],
+          ['top: 90px; height: 80px', 'will-change: transform', undefined],
+          ['height: 4px', 'transform: translateX(0)', false],
+          ['translate: -100%', 'filter: blur(0)', false],
+          ['', 'transform: scale(0.5)', undefined],
+          ['', 'rotate: 180deg', undefined],
+          ['top: 90px; height: 80px', 'rotate: 180deg', undefined],
+          ['height: 4px', 'rotate: 180deg', false],
+          ['height: 4px', 'transform: scale(0.5)', false]
+        ].forEach(([pseudoStyle, parentStyle, expected]) => {
+          const params = setup(pseudoStyle, '100px', page + parentStyle);
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, `${pseudoStyle} ${parentStyle}`);
+        });
+      });
+
+      it('should use the scroll position of an element that contains fixed elements', () => {
+        [
+          ['top: 400px; height: 40px', undefined],
+          ['top: 100px; height: 40px', false]
+        ].forEach(([pseudoStyle, expected]) => {
+          const params = setup(
+            pseudoStyle,
+            '400px',
+            'transform: translateX(0); height: 200px; overflow: auto'
+          );
+          document.querySelector('.foo').scrollTop = 300;
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, pseudoStyle);
+        });
+      });
+
+      it('should not use form controls that are named like a property', () => {
+        const params = checkSetup(html`
+          <style>
+            form:before {
+              content: '';
+              position: fixed;
+              inset: 0;
+              z-index: -1;
+              background: #024;
+            }
+          </style>
+          <form style="transform: translateX(0)">
+            <input name="clientTop" hidden />
+            <input name="scrollTop" hidden />
+            <input name="currentCSSZoom" hidden />
+            <p id="target" style="color: #ddd">Content</p>
+          </form>
+        `);
+        assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+      });
+
+      it('should use the zoom of the page', () => {
+        const params = setup('top: 90px; height: 80px', '100px', 'zoom: 2');
+        assert.isUndefined(contrastEvaluate.apply(checkContext, params));
       });
     });
 

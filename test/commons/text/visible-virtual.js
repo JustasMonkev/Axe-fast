@@ -90,6 +90,24 @@ describe('text.visible', () => {
       });
     });
 
+    it('should include transparent text painted by a clipped background', () => {
+      fixture.innerHTML =
+        '<b style="background: linear-gradient(red, blue); background-clip: text; -webkit-background-clip: text; color: transparent"><i>Hello</i></b>';
+      axe.testUtils.flatTreeSetup(fixture);
+      assert.equal(visibleVirtual(axe._tree[0]), 'Hello');
+    });
+
+    [
+      'background: linear-gradient(red, blue)',
+      'background: none; background-clip: text; -webkit-background-clip: text'
+    ].forEach(background => {
+      it(`should exclude transparent text on: ${background}`, () => {
+        fixture.innerHTML = `<b style="${background}; color: transparent">Hello</b>`;
+        axe.testUtils.flatTreeSetup(fixture);
+        assert.equal(visibleVirtual(axe._tree[0]), '');
+      });
+    });
+
     ['0 black', '1px transparent', '1px rgb(0 0 0 / 0%)', '1px'].forEach(
       stroke => {
         it(`should exclude transparent text with the stroke: ${stroke}`, () => {

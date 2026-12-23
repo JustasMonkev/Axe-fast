@@ -39,6 +39,13 @@ describe('color-contrast-matches', () => {
     assert.isTrue(rule.matches(target, axe.utils.getNodeFromTree(target)));
   });
 
+  it('should match transparent text on a background clipped to the text', () => {
+    const vNode = axe.testUtils.queryFixture(
+      '<p id="target" style="background: linear-gradient(red, blue); background-clip: text; -webkit-background-clip: text; color: transparent">My text</p>'
+    );
+    assert.isTrue(rule.matches(vNode.actualNode, vNode));
+  });
+
   it('should match transparent text only when it has a visible stroke', () => {
     [
       ['1px black', true],

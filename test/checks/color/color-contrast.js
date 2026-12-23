@@ -2311,6 +2311,29 @@ x
       assert.include(failMessage(), 'Colors include opacity from the element');
     });
 
+    it('notes opacity from a filter', () => {
+      const parentParams = checkSetup(html`
+        <div id="filter" style="filter: opacity(0.85); background-color: #fff">
+          <span id="target" style="color: #0065b9">Hello World</span>
+        </div>
+      `);
+      assert.isFalse(contrastEvaluate.apply(checkContext, parentParams));
+      assert.equal(checkContext._data.messageKey, 'opacity');
+      assert.equal(checkContext._data.opacitySource, 'a parent element');
+      assert.deepEqual(checkContext._relatedNodes, [
+        document.querySelector('#filter')
+      ]);
+
+      const ownParams = checkSetup(html`
+        <p id="target" style="color: #0065b9; filter: opacity(85%)">
+          Hello World
+        </p>
+      `);
+      assert.isFalse(contrastEvaluate.apply(checkContext, ownParams));
+      assert.equal(checkContext._data.messageKey, 'opacity');
+      assert.equal(checkContext._data.opacitySource, 'the element');
+    });
+
     it('prefers the parent source when both the element and a parent have opacity', () => {
       const params = checkSetup(html`
         <div style="opacity: 0.9; background-color: #fff">

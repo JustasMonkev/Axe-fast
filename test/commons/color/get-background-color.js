@@ -71,6 +71,30 @@ describe('color.getBackgroundColor', () => {
     }
   });
 
+  it('should apply a brightness filter to the background', () => {
+    fixture.innerHTML = html`
+      <div style="background-color: rgb(200 100 20); filter: brightness(0.5)">
+        <p id="target">Hello World</p>
+      </div>
+    `;
+    const target = fixture.querySelector('#target');
+    axe.testUtils.flatTreeSetup(fixture);
+    const actual = axe.commons.color.getBackgroundColor(target, []);
+    assertColorsClose(actual, new axe.commons.color.Color(100, 50, 10, 1), 1);
+  });
+
+  it('should not apply a brightness filter to the background behind the element', () => {
+    fixture.innerHTML = html`
+      <div style="background-color: rgb(200 100 20)">
+        <p id="target" style="filter: brightness(0.5)">Hello World</p>
+      </div>
+    `;
+    const target = fixture.querySelector('#target');
+    axe.testUtils.flatTreeSetup(fixture);
+    const actual = axe.commons.color.getBackgroundColor(target, []);
+    assertColorsClose(actual, new axe.commons.color.Color(200, 100, 20, 1), 1);
+  });
+
   it('should return the blended color if it is transparent and positioned', () => {
     fixture.innerHTML = html`
       <div
@@ -301,6 +325,124 @@ describe('color.getBackgroundColor', () => {
     assert.isNull(actual);
     assert.deepEqual(bgNodes, [target]);
     assert.equal(axe.commons.color.incompleteData.get('bgColor'), 'bgImage');
+  });
+
+  it('should treat filter: opacity() like opacity', () => {
+    fixture.innerHTML = html`
+      <div style="background-color: #36c">
+        <p id="target" style="background-color: #fff; filter: opacity(0.5)">
+          Hello World
+        </p>
+      </div>
+    `;
+    const target = fixture.querySelector('#target');
+    axe.testUtils.flatTreeSetup(fixture);
+    const actual = axe.commons.color.getBackgroundColor(target, []);
+    assertColorsClose(actual, new axe.commons.color.Color(153, 179, 230, 1), 1);
+  });
+
+  it('should look for images behind a background with filter: opacity()', () => {
+    fixture.innerHTML = html`
+      <div style="background: linear-gradient(red, blue)">
+        <p id="target" style="background-color: #fff; filter: opacity(0.5)">
+          Hello World
+        </p>
+      </div>
+    `;
+    const target = fixture.querySelector('#target');
+    axe.testUtils.flatTreeSetup(fixture);
+    assert.isNull(axe.commons.color.getBackgroundColor(target, []));
+    assert.equal(axe.commons.color.incompleteData.get('bgColor'), 'bgGradient');
+  });
+
+  it('should return null if the background uses mask-image', () => {
+    fixture.innerHTML = html`
+      <div
+        id="parent"
+        style="position: relative; height: 40px; width: 300px; background-color: #262626;"
+      >
+        <div
+          id="stripe"
+          style="position: absolute; inset: 0; background-color: #2fb344;
+          mask-image: linear-gradient(to right, #000 3px, transparent 3px);
+          -webkit-mask-image: linear-gradient(to right, #000 3px, transparent 3px);"
+        ></div>
+        <p id="target" style="position: relative; margin: 0; color: #e5e5e5;">
+          Service is operational.
+        </p>
+      </div>
+    `;
+    const target = fixture.querySelector('#target');
+    const stripe = fixture.querySelector('#stripe');
+    const bgNodes = [];
+    axe.testUtils.flatTreeSetup(fixture);
+    const actual = axe.commons.color.getBackgroundColor(target, bgNodes);
+    assert.isNull(actual);
+    assert.deepEqual(bgNodes, [stripe]);
+    assert.equal(axe.commons.color.incompleteData.get('bgColor'), 'bgMask');
+  });
+
+  it('should return null if an ancestor of the background uses mask-image', () => {
+    fixture.innerHTML = html`
+      <div style="position: relative; background-color: #262626;">
+        <div
+          style="position: absolute; inset: 0;
+          mask-image: linear-gradient(to right, #000 3px, transparent 3px);
+          -webkit-mask-image: linear-gradient(to right, #000 3px, transparent 3px);"
+        >
+          <div
+            id="stripe"
+            style="height: 100%; background-color: #2fb344;"
+          ></div>
+        </div>
+        <p id="target" style="position: relative; margin: 0; color: #e5e5e5;">
+          Service is operational.
+        </p>
+      </div>
+    `;
+    const target = fixture.querySelector('#target');
+    const stripe = fixture.querySelector('#stripe');
+    const bgNodes = [];
+    axe.testUtils.flatTreeSetup(fixture);
+    const actual = axe.commons.color.getBackgroundColor(target, bgNodes);
+    assert.isNull(actual);
+    assert.deepEqual(bgNodes, [stripe]);
+    assert.equal(axe.commons.color.incompleteData.get('bgColor'), 'bgMask');
+  });
+
+  it('should ignore mask-image on elements that contain the text', () => {
+    fixture.innerHTML = html`
+      <div
+        style="background-color: #262626;
+        mask-image: linear-gradient(#000 80%, transparent);
+        -webkit-mask-image: linear-gradient(#000 80%, transparent);"
+      >
+        <p id="target" style="color: #e5e5e5;">Hello</p>
+      </div>
+    `;
+    const target = fixture.querySelector('#target');
+    axe.testUtils.flatTreeSetup(fixture);
+    const actual = axe.commons.color.getBackgroundColor(target);
+    assert.deepEqual(actual, new axe.commons.color.Color(38, 38, 38, 1));
+  });
+
+  it('should ignore mask-image on elements without a background', () => {
+    fixture.innerHTML = html`
+      <div style="height: 40px; width: 300px; background-color: #262626;">
+        <div
+          id="target"
+          style="color: #e5e5e5;
+          mask-image: linear-gradient(#000, #000);
+          -webkit-mask-image: linear-gradient(#000, #000);"
+        >
+          Hello
+        </div>
+      </div>
+    `;
+    const target = fixture.querySelector('#target');
+    axe.testUtils.flatTreeSetup(fixture);
+    const actual = axe.commons.color.getBackgroundColor(target);
+    assert.deepEqual(actual, new axe.commons.color.Color(38, 38, 38, 1));
   });
 
   it('should return null if something non-opaque is obscuring it', () => {
@@ -648,6 +790,161 @@ describe('color.getBackgroundColor', () => {
       axe.commons.color.incompleteData.get('bgColor'),
       'elmPartiallyObscured'
     );
+  });
+
+  describe('subpixel rounding of the background element', () => {
+    const issueTextEdge = 732.9000244;
+    const issueBgEdge = 732.9000091;
+
+    let target;
+    let parent;
+    let textRect;
+    beforeEach(() => {
+      fixture.innerHTML = html`
+        <div id="parent" style="background-color:#000;">
+          <p id="target" style="color:#333; margin:0;">Text</p>
+        </div>
+      `;
+      target = document.getElementById('target');
+      parent = document.getElementById('parent');
+      axe.testUtils.flatTreeSetup(fixture);
+      textRect = axe.commons.dom.getVisibleChildTextRects(target)[0];
+    });
+
+    function stubParentRect({
+      top = textRect.top,
+      right = textRect.right,
+      bottom = textRect.bottom,
+      left = textRect.left
+    }) {
+      sinon
+        .stub(parent, 'getBoundingClientRect')
+        .returns(new DOMRect(left, top, right - left, bottom - top));
+    }
+
+    afterEach(() => {
+      sinon.restore();
+    });
+
+    function assertNotObscured() {
+      const actual = axe.commons.color.getBackgroundColor(target, []);
+      assert.isNotNull(actual);
+      assertColorsClose(actual, new axe.commons.color.Color(0, 0, 0, 1));
+      assert.isUndefined(axe.commons.color.incompleteData.get('bgColor'));
+    }
+
+    function assertObscured() {
+      const actual = axe.commons.color.getBackgroundColor(target, []);
+      assert.isNull(actual);
+      assert.equal(
+        axe.commons.color.incompleteData.get('bgColor'),
+        'elmPartiallyObscured'
+      );
+    }
+
+    it('should not report elmPartiallyObscured when the text bottom exceeds the background bottom by a subpixel rounding error', () => {
+      stubParentRect({
+        bottom: textRect.bottom - (issueTextEdge - issueBgEdge)
+      });
+      assertNotObscured();
+    });
+
+    it('should not report elmPartiallyObscured when the text top exceeds the background top by a subpixel rounding error', () => {
+      stubParentRect({ top: textRect.top + (issueTextEdge - issueBgEdge) });
+      assertNotObscured();
+    });
+
+    it('should not report elmPartiallyObscured when the text left and right exceed the background by a subpixel rounding error', () => {
+      stubParentRect({
+        left: textRect.left + (issueTextEdge - issueBgEdge),
+        right: textRect.right - (issueTextEdge - issueBgEdge)
+      });
+      assertNotObscured();
+    });
+
+    it('should report elmPartiallyObscured when the text bottom is partially outside the background', () => {
+      stubParentRect({ bottom: textRect.bottom - 0.1 });
+      assertObscured();
+    });
+
+    it('should report elmPartiallyObscured when the text top is partially outside the background', () => {
+      stubParentRect({ top: textRect.top + 0.1 });
+      assertObscured();
+    });
+
+    it('should report elmPartiallyObscured when the text is half outside the background', () => {
+      stubParentRect({ bottom: textRect.top + textRect.height / 2 });
+      assertObscured();
+    });
+  });
+
+  describe('scrollable background elements', () => {
+    const { getBackgroundColor, incompleteData } = axe.commons.color;
+    const root = document.documentElement;
+
+    function setup(content) {
+      fixture.innerHTML = content;
+      axe.testUtils.flatTreeSetup(fixture);
+      return fixture.querySelector('#target');
+    }
+
+    afterEach(() => {
+      root.removeAttribute('style');
+      document.body.removeAttribute('style');
+    });
+
+    it('uses the scroll size for text inside the element', () => {
+      const target = setup(html`
+        <div style="height: 40px; background: #111; overflow-x: hidden">
+          <div style="height: 30px"></div>
+          <p id="target" style="margin: 0; line-height: 30px">Text</p>
+        </div>
+      `);
+      assert.equal(getBackgroundColor(target, []).toHexString(), '#111111');
+    });
+
+    it('does not use the scroll size for text outside the element', () => {
+      const target = setup(html`
+        <div style="height: 40px; background: #111; overflow-x: hidden">
+          <div style="height: 200px"></div>
+        </div>
+        <p
+          id="target"
+          style="position: relative; top: -18px; margin: 0; line-height: 30px"
+        >
+          Text
+        </p>
+      `);
+      assert.isNull(getBackgroundColor(target, []));
+      assert.equal(incompleteData.get('bgColor'), 'elmPartiallyObscured');
+    });
+
+    describe('when the overflow of body applies to the page', () => {
+      function setupBody() {
+        document.body.style =
+          'height: 100px; margin: 0; background: #111; overflow-x: hidden';
+        return setup(
+          '<div style="height: 300px"></div><p id="target">Text</p>'
+        );
+      }
+
+      it('does not use the scroll size of body with a background color on html', () => {
+        root.style.background = '#fff';
+        const target = setupBody();
+        assert.isNull(getBackgroundColor(target, []));
+        assert.equal(incompleteData.get('bgColor'), 'elmPartiallyObscured');
+      });
+
+      it('does not use the scroll size of body with a background image on html', () => {
+        root.style.background = 'linear-gradient(#fff, #fff)';
+        assert.isNull(getBackgroundColor(setupBody(), []));
+      });
+
+      it('uses the body color without a background on html', () => {
+        const actual = getBackgroundColor(setupBody(), []);
+        assert.equal(actual.toHexString(), '#111111');
+      });
+    });
   });
 
   it('should count a TR as a background element for TD', () => {
@@ -1942,5 +2239,132 @@ describe('color.getBackgroundColor', () => {
 
       assertColorsClose(actual, expected);
     });
+  });
+
+  describe('without a page background', () => {
+    const root = document.documentElement;
+    let target;
+
+    beforeEach(() => {
+      document.body.style.background = 'none';
+      fixture.innerHTML = '<p id="target">Hello World</p>';
+      target = fixture.querySelector('#target');
+      axe.testUtils.flatTreeSetup(fixture);
+    });
+
+    afterEach(() => {
+      sinon.restore();
+      root.removeAttribute('style');
+      document.body.removeAttribute('style');
+    });
+
+    it('returns white in a light color scheme', () => {
+      root.style.colorScheme = 'light';
+      const actual = axe.commons.color.getBackgroundColor(target, []);
+      assert.equal(actual.toHexString(), '#ffffff');
+    });
+
+    it('returns the color of the browser in a dark color scheme', () => {
+      root.style.colorScheme = 'dark';
+      const actual = axe.commons.color.getBackgroundColor(target, []);
+      assert.equal(actual.alpha, 1);
+      assert.isBelow(actual.getRelativeLuminance(), 0.05);
+    });
+
+    it('mixes a semi-transparent background with the color of the browser', () => {
+      root.style.colorScheme = 'dark';
+      target.style.backgroundColor = 'rgb(255 255 255 / 50%)';
+      const actual = axe.commons.color.getBackgroundColor(target, []);
+      assert.isAbove(actual.red, 125);
+      assert.isBelow(actual.red, 160);
+    });
+
+    it('leaves no animation and no attribute behind', () => {
+      root.style.colorScheme = 'dark';
+      const attributes = root.getAttribute('style');
+      axe.commons.color.getBackgroundColor(target, []);
+      assert.lengthOf(document.getAnimations(), 0);
+      assert.equal(root.getAttribute('style'), attributes);
+    });
+
+    it('returns the color of the browser when the html element has the same text color', () => {
+      root.style.colorScheme = 'dark';
+      root.style.color = 'Canvas';
+      const actual = axe.commons.color.getBackgroundColor(target, []);
+      assert.isBelow(actual.getRelativeLuminance(), 0.05);
+    });
+
+    it('returns white when the animation has no effect', () => {
+      root.style.colorScheme = 'dark';
+      root.style.setProperty('column-rule-color', '#123', 'important');
+      const actual = axe.commons.color.getBackgroundColor(target, []);
+      assert.equal(actual.toHexString(), '#ffffff');
+    });
+
+    it('returns white when the color of the browser cannot be read', () => {
+      root.style.colorScheme = 'dark';
+      sinon.stub(root, 'animate').throws(new Error('not supported'));
+      const actual = axe.commons.color.getBackgroundColor(target, []);
+      assert.equal(actual.toHexString(), '#ffffff');
+    });
+  });
+
+  it('returns the page background for SVG text with no shapes behind it', () => {
+    fixture.innerHTML = html`
+      <div style="background-color: #000000;">
+        <svg width="200" height="50">
+          <text id="target" x="10" y="30" fill="#ffffff">Hello</text>
+        </svg>
+      </div>
+    `;
+    const target = fixture.querySelector('#target');
+    axe.testUtils.flatTreeSetup(fixture);
+    const actual = axe.commons.color.getBackgroundColor(target, []);
+    const expected = new axe.commons.color.Color(0, 0, 0, 1);
+    assertColorsClose(actual, expected);
+  });
+
+  it("returns the svg element's own background color", () => {
+    fixture.innerHTML = html`
+      <svg width="200" height="50" style="background-color: #008000;">
+        <text id="target" x="10" y="30" fill="#ffffff">Hello</text>
+      </svg>
+    `;
+    const target = fixture.querySelector('#target');
+    axe.testUtils.flatTreeSetup(fixture);
+    const actual = axe.commons.color.getBackgroundColor(target, []);
+    const expected = new axe.commons.color.Color(0, 128, 0, 1);
+    assertColorsClose(actual, expected);
+  });
+
+  it('returns null and sets imgNode when a painted shape overlaps SVG text', () => {
+    fixture.innerHTML = html`
+      <svg width="200" height="50">
+        <rect x="0" y="0" width="200" height="50" fill="#000000"></rect>
+        <text id="target" x="10" y="30" fill="#ffffff">Hello</text>
+      </svg>
+    `;
+    const target = fixture.querySelector('#target');
+    const svg = fixture.querySelector('svg');
+    const bgNodes = [];
+    axe.testUtils.flatTreeSetup(fixture);
+    const actual = axe.commons.color.getBackgroundColor(target, bgNodes);
+    assert.isNull(actual);
+    assert.equal(axe.commons.color.incompleteData.get('bgColor'), 'imgNode');
+    assert.deepEqual(bgNodes, [svg]);
+  });
+
+  it('ignores a painted shape that does not overlap the SVG text', () => {
+    fixture.innerHTML = html`
+      <svg width="400" height="50">
+        <rect x="300" y="0" width="50" height="50" fill="#000000"></rect>
+        <text id="target" x="10" y="30" fill="#949494">Hello</text>
+      </svg>
+    `;
+    const target = fixture.querySelector('#target');
+    axe.testUtils.flatTreeSetup(fixture);
+    const actual = axe.commons.color.getBackgroundColor(target, []);
+    const expected = new axe.commons.color.Color(255, 255, 255, 1);
+    assertColorsClose(actual, expected);
   });
 });

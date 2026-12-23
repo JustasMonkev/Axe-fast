@@ -1,0 +1,13 @@
+{
+  "description": "color-contrast overflow test",
+  "rule": "color-contrast",
+  "violations": [
+    ["#fail1"],
+    ["#fail2"],
+    ["#fail3"],
+    ["#fail4"],
+    ["#fail5"],
+    ["#fail6"]
+  ],
+  "incomplete": [["#canttell1"]]
+}

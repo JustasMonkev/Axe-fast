@@ -411,6 +411,24 @@ describe('color-contrast', () => {
     assert.equal(checkContext._data.contrastRatio, 0);
   });
 
+  it('should return undefined for elements on a masked background', () => {
+    const params = checkSetup(html`
+      <div style="position: relative; background: #262626; color: #e5e5e5;">
+        <div
+          style="position: absolute; inset: 0; background: #2fb344;
+          mask-image: linear-gradient(to right, #000 3px, transparent 3px);
+          -webkit-mask-image: linear-gradient(to right, #000 3px, transparent 3px);"
+        ></div>
+        <p id="target" style="position: relative;">Text 3</p>
+      </div>
+    `);
+
+    assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+    assert.isUndefined(checkContext._data.bgColor);
+    assert.equal(checkContext._data.messageKey, 'bgMask');
+    assert.equal(checkContext._data.contrastRatio, 0);
+  });
+
   it('should return undefined when there are elements overlapping', done => {
     // Give Edge time to scroll... :/
     setTimeout(() => {
@@ -927,6 +945,20 @@ x
       const actual = contrastEvaluate.apply(checkContext, params);
       assert.isUndefined(actual);
       assert.equal(checkContext._data.messageKey, 'shortTextContent');
+    });
+
+    it('should report why the background is unknown for a single character text', () => {
+      const params = checkSetup(html`
+        <div
+          style="background: linear-gradient(#fff, #000); height: 40px; width: 40px;"
+        >
+          <div style="color:#DDD;" id="target">X</div>
+        </div>
+      `);
+
+      const actual = contrastEvaluate.apply(checkContext, params);
+      assert.isUndefined(actual);
+      assert.equal(checkContext._data.messageKey, 'bgGradient');
     });
 
     it('should return undefined when the text only contains nonBmp unicode when the ignoreUnicode option is true', () => {
@@ -1636,6 +1668,126 @@ x
       assert.deepEqual(checkContext._data, {
         messageKey: 'complexTextShadows'
       });
+    });
+  });
+
+  describe('svg text', () => {
+    it('fails text whose fill does not contrast with the page', () => {
+      const params = checkSetup(html`
+        <svg width="200" height="50">
+          <text id="target" x="10" y="30" fill="#949494" font-size="14">
+            Hello
+          </text>
+        </svg>
+      `);
+
+      assert.isFalse(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.fgColor, '#949494');
+      assert.equal(checkContext._data.bgColor, '#ffffff');
+    });
+
+    it('passes text whose fill contrasts with the page', () => {
+      const params = checkSetup(html`
+        <svg width="200" height="50">
+          <text id="target" x="10" y="30" fill="#000000" font-size="14">
+            Hello
+          </text>
+        </svg>
+      `);
+
+      assert.isTrue(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.fgColor, '#000000');
+    });
+
+    it('reads the background through the svg element', () => {
+      const params = checkSetup(html`
+        <div style="background-color: #000000;">
+          <svg width="200" height="50">
+            <text id="target" x="10" y="30" fill="#ffffff" font-size="14">
+              Hello
+            </text>
+          </svg>
+        </div>
+      `);
+
+      assert.isTrue(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.bgColor, '#000000');
+    });
+
+    it('uses the size of the text on the screen', () => {
+      const params = checkSetup(html`
+        <svg viewBox="0 0 100 50" width="300" height="150">
+          <g transform="scale(2) rotate(10)">
+            <text id="target" x="5" y="10" fill="#888" font-size="5">
+              Hello
+            </text>
+          </g>
+        </svg>
+      `);
+
+      assert.isTrue(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.fontSize, '22.5pt (30px)');
+      assert.equal(checkContext._data.expectedContrastRatio, '3:1');
+    });
+
+    it('ignores a CSS transform outside the svg, as for other text', () => {
+      const params = checkSetup(html`
+        <div style="transform: scale(0.5)">
+          <svg
+            viewBox="0 0 100 50"
+            width="200"
+            height="100"
+            style="transform: scale(0.5)"
+          >
+            <text id="target" x="5" y="20" fill="#888" font-size="15">
+              Hello
+            </text>
+          </svg>
+        </div>
+      `);
+
+      assert.isTrue(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.fontSize, '22.5pt (30px)');
+    });
+
+    it('uses the size of text in a nested svg', () => {
+      const params = checkSetup(html`
+        <div style="transform: scale(0.5)">
+          <svg viewBox="0 0 100 50" width="200" height="100">
+            <g transform="scale(3)">
+              <svg viewBox="0 0 50 25" width="100" height="50">
+                <text
+                  id="target"
+                  x="1"
+                  y="5"
+                  fill="#888"
+                  font-size="5"
+                  transform="scale(0.5)"
+                >
+                  Hello
+                </text>
+              </svg>
+            </g>
+          </svg>
+        </div>
+      `);
+
+      assert.isTrue(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.fontSize, '22.5pt (30px)');
+    });
+
+    it('is incomplete when a painted shape sits behind the text', () => {
+      const params = checkSetup(html`
+        <svg width="200" height="50">
+          <rect x="0" y="0" width="200" height="50" fill="#000000"></rect>
+          <text id="target" x="10" y="30" fill="#ffffff" font-size="14">
+            Hello
+          </text>
+        </svg>
+      `);
+
+      assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.messageKey, 'imgNode');
     });
   });
 });

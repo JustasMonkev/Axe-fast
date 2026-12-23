@@ -60,7 +60,7 @@ Loading the script into a page takes about 17 ms instead of 35 ms.
 - When an element throws while axe-core reads the page, the error names that element.
 - `axe.run()` finishes when fake timers are installed after the script is loaded.
 - In WebKit, color contrast results for large pages with overlapping elements change from run to run in axe-core. They still do here, but not always in the same way.
-- The check data of `duplicate-id`, `duplicate-id-active` and `duplicate-id-aria` is an object, not a string. In your own locale, write `${data.id}` instead of `${data}` for these checks.
+- The check data of `duplicate-id`, `duplicate-id-active` and `duplicate-id-aria` is an object, not a string. Its `id` holds the id.
 - Classes exported by axe-core, such as `axe.AbstractVirtualNode`, are native classes. Code compiled to ES5 can't extend them.
 - `sri-history.json` is not included, because its hashes are for the axe-core files.
 

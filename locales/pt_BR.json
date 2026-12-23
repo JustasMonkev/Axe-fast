@@ -429,8 +429,8 @@
     },
     "aria-prohibited-attr": {
       "pass": "O atributo ARIA é permitido",
-      "fail": "O atributo ARIA não pode ser utilizado: ${data.values}",
-      "incomplete": "O atributo ARIA não é bem suportado no elemento e o conteúdo de texto será usado em seu lugar: ${data.values}"
+      "fail": "O atributo ARIA não pode ser utilizado: ${data.prohibited}",
+      "incomplete": "O atributo ARIA não é bem suportado no elemento e o conteúdo de texto será usado em seu lugar: ${data.prohibited}"
     },
     "aria-required-attr": {
       "pass": "Todos os atributos ARIA necessários estão presentes",

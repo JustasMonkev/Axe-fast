@@ -749,6 +749,26 @@ describe('axe.configure', () => {
       });
     });
 
+    it('should use the default message of the locale for messages it does not have', () => {
+      const { messages } = axe._audit.data.checks.banana;
+      messages.fail = { default: 'a', foo: 'b' };
+      messages.incomplete = { default: 'c', bar: 'd' };
+      axe.configure({
+        locale: {
+          checks: {
+            banana: {
+              fail: { default: 'icecream' },
+              incomplete: { default: 'fruit' }
+            }
+          }
+        }
+      });
+
+      const { fail, incomplete } = axe._audit.data.checks.banana.messages;
+      assert.deepEqual(fail, { default: 'icecream', foo: 'icecream' });
+      assert.deepEqual(incomplete, { default: 'fruit', bar: 'fruit' });
+    });
+
     describe('check incomplete messages', () => {
       beforeEach(() => {
         axe.configure({
@@ -781,6 +801,23 @@ describe('axe.configure', () => {
         });
 
         assert.equal(axe._audit.data.checks.panda.messages.incomplete, 'radio');
+      });
+
+      it('should support a string for a check with an object', () => {
+        axe.configure({
+          locale: { checks: { banana: { incomplete: 'radio' } } }
+        });
+
+        assert.equal(
+          axe._audit.data.checks.banana.messages.incomplete,
+          'radio'
+        );
+      });
+
+      it('should keep the message if the locale has none', () => {
+        axe.configure({ locale: { checks: { panda: { fail: 'radio' } } } });
+
+        assert.equal(axe._audit.data.checks.panda.messages.incomplete, 'i');
       });
 
       it('should shallow-merge objects', () => {

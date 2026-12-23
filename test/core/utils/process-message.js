@@ -19,6 +19,11 @@ describe('axe.utils.processMessage', () => {
     assert.equal(output, 'Hello World!');
   });
 
+  it('should replace a ${data} with the id of a data object', () => {
+    const output = axe.utils.processMessage('Hello ${data}', { id: 'World!' });
+    assert.equal(output, 'Hello World!');
+  });
+
   it('should replace a ${ data } (with whitespace)', () => {
     const message = 'Hello ${ data }';
     const output = axe.utils.processMessage(message, 'World!');

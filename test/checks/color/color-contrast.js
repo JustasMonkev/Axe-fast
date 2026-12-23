@@ -972,6 +972,19 @@ x
         });
       });
 
+      it('should return undefined if a faint pseudo element has a strong shadow or border', () => {
+        ['box-shadow: inset 0 0 200px 60px #000', 'border: 50px solid'].forEach(
+          style => {
+            const params = setup(
+              `z-index: 9; background: #00000005; ${style}`,
+              'background: #ddd'
+            );
+            const actual = contrastEvaluate.apply(checkContext, params);
+            assert.isUndefined(actual, style);
+          }
+        );
+      });
+
       it('should only return undefined if a faint pseudo element can change the result', () => {
         const pseudoStyle = 'z-index: 9; opacity: 0.03';
         [

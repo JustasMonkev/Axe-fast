@@ -48,7 +48,14 @@ Loading the script into a page takes about 17 ms instead of 35 ms.
 ## What is different
 
 - It needs Chrome 111, Firefox 115 or Safari 16.4, or newer. It needs Node.js 18 or newer.
-- A form control named like a DOM method, such as `<button name="getBoundingClientRect">`, makes some axe-core rules crash and report `incomplete`. Here the same rule can finish, or name another step in its error.
+- A form control named like a DOM property, such as `<input name="style">` or `<input name="parentNode">`, makes axe-core crash, hang or skip the content of the form. Here the form is tested like any other.
+- When axe-core fails or times out in a frame, the whole run fails. Here `frame-tested` reports that frame as `incomplete`, unless that rule is off or `debug` is on. `heading-order` passes the first heading after a frame without results, also with `iframes: false`.
+- When a stylesheet answers with an error status, `css-orientation-lock` is `incomplete` instead of `passes`. A lock found in another stylesheet is still a violation.
+- `runOnly: '<all>'` runs every rule.
+- `axe.runVirtualRule()` works for rules that search the whole page, such as `landmark-no-duplicate-main`.
+- In jsdom, `object-alt` gives a result instead of an error.
+- When an element throws while axe-core reads the page, the error names that element.
+- `axe.run()` finishes when fake timers are installed after the script is loaded.
 - In WebKit, color contrast results for large pages with overlapping elements change from run to run in axe-core. They still do here, but not always in the same way.
 - Classes exported by axe-core, such as `axe.AbstractVirtualNode`, are native classes. Code compiled to ES5 can't extend them.
 - `sri-history.json` is not included, because its hashes are for the axe-core files.

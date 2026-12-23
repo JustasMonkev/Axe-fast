@@ -2396,4 +2396,76 @@ describe('color.getBackgroundColor', () => {
       'elmPartiallyObscured'
     );
   });
+
+  it('ignores the part of the scroll region that an overflow:hidden ancestor cuts off', () => {
+    const target = axe.testUtils.queryFixture(html`
+      <div
+        style="background: #123; width: 200px; height: 80px; overflow: hidden"
+      >
+        <div style="width: 217px; height: 97px; overflow: auto">
+          <div style="height: 300px"></div>
+          <p id="target">Text</p>
+        </div>
+      </div>
+    `).actualNode;
+    const actual = axe.commons.color.getBackgroundColor(target);
+    assert.equal(actual?.toHexString(), '#112233');
+  });
+
+  it('ignores the part of the scroll region that the border of an overflow:hidden ancestor cuts off', () => {
+    const target = axe.testUtils.queryFixture(html`
+      <div
+        style="border: 1px solid #ccc; width: 199.4px; height: 80px; overflow: hidden"
+      >
+        <div style="background: #123; height: 80px">
+          <div style="margin-right: -17px; height: 97px; overflow: auto">
+            <div style="height: 300px"></div>
+            <p id="target">Text</p>
+          </div>
+        </div>
+      </div>
+    `).actualNode;
+    const actual = axe.commons.color.getBackgroundColor(target);
+    assert.equal(actual?.toHexString(), '#112233');
+  });
+
+  ['hidden auto', 'clip'].forEach(overflow => {
+    it(`ignores the part of the scroll region that an overflow:${overflow} ancestor cuts off`, () => {
+      const target = axe.testUtils.queryFixture(html`
+        <div
+          style="background: #123; width: 200px; height: 80px; overflow: ${overflow}"
+        >
+          <div style="margin-right: -17px; height: 80px; overflow: auto">
+            <div style="height: 300px"></div>
+            <p id="target">Text</p>
+          </div>
+        </div>
+      `).actualNode;
+      const actual = axe.commons.color.getBackgroundColor(target);
+      assert.equal(actual?.toHexString(), '#112233');
+    });
+  });
+
+  it('does not use a background behind a scroll region that the text is positioned out of', () => {
+    const target = axe.testUtils.queryFixture(html`
+      <div style="position: relative">
+        <div style="background: #123; height: 80px">
+          <div style="height: 80px; overflow: auto">
+            <div style="height: 300px"></div>
+            <p
+              id="target"
+              style="position: absolute; top: 70px; margin: 0; font: 16px/20px Arial"
+            >
+              Text
+            </p>
+          </div>
+        </div>
+      </div>
+    `).actualNode;
+    assert.isNull(axe.commons.color.getBackgroundColor(target));
+    assert.equal(
+      axe.commons.color.incompleteData.get('bgColor'),
+      'elmPartiallyObscured'
+    );
+  });
 });

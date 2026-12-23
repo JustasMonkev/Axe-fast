@@ -950,6 +950,24 @@ describe('dom.getElementStack', () => {
       assert.deepEqual(stack, ['target', '2', '1', 'fixture']);
     });
 
+    it('should place a floating stacking context above an earlier positioned element', () => {
+      fixture.innerHTML = html`
+        <div id="1" style="position: relative; height: 40px"></div>
+        <div
+          id="target"
+          style="float: left; opacity: 0.95; margin-top: -40px; width: 175px"
+        >
+          hello world there
+        </div>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const target = fixture.querySelector('#target');
+      const stack = mapToIDs(getElementStack(target)).filter(
+        id => id !== 'fixture'
+      );
+      assert.deepEqual(stack, ['target', '1']);
+    });
+
     it('should find fixed element', () => {
       fixture.innerHTML = html`
         <main id="1" style="height: 100px">

@@ -64,6 +64,22 @@ describe('jsdom axe-core', () => {
     assert.strictEqual(results.violations.length, 1);
   });
 
+  it('should ignore aria-owns on an editable element', async () => {
+    for (const value of ['', 'TRUE', 'plaintext-only']) {
+      const dom = new jsdom.JSDOM(
+        `<div contenteditable="${value}" aria-owns="popup"></div>
+        <div aria-hidden="true">
+          <div id="popup"><button>Close</button></div>
+        </div>`
+      );
+      const { incomplete } = await axe.run(
+        dom.window.document.documentElement,
+        { runOnly: ['aria-hidden-focus'] }
+      );
+      assert.strictEqual(incomplete.length, 1);
+    }
+  });
+
   describe('audit', () => {
     const audit = axe._audit;
 

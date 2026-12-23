@@ -273,6 +273,21 @@ describe('color-contrast', () => {
     ]);
   });
 
+  it('should only add the nearest overlapping elements to the related nodes', () => {
+    const layer = '<div class="layer" style="position: absolute">Layer</div>';
+    const params = checkSetup(html`
+      <div style="position: relative">
+        <div id="target">Text</div>
+        <div style="position: absolute; top: 0">${layer.repeat(8)}</div>
+      </div>
+    `);
+    assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+    assert.deepEqual(
+      checkContext._relatedNodes,
+      [...[...fixture.querySelectorAll('.layer')].slice(0, 5)].reverse()
+    );
+  });
+
   it('should add the elements that differ between lines of text to the related nodes', () => {
     const params = checkSetup(html`
       <div style="position: relative; width: 80px; line-height: 20px">

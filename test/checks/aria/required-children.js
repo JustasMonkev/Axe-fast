@@ -614,6 +614,21 @@ describe('aria-required-children', () => {
       });
     });
 
+    for (const attrs of [
+      'hidden="until-found"',
+      'style="content-visibility: hidden"'
+    ]) {
+      it(`should pass text in a wrapper with ${attrs}`, () => {
+        const params = checkSetup(html`
+          <div role="list" id="target">
+            <div role="listitem">Item</div>
+            <div ${attrs}>Text</div>
+          </div>
+        `);
+        assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
+      });
+    }
+
     it('should pass text in a graphic owned with aria-owns', () => {
       const params = checkSetup(html`
         <div role="grid" id="target" aria-owns="graphic">

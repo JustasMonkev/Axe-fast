@@ -1,0 +1,28 @@
+<style>
+  .low {
+    color: #ccc;
+    background: #fff;
+  }
+</style>
+
+<div style="position: fixed; top: 0; right: 0; width: 200px">
+  <div style="height: 50px; overflow: auto">
+    <div style="height: 200vh"></div>
+    <p id="fail1" class="low">Below the fold of a fixed layout</p>
+  </div>
+  <div style="width: 200px; overflow-x: auto">
+    <div style="width: 300vw; height: 20px; position: relative">
+      <span id="fail2" class="low" style="position: absolute; left: 200vw">
+        Right of a fixed layout
+      </span>
+    </div>
+  </div>
+  <div style="height: 50px; overflow: hidden">
+    <div style="height: 200vh"></div>
+    <p id="ignore1" class="low">Cannot be scrolled into view</p>
+  </div>
+  <div style="width: 200px; overflow-x: auto">
+    <div style="width: 300vw; height: 200vh"></div>
+    <p id="ignore2" class="low">Only scrolls horizontally</p>
+  </div>
+</div>

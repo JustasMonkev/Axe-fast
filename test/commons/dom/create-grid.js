@@ -88,6 +88,19 @@ describe('create-grid', () => {
     assert.isDefined(tree[0]._grid);
   });
 
+  it('adds elements a scroll region can bring into view of overflow: hidden', () => {
+    const vNode = queryFixture(html`
+      <div style="overflow: hidden; height: 100px">
+        <div style="overflow: auto; height: 100px">
+          <div style="height: 1000px"></div>
+          <div id="target">Hello world</div>
+        </div>
+      </div>
+    `);
+    createGrid();
+    assert.isNotEmpty(findPositions(vNode._grid, vNode));
+  });
+
   describe('stackingOrder', () => {
     it('adds stacking context information', () => {
       fixture = fixtureSetup('<span>Hello world</span>');

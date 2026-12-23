@@ -1,0 +1,5 @@
+{
+  "description": "color-contrast scroll regions tests",
+  "rule": "color-contrast",
+  "violations": [["#fail1"], ["#fail2"]]
+}

@@ -1,0 +1,44 @@
+<style>
+  .low {
+    color: #ccc;
+    background: #fff;
+  }
+</style>
+
+<div style="overflow: hidden">
+  <div style="position: absolute; top: 300px">
+    <p id="fail1" class="low">Absolute outside a static overflow box</p>
+  </div>
+</div>
+<div style="overflow: hidden; position: relative; width: 50px; height: 50px">
+  <div style="position: fixed; top: 0; right: 0">
+    <p id="fail2" class="low">Fixed outside an overflow box</p>
+  </div>
+</div>
+<div style="overflow: hidden; position: relative; height: 50px">
+  <div style="position: absolute; top: 200px">
+    <p id="ignore1" class="low">Clipped by a positioned overflow box</p>
+  </div>
+</div>
+<div style="overflow: hidden; height: 100px">
+  <div style="overflow: auto; height: 100px">
+    <div style="height: 1000px"></div>
+    <p id="fail3" class="low">Below the fold of a scroll region</p>
+    <div style="background: #000; padding-top: 1000px">
+      <p id="pass1" style="color: #ccc">On the background of its parent</p>
+    </div>
+  </div>
+</div>
+<div style="overflow: hidden; height: 0; border: 1px solid #000">
+  <div style="overflow: auto; height: 100px">
+    <p id="ignore2" class="low">In a closed panel</p>
+    <div style="height: 1000px"></div>
+  </div>
+</div>
+<div style="overflow: hidden; height: 100px">
+  <div style="overflow: auto; height: 1000px">
+    <div style="height: 150px"></div>
+    <p id="fail4" class="low">In a scroll region that is partly hidden</p>
+    <div style="height: 2000px"></div>
+  </div>
+</div>

@@ -1,0 +1,6 @@
+{
+  "description": "color-contrast overflow hidden tests",
+  "rule": "color-contrast",
+  "violations": [["#fail1"], ["#fail2"], ["#fail3"], ["#fail4"]],
+  "passes": [["#pass1"]]
+}

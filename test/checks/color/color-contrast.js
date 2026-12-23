@@ -972,6 +972,40 @@ x
         });
       });
 
+      it('should add up the visible parts of two pseudo elements', () => {
+        [
+          ['', undefined],
+          ['z-index: -1', false]
+        ].forEach(([afterStyle, expected]) => {
+          const params = checkSetup(html`
+            <style>
+              .foo:before,
+              .foo:after {
+                content: '';
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 36px;
+                height: 100%;
+                background: #024;
+              }
+              .foo:after {
+                left: 172px;
+                ${afterStyle}
+              }
+            </style>
+            <div
+              class="foo"
+              style="position: absolute; left: 0; width: 200px; background: #eee"
+            >
+              <p id="target" style="color: #767676">Content</p>
+            </div>
+          `);
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, afterStyle);
+        });
+      });
+
       it('should return undefined if a faint pseudo element has a strong shadow or border', () => {
         ['box-shadow: inset 0 0 200px 60px #000', 'border: 50px solid'].forEach(
           style => {

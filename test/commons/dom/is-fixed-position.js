@@ -180,5 +180,81 @@ describe('dom.isFixedPosition', () => {
         assert.isFalse(isFixedPositionToViewport(vNode), style);
       });
     });
+
+    it('returns true for fixed element with a containing block that is fixed to the viewport', () => {
+      fixedContainingBlockStyles.forEach(style => {
+        const vNode = queryFixture(html`
+          <div style="position: fixed">
+            <div style="${style}">
+              <div style="position: fixed">
+                <div style="${style}">
+                  <div id="target" style="position: fixed"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `);
+        assert.isTrue(isFixedPositionToViewport(vNode), style);
+      });
+    });
+
+    it('returns false if the outermost fixed element has a containing block', () => {
+      const vNode = queryFixture(html`
+        <div style="transform: translateZ(0)">
+          <div style="position: fixed">
+            <div style="transform: translateZ(0)">
+              <div id="target" style="position: fixed"></div>
+            </div>
+          </div>
+        </div>
+      `);
+      assert.isFalse(isFixedPositionToViewport(vNode));
+    });
+
+    it('returns true for fixed element in a shadow tree with a containing block that is fixed to the viewport', () => {
+      const vNode = queryShadowFixture(
+        '<div style="position: fixed"><div id="shadow" style="transform: translateZ(0)"></div></div>',
+        '<div id="target" style="position: fixed"></div>'
+      );
+      assert.isTrue(isFixedPositionToViewport(vNode));
+    });
+
+    it('returns true if the styles of the ancestors do not apply to their boxes', () => {
+      ['display: inline', 'display: contents'].forEach(display => {
+        fixedContainingBlockStyles.forEach(style => {
+          const vNode = queryFixture(html`
+            <div style="${display}; ${style}">
+              <div id="target" style="position: fixed"></div>
+            </div>
+          `);
+          const message = `${display}; ${style}`;
+          assert.isTrue(isFixedPositionToViewport(vNode), message);
+        });
+      });
+    });
+
+    it('returns false for fixed element in an inline element with a filter', () => {
+      const vNode = queryFixture(html`
+        <span style="filter: grayscale(1)">
+          <b id="target" style="position: fixed"></b>
+        </span>
+      `);
+      assert.isFalse(isFixedPositionToViewport(vNode));
+    });
+
+    it('returns true for fixed element on a page with a filter', () => {
+      const fixture = document.getElementById('fixture');
+      const { style } = document.documentElement;
+      fixture.innerHTML = '<div id="target" style="position: fixed"></div>';
+      const target = fixture.firstChild;
+      ['filter: grayscale(1)', 'will-change: filter'].forEach(filter => {
+        style.cssText = filter;
+        axe.setup(document.documentElement);
+        const actual = isFixedPositionToViewport(target);
+        axe.teardown();
+        style.cssText = '';
+        assert.isTrue(actual, filter);
+      });
+    });
   });
 });

@@ -134,6 +134,31 @@ describe('frames without results', () => {
       assert.deepEqual(getHeadings(results, 'passes'), ['h1', 'h3']);
     });
 
+    it('passes the heading after a frame that is skipped with iframes: false', async () => {
+      addHeading(1);
+      await loadFrame(`<h2>Heading</h2>${axeScript}`);
+      addHeading(3);
+      addHeading(5);
+      const options = { runOnly, iframes: false };
+      const partialResult = await axe.runPartial(options);
+      for (const results of [
+        await axe.run(options),
+        await axe.finishRun([partialResult], options)
+      ]) {
+        assert.deepEqual(getHeadings(results, 'passes'), ['h1', 'h3']);
+        assert.deepEqual(getHeadings(results, 'violations'), ['h5']);
+      }
+    });
+
+    it('passes the heading after a frame without axe when debug is set', async () => {
+      addHeading(1);
+      await loadFrame('<h2>Heading</h2>');
+      addHeading(3);
+      const results = await axe.run({ runOnly, debug: true });
+
+      assert.deepEqual(getHeadings(results, 'passes'), ['h1', 'h3']);
+    });
+
     it('fails a skipped level after a tested frame without headings', async () => {
       addHeading(1);
       await loadFrame(axeScript);

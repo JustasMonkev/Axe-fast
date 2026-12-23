@@ -75,6 +75,15 @@ describe('no-naming-method-matches', () => {
     assert.isFalse(actual);
   });
 
+  it('returns true when role=`combobox` only has a hidden input of any letter case', () => {
+    for (const type of ['hidden', 'HIDDEN']) {
+      const vNode = queryFixture(
+        `<div id="target" role="combobox"><input type="${type}"/></div>`
+      );
+      assert.isTrue(rule.matches(null, vNode), type);
+    }
+  });
+
   it('returns false for the listbox popup of a role=`combobox`', () => {
     const vNode = queryFixture(html`
       <div role="combobox" aria-controls="target"></div>

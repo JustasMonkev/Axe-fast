@@ -256,6 +256,18 @@ describe('color-contrast-matches', () => {
     assert.isFalse(result);
   });
 
+  it('should match a label with a disabled hidden or button input of any letter case', () => {
+    for (const type of ['hidden', 'HIDDEN', 'Button', 'SUBMIT']) {
+      fixture.innerHTML = `<label id="target">Label <input type="${type}" disabled></label>`;
+      const target = fixture.querySelector('#target');
+      axe.testUtils.flatTreeSetup(fixture);
+      assert.isTrue(
+        rule.matches(target, axe.utils.getNodeFromTree(target)),
+        type
+      );
+    }
+  });
+
   it('should not match <textarea disabled>', () => {
     fixture.innerHTML = '<textarea disabled></textarea>';
     const target = fixture.querySelector('textarea');

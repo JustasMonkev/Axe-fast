@@ -1,7 +1,7 @@
 describe('isComboboxPopup', () => {
   const html = axe.testUtils.html;
   const { isComboboxPopup } = axe.commons.aria;
-  const { queryFixture } = axe.testUtils;
+  const { queryFixture, queryShadowFixture } = axe.testUtils;
 
   it('does not match non-popup roles', () => {
     const roles = ['main', 'combobox', 'textbox', 'button'];
@@ -105,6 +105,14 @@ describe('isComboboxPopup', () => {
           assert.isTrue(isComboboxPopup(vNode));
         });
 
+        it('is true when the role of the combobox is not lowercase', () => {
+          const vNode = queryFixture(
+            html`<div role="Combobox" aria-owns="target"></div>
+              <div role="${role}" id="target"></div>`
+          );
+          assert.isTrue(isComboboxPopup(vNode));
+        });
+
         it('is false when owned by a select element', () => {
           const vNode = queryFixture(
             html`<select role="combobox" aria-owns="target"></select>
@@ -123,6 +131,49 @@ describe('isComboboxPopup', () => {
       });
     });
   }
+
+  describe('when the referencing element is not rendered', () => {
+    for (const role of ['button', 'combobox']) {
+      it(`is false for an unslotted child with role=${role}`, () => {
+        const fixture = document.querySelector('#fixture');
+        fixture.innerHTML = html`
+          <div id="host">
+            <span role="${role}" aria-controls="target"></span>
+          </div>
+          <div role="listbox" id="target"></div>
+        `;
+        fixture.querySelector('#host').attachShadow({ mode: 'open' });
+        axe.setup(fixture);
+        const vNode = axe.utils.getNodeFromTree(
+          fixture.querySelector('#target')
+        );
+        assert.isFalse(isComboboxPopup(vNode));
+      });
+
+      it(`is false for unused slot content with role=${role}`, () => {
+        const vNode = queryShadowFixture(
+          html`<div id="shadow"><button slot="trigger"></button></div>`,
+          html`<slot name="trigger">
+              <span role="${role}" aria-controls="target"></span>
+            </slot>
+            <div role="listbox" id="target"></div>`
+        );
+        assert.isFalse(isComboboxPopup(vNode));
+      });
+    }
+
+    it('is true when a rendered combobox also references it', () => {
+      const vNode = queryShadowFixture(
+        html`<div id="shadow"><button slot="trigger"></button></div>`,
+        html`<slot name="trigger">
+            <span role="button" aria-controls="target"></span>
+          </slot>
+          <div role="combobox" aria-controls="target"></div>
+          <div role="listbox" id="target"></div>`
+      );
+      assert.isTrue(isComboboxPopup(vNode));
+    });
+  });
 
   describe('options.popupRoles', () => {
     it('allows custom popup roles', () => {

@@ -1,8 +1,8 @@
 {
   "id": "meta-viewport-large",
   "impact": "minor",
-  "selector": "meta[name=\"viewport\"]",
-  "matches": "is-initiator-matches",
+  "selector": "meta[name]",
+  "matches": "meta-viewport-matches",
   "excludeHidden": false,
   "tags": ["cat.sensory-and-visual-cues", "best-practice"],
   "metadata": {

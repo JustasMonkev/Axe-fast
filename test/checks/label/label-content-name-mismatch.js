@@ -230,6 +230,21 @@ describe('label-content-name-mismatch tests', () => {
     });
   });
 
+  it('returns true when the separator only hides its own content', () => {
+    [
+      '<hr hidden="until-found">',
+      '<br style="content-visibility: hidden">'
+    ].forEach(separator => {
+      const vNode = queryFixture(
+        `<div id="target" role="button" tabindex="0" aria-label="Sign up">Sign${separator}up</div>`
+      );
+      assert.isTrue(
+        checkEvaluate.call(checkContext, vNode.actualNode, options, vNode),
+        separator
+      );
+    });
+  });
+
   it('returns true when text contains <br/>', () => {
     const vNode = queryFixture(
       '<button id="target" aria-label="button label">button<br>label</button>'

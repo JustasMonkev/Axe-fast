@@ -41,7 +41,8 @@ describe('text.appendText', () => {
       '<br id="target" hidden />',
       '<hr id="target" style="display: none" />',
       '<div style="display: none"><hr id="target" /></div>',
-      '<details>Text<br id="target" /></details>'
+      '<details>Text<br id="target" /></details>',
+      '<div style="content-visibility: hidden"><br id="target" /></div>'
     ].forEach(markup => {
       const vNode = queryFixture(markup);
       assert.equal(appendText('foo', '', vNode), 'foo', markup);
@@ -52,7 +53,9 @@ describe('text.appendText', () => {
     [
       '<br id="target" aria-hidden="true" />',
       '<hr id="target" style="visibility: hidden" />',
-      '<hr id="target" style="opacity: 0" />'
+      '<hr id="target" style="opacity: 0" />',
+      '<br id="target" style="content-visibility: hidden" />',
+      '<hr id="target" hidden="until-found" />'
     ].forEach(markup => {
       const vNode = queryFixture(markup);
       assert.equal(appendText('', '', vNode), ' ', markup);

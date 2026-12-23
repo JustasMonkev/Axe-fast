@@ -175,6 +175,10 @@
   id="pass-input-button-role-checkbox"
 />
 <input type="image" role="link" id="pass-input-image-valid-role" />
+<input type="image" role="gridcell" id="pass-input-image-role-gridcell" />
+<input type="submit" role="link" id="pass-input-submit-role-link" />
+<input type="reset" role="link" id="pass-input-reset-role-link" />
+<input type="button" role="slider" id="pass-input-button-role-slider" />
 <input
   type="checkbox"
   role="menuitemcheckbox"
@@ -188,6 +192,14 @@
 <ul>
   <li id="pass-li-role-sep" role="separator"></li>
 </ul>
+<ul id="pass-ul-of-li-any-role" role="presentation">
+  <li id="pass-li-role-tabpanel" role="tabpanel"></li>
+</ul>
+<section id="pass-section-role-doc-pageheader" role="doc-pageheader"></section>
+<section id="pass-section-role-doc-pagefooter" role="doc-pagefooter"></section>
+<article>
+  <li id="pass-li-role-note" role="note"></li>
+</article>
 <iframe
   src="dummy.html"
   role="presentation"
@@ -250,6 +262,9 @@
   Options <input type="hidden" />
 </label>
 
+<ul>
+  <li id="fail-li-role-tabpanel" role="tabpanel"></li>
+</ul>
 <dd id="fail-dd-no-role" role="link"></dd>
 <dt id="fail-dt-no-role" role="banner"></dt>
 <label id="fail-label-explicit-control" for="label-field" role="button">
@@ -266,6 +281,7 @@
 <section id="fail-section-invalid-role" role="doc-subtitle"></section>
 <embed id="fail-embed-invalid-role" role="doc-abstract" />
 <input type="image" id="fail-input-image-invalid-role" role="doc-afterword" />
+<input type="submit" id="fail-input-submit-role-cell" role="cell" />
 <button id="fail-button-role-cell" role="cell"></button>
 <aside id="fail-aside-doc-foreword" role="doc-foreword"></aside>
 <aside id="fail-aside-role-tab" role="tab"></aside>
@@ -311,6 +327,9 @@
   id="pass-img-valid-role-aria-labelledby"
 />
 <img role="radio" aria-label="test" id="pass-img-valid-role-radio" />
+<img role="image" alt="test" id="pass-img-role-image" />
+<img role="image" id="pass-img-role-image-no-alt" />
+<img role="image" alt="" id="fail-img-role-image-empty-alt" />
 <img role="text" aria-label="foo" id="fail-img-invalid-role-aria-label" />
 <img role="spinbutton" title="bar" id="fail-img-invalid-role-title" />
 <img

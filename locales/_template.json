@@ -484,7 +484,8 @@
       "incomplete": {
         "singular": "Ensure aria-errormessage value `${data.values}` references an existing element",
         "plural": "Ensure aria-errormessage values `${data.values}` reference existing elements",
-        "idrefs": "Unable to determine if aria-errormessage element exists on the page: ${data.values}"
+        "idrefs": "Unable to determine if aria-errormessage element exists on the page: ${data.values}",
+        "liveRegion": "Ensure aria-errormessage value `${data.values}` is announced by a live region on the page"
       }
     },
     "aria-hidden-body": {
@@ -508,13 +509,21 @@
         "hasRolePlural": "${data.prohibited} attributes cannot be used with role \"${data.role}\".",
         "hasRoleSingular": "${data.prohibited} attribute cannot be used with role \"${data.role}\".",
         "noRolePlural": "${data.prohibited} attributes cannot be used on \"${data.nodeName}\" elements with no valid role attribute.",
-        "noRoleSingular": "${data.prohibited} attribute cannot be used on \"${data.nodeName}\" elements with no valid role attribute."
+        "noRoleSingular": "${data.prohibited} attribute cannot be used on \"${data.nodeName}\" elements with no valid role attribute.",
+        "noHrefPlural": "${data.prohibited} attributes cannot be used on \"${data.nodeName}\" elements without an href attribute.",
+        "noHrefSingular": "${data.prohibited} attribute cannot be used on \"${data.nodeName}\" elements without an href attribute.",
+        "svgNoRolePlural": "${data.prohibited} attributes are not sufficiently supported on SVG \"${data.nodeName}\" elements with no valid role attribute.",
+        "svgNoRoleSingular": "${data.prohibited} attribute is not sufficiently supported on SVG \"${data.nodeName}\" elements with no valid role attribute."
       },
       "incomplete": {
         "hasRoleSingular": "${data.prohibited} attribute is not well supported with role \"${data.role}\".",
         "hasRolePlural": "${data.prohibited} attributes are not well supported with role \"${data.role}\".",
         "noRoleSingular": "${data.prohibited} attribute is not well supported on \"${data.nodeName}\" elements with no valid role attribute.",
         "noRolePlural": "${data.prohibited} attributes are not well supported on \"${data.nodeName}\" elements with no valid role attribute.",
+        "noHrefSingular": "${data.prohibited} attribute is not well supported on \"${data.nodeName}\" elements without an href attribute.",
+        "noHrefPlural": "${data.prohibited} attributes are not well supported on \"${data.nodeName}\" elements without an href attribute.",
+        "svgNoRoleSingular": "${data.prohibited} attribute is not sufficiently supported on SVG \"${data.nodeName}\" elements with no valid role attribute.",
+        "svgNoRolePlural": "${data.prohibited} attributes are not sufficiently supported on SVG \"${data.nodeName}\" elements with no valid role attribute.",
         "visibleLabelSingular": "${data.prohibited} attribute is not well supported, but the elements referenced by aria-labelledby are visible in the page. Verify the label is not necessary.",
         "visibleLabelPlural": "${data.prohibited} attributes are not well supported, but the elements referenced by aria-labelledby are visible in the page. Verify the labels are not necessary.",
         "unresolvedLabel": "${data.prohibited} attribute is not well supported, and does not reference an existing element. Verify the label is not necessary."
@@ -570,6 +579,7 @@
         "noId": "ARIA attribute element ID does not exist on the page: ${data.needsReview}",
         "noIdShadow": "ARIA attribute element ID does not exist on the page or is a descendant of a different shadow DOM tree: ${data.needsReview}",
         "ariaCurrent": "ARIA attribute value is invalid and will be treated as \"aria-current=true\": ${data.needsReview}",
+        "switchMixed": "ARIA attribute value is not supported on role \"switch\" and will be treated as \"aria-checked=false\": ${data.needsReview}",
         "idrefs": "Unable to determine if ARIA attribute element ID exists on the page: ${data.needsReview}",
         "empty": "ARIA attribute value is ignored while empty: ${data.needsReview}",
         "controlsWithinPopup": "Unable to determine if aria-controls referenced ID exists on the page while using aria-haspopup: ${data.needsReview}"
@@ -617,8 +627,8 @@
     "invalidrole": {
       "pass": "ARIA role is valid",
       "fail": {
-        "singular": "Role must be one of the valid ARIA roles: ${data.values}",
-        "plural": "Roles must be one of the valid ARIA roles: ${data.values}"
+        "singular": "Role must be a valid ARIA role (current: ${data.values})",
+        "plural": "Roles must be valid ARIA roles (current: ${data.values})"
       }
     },
     "is-element-focusable": {
@@ -1019,7 +1029,10 @@
     },
     "button-has-visible-text": {
       "pass": "Element has inner text that is visible to screen readers",
-      "fail": "Element does not have inner text that is visible to screen readers",
+      "fail": {
+        "default": "Element does not have inner text that is visible to screen readers",
+        "noAltText": "Element content has no text or alt-text available for screen readers"
+      },
       "incomplete": "Unable to determine if element has children"
     },
     "doc-has-title": {
@@ -1040,7 +1053,10 @@
     },
     "has-visible-text": {
       "pass": "Element has text that is visible to screen readers",
-      "fail": "Element does not have text that is visible to screen readers",
+      "fail": {
+        "default": "Element does not have text that is visible to screen readers",
+        "noAltText": "Element content has no text or alt-text available for screen readers"
+      },
       "incomplete": "Unable to determine if element has children"
     },
     "important-letter-spacing": {
@@ -1147,7 +1163,10 @@
     },
     "scope-value": {
       "pass": "Scope attribute is used correctly",
-      "fail": "The value of the scope attribute may only be 'row' or 'col'"
+      "fail": {
+        "default": "The value of the scope attribute may only be 'row' or 'col'",
+        "notLowercase": "The value of the scope attribute must be lowercase, because some browsers ignore it otherwise"
+      }
     },
     "td-has-header": {
       "pass": "All non-empty data cells have table headers",

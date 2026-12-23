@@ -51,6 +51,40 @@ describe('button-has-visible-text', () => {
     );
   });
 
+  it('should use the noAltText message if there are images without alt text', () => {
+    for (const img of ['<img alt="">', '<span><img></span>']) {
+      const params = checkSetup(`<button id="target">${img}</button>`);
+      assert.isFalse(
+        axe.testUtils
+          .getCheckEvaluate('button-has-visible-text')
+          .apply(checkContext, params)
+      );
+      assert.deepEqual(checkContext._data, { messageKey: 'noAltText' });
+    }
+  });
+
+  it('should use the default message if there are no images for screen readers', () => {
+    for (const content of ['', '<i></i>', '<img aria-hidden="true">']) {
+      const params = checkSetup(`<button id="target">${content}</button>`);
+      assert.isFalse(
+        axe.testUtils
+          .getCheckEvaluate('button-has-visible-text')
+          .apply(checkContext, params)
+      );
+      assert.isNull(checkContext._data);
+    }
+  });
+
+  it('should not set data if there is text next to an image', () => {
+    const params = checkSetup('<button id="target"><img alt="">Hi</button>');
+    assert.isTrue(
+      axe.testUtils
+        .getCheckEvaluate('button-has-visible-text')
+        .apply(checkContext, params)
+    );
+    assert.isNull(checkContext._data);
+  });
+
   describe('SerialVirtualNode', () => {
     it('should return incomplete if no children are passed', () => {
       const node = new axe.SerialVirtualNode({

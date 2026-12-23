@@ -82,4 +82,19 @@ describe('abstractrole', () => {
     );
     assert.deepEqual(checkContext._data, ['widget', 'structure']);
   });
+
+  it('should ignore the case of the role', () => {
+    const virtualNode = queryFixture(
+      '<div id="target" role="alert WIDGET Structure">Contents</div>'
+    );
+    assert.isTrue(
+      checks.abstractrole.evaluate.call(
+        checkContext,
+        virtualNode.actualNode,
+        'radio',
+        virtualNode
+      )
+    );
+    assert.deepEqual(checkContext._data, ['WIDGET', 'Structure']);
+  });
 });

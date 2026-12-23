@@ -121,6 +121,36 @@ describe('aria.isAriaRoleAllowedOnElement', () => {
     assert.isTrue(axe.commons.aria.isAriaRoleAllowedOnElement(node, role));
   });
 
+  for (const type of ['button', 'submit', 'reset', 'image']) {
+    it(`returns true for INPUT with type ${type} and the roles of a button`, () => {
+      const vNode = axe.testUtils.queryFixture(
+        `<input id="target" type="${type}" />`
+      );
+      for (const role of [
+        'checkbox',
+        'gridcell',
+        'link',
+        'option',
+        'separator',
+        'slider',
+        'tab',
+        'treeitem'
+      ]) {
+        assert.isTrue(
+          axe.commons.aria.isAriaRoleAllowedOnElement(vNode, role),
+          role
+        );
+      }
+      assert.isFalse(
+        axe.commons.aria.isAriaRoleAllowedOnElement(vNode, 'heading')
+      );
+      assert.equal(
+        axe.commons.aria.isAriaRoleAllowedOnElement(vNode, 'combobox'),
+        type !== 'image'
+      );
+    });
+  }
+
   it('returns true for HEADER with role none', () => {
     const node = document.createElement('header');
     const role = 'none';
@@ -135,6 +165,49 @@ describe('aria.isAriaRoleAllowedOnElement', () => {
     node.setAttribute('role', role);
     flatTreeSetup(node);
     assert.isTrue(axe.commons.aria.isAriaRoleAllowedOnElement(node, role));
+  });
+
+  describe('LI', () => {
+    const { queryFixture } = axe.testUtils;
+    const { isAriaRoleAllowedOnElement } = axe.commons.aria;
+
+    for (const [open, close] of [
+      ['<ul role="presentation">', '</ul>'],
+      ['<ul role="none">', '</ul>'],
+      ['<ol role="tablist">', '</ol>'],
+      ['<menu role="group">', '</menu>'],
+      ['<article>', '</article>']
+    ]) {
+      it(`allows any role inside ${open}`, () => {
+        const vNode = queryFixture(
+          `${open}<li id="target" role="tabpanel"></li>${close}`
+        );
+        assert.isTrue(isAriaRoleAllowedOnElement(vNode, 'tabpanel'));
+      });
+    }
+
+    for (const [open, close] of [
+      ['<ul>', '</ul>'],
+      ['<ol>', '</ol>'],
+      ['<menu>', '</menu>'],
+      ['<ul role="none" tabindex="0">', '</ul>'],
+      ['<div role="list">', '</div>']
+    ]) {
+      it(`does not allow any role inside ${open}`, () => {
+        const vNode = queryFixture(
+          `${open}<li id="target" role="tabpanel"></li>${close}`
+        );
+        assert.isFalse(isAriaRoleAllowedOnElement(vNode, 'tabpanel'));
+      });
+    }
+
+    it('does not allow any role when the parent is not known', () => {
+      const vNode = new axe.SerialVirtualNode({
+        nodeName: 'li',
+        attributes: { role: 'tabpanel' }
+      });
+      assert.isFalse(isAriaRoleAllowedOnElement(vNode, 'tabpanel'));
+    });
   });
 
   it('returns true for H1 with role tab', () => {

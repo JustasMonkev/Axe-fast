@@ -13,6 +13,7 @@
     ["#presentation"],
     ["#none"],
     ["#menuitem"],
-    ["#internal"]
+    ["#internal"],
+    ["#owned"]
   ]
 }

@@ -12,7 +12,9 @@ describe('dom.visibility-methods', () => {
     overflowHidden,
     clipHidden,
     areaHidden,
-    detailsHidden
+    detailsHidden,
+    selectButtonHidden,
+    selectButtonInert
   } = axe._thisWillBeDeletedDoNotUse.commons.dom;
   const contentVisibilitySupported = CSS.supports('content-visibility: hidden');
 
@@ -159,6 +161,37 @@ describe('dom.visibility-methods', () => {
         ></testutils-element>`
       );
       assert.isTrue(ariaHidden(vNode));
+    });
+
+    it('should return false for html and body of the top-level page', () => {
+      for (const root of [document.documentElement, document.body]) {
+        root.setAttribute('aria-hidden', 'true');
+        try {
+          assert.isFalse(ariaHidden(new axe.VirtualNode(root)), root.localName);
+        } finally {
+          root.removeAttribute('aria-hidden');
+        }
+      }
+    });
+
+    it('should return false for html and body without a DOM element', () => {
+      for (const nodeName of ['html', 'body']) {
+        const vNode = new axe.SerialVirtualNode({
+          nodeName,
+          attributes: { 'aria-hidden': 'true' }
+        });
+        assert.isFalse(ariaHidden(vNode), nodeName);
+      }
+    });
+
+    it('should return true for html and body of a frame', () => {
+      const iframe = document.createElement('iframe');
+      document.querySelector('#fixture').appendChild(iframe);
+      const { documentElement, body } = iframe.contentDocument;
+      for (const root of [documentElement, body]) {
+        root.setAttribute('aria-hidden', 'true');
+        assert.isTrue(ariaHidden(new axe.VirtualNode(root)), root.localName);
+      }
     });
   });
 
@@ -631,6 +664,125 @@ describe('dom.visibility-methods', () => {
       `);
 
       assert.isFalse(detailsHidden(vNode));
+    });
+  });
+
+  describe('selectButtonHidden and selectButtonInert', () => {
+    let select;
+    let button;
+    let appearanceStub;
+
+    beforeEach(() => {
+      select = document.createElement('select');
+      button = document.createElement('button');
+      button.id = 'target';
+      select.appendChild(button);
+      appearanceStub = undefined;
+    });
+
+    afterEach(() => {
+      appearanceStub?.restore();
+    });
+
+    function setup(appearance) {
+      const vNode = queryFixture(select);
+      const selectVNode = axe.utils.getNodeFromTree(select);
+      appearanceStub = sinon.stub(selectVNode, 'getComputedStylePropertyValue');
+      appearanceStub.withArgs('appearance').returns(appearance);
+      return vNode;
+    }
+
+    it('should be neither for a button outside a select', () => {
+      const vNode = queryFixture('<button id="target"></button>');
+      assert.isFalse(selectButtonHidden(vNode));
+      assert.isFalse(selectButtonInert(vNode));
+    });
+
+    it('should be neither for a button without a virtual parent', () => {
+      const vNode = new axe.VirtualNode(button);
+      assert.isFalse(selectButtonHidden(vNode));
+      assert.isFalse(selectButtonInert(vNode));
+    });
+
+    it('should be neither for the select itself', () => {
+      select.id = 'target';
+      button.removeAttribute('id');
+      const vNode = setup('auto');
+      assert.isFalse(selectButtonHidden(vNode));
+      assert.isFalse(selectButtonInert(vNode));
+    });
+
+    it('should be neither for a non-button child of a select', () => {
+      button.removeAttribute('id');
+      const span = document.createElement('span');
+      span.id = 'target';
+      select.appendChild(span);
+      const vNode = setup('auto');
+      assert.isFalse(selectButtonHidden(vNode));
+      assert.isFalse(selectButtonInert(vNode));
+    });
+
+    ['auto', 'none', ''].forEach(appearance => {
+      it(`should be hidden for a button in a select with appearance "${appearance}"`, () => {
+        const vNode = setup(appearance);
+        assert.isTrue(selectButtonHidden(vNode));
+        assert.isFalse(selectButtonInert(vNode));
+      });
+    });
+
+    it('should be hidden for a later button in a native select', () => {
+      select.insertBefore(document.createElement('button'), button);
+      const vNode = setup('auto');
+      assert.isTrue(selectButtonHidden(vNode));
+      assert.isFalse(selectButtonInert(vNode));
+    });
+
+    it('should be hidden for a wrapped button in a native select', () => {
+      const span = document.createElement('span');
+      span.appendChild(button);
+      select.appendChild(span);
+      const vNode = setup('auto');
+      assert.isTrue(selectButtonHidden(vNode));
+      assert.isFalse(selectButtonInert(vNode));
+    });
+
+    it('should be inert, not hidden, for the first direct button in a base-select', () => {
+      const vNode = setup('base-select');
+      assert.isFalse(selectButtonHidden(vNode));
+      assert.isTrue(selectButtonInert(vNode));
+    });
+
+    it('should be neither for a later direct button in a base-select', () => {
+      select.insertBefore(document.createElement('button'), button);
+      const vNode = setup('base-select');
+      assert.isFalse(selectButtonHidden(vNode));
+      assert.isFalse(selectButtonInert(vNode));
+    });
+
+    it('should be neither for a wrapped button in a base-select', () => {
+      const span = document.createElement('span');
+      span.appendChild(button);
+      select.appendChild(span);
+      const vNode = setup('base-select');
+      assert.isFalse(selectButtonHidden(vNode));
+      assert.isFalse(selectButtonInert(vNode));
+    });
+
+    it('should be inert, not hidden, for the first direct button after text and another element', () => {
+      select.insertBefore(document.createTextNode('Select a value'), button);
+      select.insertBefore(document.createElement('option'), button);
+      const vNode = setup('base-select');
+      assert.isFalse(selectButtonHidden(vNode));
+      assert.isTrue(selectButtonInert(vNode));
+    });
+
+    it('should be inert, not hidden, for the first direct button after a wrapped button', () => {
+      const span = document.createElement('span');
+      span.appendChild(document.createElement('button'));
+      select.insertBefore(span, button);
+      const vNode = setup('base-select');
+      assert.isFalse(selectButtonHidden(vNode));
+      assert.isTrue(selectButtonInert(vNode));
     });
   });
 });

@@ -39,6 +39,27 @@ describe('dom.isVisibleToScreenReaders', () => {
     assert.isTrue(actual);
   });
 
+  for (const root of [document.documentElement, document.body]) {
+    it(`should ignore aria-hidden on ${root.localName}`, () => {
+      root.setAttribute('aria-hidden', 'true');
+      try {
+        fixture.innerHTML = html`
+          <p id="visible">Visible</p>
+          <div aria-hidden="true"><p id="hidden">Hidden</p></div>
+        `;
+        axe.testUtils.flatTreeSetup(document.documentElement);
+        assert.isTrue(
+          isVisibleToScreenReaders(fixture.querySelector('#visible'))
+        );
+        assert.isFalse(
+          isVisibleToScreenReaders(fixture.querySelector('#hidden'))
+        );
+      } finally {
+        root.removeAttribute('aria-hidden');
+      }
+    });
+  }
+
   it('should return true for visible element', () => {
     const vNode = queryFixture('<div id="target">Visible</div>');
     assert.isTrue(isVisibleToScreenReaders(vNode));
@@ -59,6 +80,78 @@ describe('dom.isVisibleToScreenReaders', () => {
       '<div id="target" aria-hidden="true">Hidden from screen readers</div>'
     );
     assert.isFalse(isVisibleToScreenReaders(vNode));
+  });
+
+  describe('aria-owns', () => {
+    it('should return true if a visible element owns an element in an aria-hidden parent', () => {
+      const vNode = queryFixture(html`
+        <ul aria-owns="target"></ul>
+        <div aria-hidden="true"><li id="target">Hello world</li></div>
+      `);
+      assert.isTrue(isVisibleToScreenReaders(vNode));
+      assert.isFalse(isVisibleToScreenReaders(vNode.parent));
+    });
+
+    it('should return true for a descendant of the owned element', () => {
+      const vNode = queryFixture(html`
+        <div aria-hidden="true">
+          <div id="owned"><b id="target">Hello world</b></div>
+        </div>
+        <div aria-owns="other owned"></div>
+      `);
+      assert.isTrue(isVisibleToScreenReaders(vNode));
+    });
+
+    it('should return true if the owner is owned out of an aria-hidden parent itself', () => {
+      const vNode = queryFixture(html`
+        <div aria-owns="owner"></div>
+        <div aria-hidden="true"><div id="owner" aria-owns="target"></div></div>
+        <div aria-hidden="true"><div id="target">Hello world</div></div>
+      `);
+      assert.isTrue(isVisibleToScreenReaders(vNode));
+    });
+
+    it('should return true in a shadow tree', () => {
+      fixture.innerHTML = '<div id="host"></div>';
+      const root = fixture.firstChild.attachShadow({ mode: 'open' });
+      root.innerHTML = html`
+        <div aria-owns="target"></div>
+        <div aria-hidden="true"><div id="target">Hello world</div></div>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      assert.isTrue(isVisibleToScreenReaders(root.querySelector('#target')));
+    });
+
+    it('should return true for an owned element of a visible parent if the owner is hidden', () => {
+      const vNode = queryFixture(html`
+        <div hidden aria-owns="target"></div>
+        <div id="target">Hello world</div>
+      `);
+      assert.isTrue(isVisibleToScreenReaders(vNode));
+    });
+
+    for (const [name, content] of Object.entries({
+      'the owned element has aria-hidden':
+        '<div aria-owns="target"></div><div id="target" aria-hidden="true"></div>',
+      'an ancestor is hidden for everyone':
+        '<div aria-owns="target"></div><div hidden><div aria-hidden="true"><div id="target"></div></div></div>',
+      'an ancestor is inert':
+        '<div aria-owns="target"></div><div inert><div aria-hidden="true"><div id="target"></div></div></div>',
+      'the owner has aria-hidden':
+        '<div aria-owns="target" aria-hidden="true"></div><div aria-hidden="true"><div id="target"></div></div>',
+      'the owner is hidden for everyone':
+        '<div aria-owns="target" hidden></div><div aria-hidden="true"><div id="target"></div></div>',
+      'the owner cannot have children':
+        '<input aria-owns="target"><div role="img" aria-owns="target"></div><div aria-hidden="true"><div id="target"></div></div>',
+      'the owner is inside the owned element':
+        '<div aria-hidden="true"><div id="target"><div aria-owns="target"></div></div></div>',
+      'elements own each other':
+        '<div aria-hidden="true"><div id="target" aria-owns="other"></div><div id="other" aria-owns="target"></div></div>'
+    })) {
+      it(`should return false if ${name}`, () => {
+        assert.isFalse(isVisibleToScreenReaders(queryFixture(content)));
+      });
+    }
   });
 
   it('should return false if `inert` is set', () => {

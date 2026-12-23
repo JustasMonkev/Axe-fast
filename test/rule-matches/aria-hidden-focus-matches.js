@@ -13,10 +13,28 @@ describe('aria-hidden-focus-matches', () => {
   });
 
   it('returns true if no parent has aria-hidden', () => {
-    const vNode = queryFixture(html` <div id="target"></div> `);
+    const vNode = queryFixture(html`
+      <div id="target" aria-hidden="true"></div>
+    `);
     const actual = rule.matches(vNode.actualNode, vNode);
     assert.isTrue(actual);
   });
+
+  for (const root of [document.documentElement, document.body]) {
+    it(`ignores aria-hidden on the top-level ${root.localName}`, () => {
+      root.setAttribute('aria-hidden', 'true');
+      try {
+        document.querySelector('#fixture').innerHTML =
+          '<div id="target" aria-hidden="true"></div>';
+        axe.testUtils.flatTreeSetup(document.documentElement);
+        const target = document.getElementById('target');
+        assert.isFalse(rule.matches(root, axe.utils.getNodeFromTree(root)));
+        assert.isTrue(rule.matches(target, axe.utils.getNodeFromTree(target)));
+      } finally {
+        root.removeAttribute('aria-hidden');
+      }
+    });
+  }
 
   it('returns false if a parent has aria-hidden', () => {
     const vNode = queryFixture(html`
@@ -45,6 +63,42 @@ describe('aria-hidden-focus-matches', () => {
       <div aria-hidden="true">
         <div aria-hidden="true">
           <button id="target">btn</button>
+        </div>
+      </div>
+    `);
+    const actual = rule.matches(vNode.actualNode, vNode);
+    assert.isFalse(actual);
+  });
+
+  it('returns true if the only aria-hidden ancestor is uppercase', () => {
+    const vNode = queryFixture(html`
+      <div aria-hidden="TRUE">
+        <div id="target" aria-hidden="true">
+          <button>btn</button>
+        </div>
+      </div>
+    `);
+    const actual = rule.matches(vNode.actualNode, vNode);
+    assert.isTrue(actual);
+  });
+
+  it('returns true if the only aria-hidden ancestor has surrounding whitespace', () => {
+    const vNode = queryFixture(html`
+      <div aria-hidden=" true ">
+        <div id="target" aria-hidden="true">
+          <button>btn</button>
+        </div>
+      </div>
+    `);
+    const actual = rule.matches(vNode.actualNode, vNode);
+    assert.isTrue(actual);
+  });
+
+  it('returns false if an exact aria-hidden ancestor sits above an uppercase one', () => {
+    const vNode = queryFixture(html`
+      <div aria-hidden="true">
+        <div aria-hidden="TRUE">
+          <div id="target" aria-hidden="true"></div>
         </div>
       </div>
     `);

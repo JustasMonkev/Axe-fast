@@ -13,6 +13,33 @@ describe('aria-allowed-attr virtual-rule', () => {
     assert.lengthOf(results.incomplete, 0);
   });
 
+  for (const nodeName of ['button', 'selectedcontent']) {
+    it(`should fail for ${nodeName} in the button part of a select`, () => {
+      const select = new axe.SerialVirtualNode({ nodeName: 'select' });
+      const button = new axe.SerialVirtualNode({
+        nodeName: 'button',
+        attributes: { 'aria-label': 'Fruit' }
+      });
+      const content = new axe.SerialVirtualNode({
+        nodeName: 'selectedcontent',
+        attributes: { 'aria-label': 'Fruit' }
+      });
+      select.children = [button];
+      button.parent = select;
+      button.children = [content];
+      content.parent = button;
+
+      const results = axe.runVirtualRule(
+        'aria-allowed-attr',
+        nodeName === 'button' ? button : content
+      );
+
+      assert.lengthOf(results.passes, 0);
+      assert.lengthOf(results.violations, 1);
+      assert.lengthOf(results.incomplete, 0);
+    });
+  }
+
   it('should pass for allowed attributes', () => {
     const results = axe.runVirtualRule('aria-allowed-attr', {
       nodeName: 'div',

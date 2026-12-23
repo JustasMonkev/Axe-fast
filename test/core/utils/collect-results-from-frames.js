@@ -34,7 +34,6 @@ describe('axe.utils.collectResultsFromFrames', () => {
         'stuff',
         'morestuff',
         captureError(() => {
-          // Allow for a timer that fires slightly early
           assert.isAtLeast(performance.now() - start, 490);
           done();
         }, done),
@@ -60,7 +59,6 @@ describe('axe.utils.collectResultsFromFrames', () => {
         'stuff',
         'morestuff',
         captureError(() => {
-          // Allow for a timer that fires slightly late
           assert.isBelow(performance.now() - start, 400);
           done();
         }, done),

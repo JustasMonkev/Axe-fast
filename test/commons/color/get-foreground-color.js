@@ -84,7 +84,6 @@ describe('color.getForegroundColor', () => {
         </div>
       `).actualNode;
       const fgColor = getForegroundColor(target);
-      // brightness: 200, then half of it over black
       assertSameColor(fgColor, new Color(100, 100, 100), 1);
     });
 

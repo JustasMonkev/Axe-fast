@@ -4,8 +4,6 @@ describe('fake timers', () => {
   let clock;
 
   afterEach(() => {
-    // The integration test runner polls this page with setTimeout. Run any
-    // poll that was caught by the fake clock, so the runner does not stall.
     clock?.runAll();
     clock?.restore();
   });

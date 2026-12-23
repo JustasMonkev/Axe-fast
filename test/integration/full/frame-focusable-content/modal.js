@@ -41,7 +41,6 @@ describe('frame-focusable-content modal dialogs', () => {
 
   it('makes frames blocked by showModal() inapplicable', async () => {
     const dialog = fixture.querySelector('#first-modal');
-    // Keep only background frames so the rule has no applicable targets.
     dialog.querySelector('iframe').remove();
     dialog.showModal();
 

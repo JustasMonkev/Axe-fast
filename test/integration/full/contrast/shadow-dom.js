@@ -50,7 +50,6 @@ describe('color-contrast shadow dom test', () => {
   });
 
   describe('passes', () => {
-    // @see https://github.com/dequelabs/axe-core/issues/4468
     it('should find text slotted into a slot with a box', done => {
       axe.run(
         '#slotFixture',

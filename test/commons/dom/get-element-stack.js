@@ -1002,10 +1002,6 @@ describe('dom.getElementStack', () => {
   });
 
   describe('positioned floats', () => {
-    // CSS 2.1 Appendix E: step 5 only applies to non-positioned floats,
-    // positioned floats are painted with the positioned elements in step 8
-    // @see https://www.w3.org/TR/CSS2/zindex.html
-
     it('should sort a positioned float with its positioned ancestors', () => {
       fixture.innerHTML = html`
         <div id="1" style="position: relative;">
@@ -1430,7 +1426,6 @@ describe('dom.getElementStack', () => {
       const stack = getElementStack(target).map(
         node => node.id || node.nodeName
       );
-      // html is the root element, nothing is ever painted below it
       assert.deepEqual(stack, ['target', 'fixture', 'BODY', 'HTML']);
     });
   });

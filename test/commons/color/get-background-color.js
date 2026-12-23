@@ -64,7 +64,6 @@ describe('color.getBackgroundColor', () => {
       const target = fixture.querySelector('#target');
       axe.testUtils.flatTreeSetup(document.documentElement);
       const actual = axe.commons.color.getBackgroundColor(target, []);
-      // html sorted above body made this incomplete (bgOverlap)
       assertColorsClose(actual, new axe.commons.color.Color(255, 255, 255, 1));
     } finally {
       document.body.style.cssText = origBodyStyle;
@@ -613,8 +612,6 @@ describe('color.getBackgroundColor', () => {
   });
 
   describe('with multiline text over different elements', () => {
-    // each line of #target sits over a different column, but the
-    // footer hides the columns, so they don't affect the background
     function setup(footerStyle) {
       fixture.innerHTML = html`
         <div style="position: relative; display: flex; width: 400px">
@@ -1781,7 +1778,6 @@ describe('color.getBackgroundColor', () => {
   });
 
   it('finds colors for text slotted into a slot with a box', () => {
-    // @see https://github.com/dequelabs/axe-core/issues/4468
     fixture.innerHTML = '<span id="container">Slotted</span>';
     const container = fixture.querySelector('#container');
     const shadow = container.attachShadow({ mode: 'open' });

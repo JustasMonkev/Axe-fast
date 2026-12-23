@@ -166,13 +166,23 @@ describe('create-grid', () => {
       'content-visibility: auto',
       'view-transition-name: target',
       'will-change: transform, opacity',
-      'will-change: top, filter'
+      'will-change: top, filter',
+      'will-change: offset-path',
+      '-webkit-box-reflect: below',
+      'animation: create-grid-fade 1ms both'
     ];
     contextStyles.forEach(style => {
       it(`creates a stacking context for ${style}`, () => {
-        const vNode = queryFixture(
-          `<div id="target" style="${style}; height: 20px">Hello world</div>`
-        );
+        const vNode = queryFixture(html`
+          <style>
+            @keyframes create-grid-fade {
+              from {
+                opacity: 1;
+              }
+            }
+          </style>
+          <div id="target" style="${style}; height: 20px">Hello world</div>
+        `);
         createGrid();
         assert.equal(vNode._stackingOrder.at(-1).vNode, vNode);
       });

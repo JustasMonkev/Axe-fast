@@ -50,6 +50,27 @@ describe('text.subtreeText', () => {
         'Text'
       ],
       ['a single ideograph', '#target::before { content: "戻" }', '', '戻'],
+      ...[
+        ['two letters', 'OK'],
+        ['two composed letters', '\u00e9\u00e8'],
+        ['two decomposed letters', 'e\u0301e\u0300'],
+        ['two letters with an accent on the last', 'oe\u0301'],
+        ['two letters with several accents', 'e\u0323\u0302u\u0308\u0301'],
+        ['two numbers in keycaps', '1\u20e32\u20e3'],
+        ['a decomposed Hangul syllable', '\u110b\u1168'],
+        ['a Hindi letter with vowel signs', '\u0939\u093e\u0901'],
+        ['a Hindi conjunct', '\u0915\u094d\u0937'],
+        ['a Thai letter with a vowel sign', '\u0e14\u0e39'],
+        [
+          'a Thai letter with a tone mark and a vowel sign',
+          '\u0e17\u0e48\u0e35'
+        ]
+      ].map(([name, text]) => [
+        name,
+        `#target::before { content: "${text}" }`,
+        '',
+        text
+      ]),
       [
         'a descendant',
         '#target span::before { content: "Nested" }',
@@ -76,6 +97,24 @@ describe('text.subtreeText', () => {
       [
         'single letters next to each other',
         '#target::before { content: "U" } #target::after { content: "M" }'
+      ],
+      ...[
+        ['a composed accented letter', '\u00e9'],
+        ['a decomposed accented letter', 'e\u0301'],
+        ['a letter with several accents', 'x\u0323\u0302\u0301'],
+        ['a decomposed Greek letter', '\u03b1\u0345'],
+        ['a decomposed Arabic letter', '\u0627\u0653'],
+        ['an Arabic letter with a vowel mark', '\u0628\u064e'],
+        ['a Hebrew letter with points', '\u05e9\u05c1\u05bc'],
+        ['a decomposed kana letter', '\u304b\u3099'],
+        ['a Hindi letter with a nukta', '\u0915\u093c'],
+        ['a Thai letter with a tone mark', '\u0e01\u0e48'],
+        ['a number in a keycap', '1\ufe0f\u20e3'],
+        ['an emoji with a skin tone', '\u{1f44d}\u{1f3fd}']
+      ].map(([name, text]) => [name, `#target::before { content: "${text}" }`]),
+      [
+        'single accented letters next to each other',
+        '#target::before { content: "e\\301" } #target::after { content: "e\\301" }'
       ],
       ['invisible characters', '#target::before { content: "\\200b\\ad" }'],
       ['counters', '#target::before { content: counters(c, "a") }'],

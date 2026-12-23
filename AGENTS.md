@@ -68,7 +68,7 @@ Import limits, checked by `bun run eslint`:
 - **Icon fonts.** Do not cache `hasRealTextChildren` in `color-contrast-matches.js`. Icon font detection counts how often it is asked about each font.
 - **Hostile pages.** A form control named `attributes` hides the real DOM property of its form. Page scripts can replace built-ins: prototype.js replaces `Array.from`, and its version returns nothing for a `Set` or `Map`, so spread those instead. Where axe-core survives that, this code must too.
 - **Empty labels.** Some browsers give a form control an empty name when its only label is empty, and ignore its title, placeholder, value and content. `hasOnlyEmptyLabels` finds these controls. A custom element can have any value in its own `labels` property, so read `labels` only from native controls.
-- **CSS text.** Icon fonts also use normal letters, so one letter or symbol from `::before` or `::after` is never a name. It needs review.
+- **CSS text.** Icon fonts also use normal letters, so one letter or symbol from `::before` or `::after` is never a name. It needs review. An accent does not make it two letters, but a vowel sign, as in Hindi or Thai, does.
 - **Form-associated custom elements.** In an extension's isolated world `isFormAssociated` cannot see the element's definition. It then knows only the elements that have a captured label.
 - **Order in WebKit.** The stacking sort can compare elements in a way that has no single right order, so the answer depends on the input order. Do not change the order or the kind of array in `get-rect-stack.js` without `fuzz` in WebKit.
 - **jsdom.** Some versions treat `label[for="null"]` in their own way. That is why `get-explicit-labels.js` asks for it separately.

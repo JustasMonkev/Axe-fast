@@ -292,6 +292,29 @@ describe('color.getForegroundColor', () => {
     });
   });
 
+  it('does not blend opaque text with its own background inside a stacking context', () => {
+    const target = queryFixture(html`
+      <div style="position: relative; z-index: 1">
+        <button
+          id="target"
+          style="color: #fff; background-color: #345; opacity: 0.8"
+        >
+          Hello World
+        </button>
+      </div>
+    `).actualNode;
+    assertSameColor(getForegroundColor(target), new Color(255, 255, 255));
+  });
+
+  it('blends semi-transparent text with a background that fades with it', () => {
+    const target = queryFixture(html`
+      <div style="background-color: #000; opacity: 0.5">
+        <p id="target" style="color: rgb(255 255 255 / 50%)">Hello World</p>
+      </div>
+    `).actualNode;
+    assertSameColor(getForegroundColor(target), new Color(191, 191, 191), 1);
+  });
+
   it('blends with the color of the browser in a dark color scheme', () => {
     document.documentElement.style.colorScheme = 'dark';
     document.body.style.background = 'none';

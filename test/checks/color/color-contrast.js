@@ -2312,6 +2312,130 @@ x
       assert.equal(checkContext._data.bgColor, '#000000');
     });
 
+    it('should use the background of an ancestor that has no height until the section is rendered', async () => {
+      const params = await setup(html`
+        <div style="background: #000">
+          <section style="content-visibility: auto">
+            <p id="target" style="color: #eee">Text</p>
+          </section>
+        </div>
+      `);
+      assert.isTrue(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.bgColor, '#000000');
+    });
+
+    it('should not use the background of an ancestor that stays empty around a floated section', async () => {
+      const params = await setup(html`
+        <div style="background: #fff; height: 100px">
+          <div style="background: #000">
+            <section
+              style="content-visibility: auto; float: left; width: 300px"
+            >
+              <p id="target" style="color: #333">Text</p>
+            </section>
+          </div>
+        </div>
+      `);
+      assert.isTrue(contrastEvaluate.apply(checkContext, params));
+      assert.equal(checkContext._data.bgColor, '#ffffff');
+    });
+
+    it('should use the background of an ancestor around the floated sections it contains', async () => {
+      const float = html`<section
+        style="content-visibility: auto; float: left; width: 300px"
+      >
+        <p id="target" style="color: #eee">Text</p>
+      </section>`;
+      const bands = {
+        'flow-root': html`<div style="background: #000; display: flow-root">
+          ${float}
+        </div>`,
+        flex: html`<div style="background: #000; display: flex">${float}</div>`,
+        'clear: both': html`<div style="background: #000">
+          <div>${float}</div>
+          <div style="clear: both"></div>
+        </div>`,
+        '::after': html`<style>
+            #band::after {
+              content: '';
+              display: table;
+              clear: both;
+            }
+          </style>
+          <div id="band" style="background: #000">${float}</div>`
+      };
+      for (const [name, band] of Object.entries(bands)) {
+        const params = await setup(band);
+        assert.isTrue(contrastEvaluate.apply(checkContext, params), name);
+        assert.equal(checkContext._data.bgColor, '#000000', name);
+      }
+    });
+
+    const layerStyle = 'position: absolute; inset: 0; background: #fff';
+    const sectionStyle = 'content-visibility: auto; position: relative';
+    const text = html`<div style="position: relative">
+      <p>One</p>
+      <p id="target" style="color: #eee">Two</p>
+    </div>`;
+
+    it('should use the background of a layer that covers a section that is not rendered', async () => {
+      const layer = `<div style="${layerStyle}"></div>`;
+      const sections = {
+        'in the section': html`<div style="background: #000">
+          <section style="${sectionStyle}">${layer}${text}</section>
+        </div>`,
+        'next to the section': html`<div
+          style="background: #000; position: relative"
+        >
+          ${layer}
+          <section style="${sectionStyle}">${text}</section>
+        </div>`,
+        'in a layer': html`<div style="background: #000">
+          <section style="${sectionStyle}">
+            <div style="position: absolute; inset: 0">${layer}</div>
+            ${text}
+          </section>
+        </div>`,
+        'in a section with the wrong size': html`<div
+          style="background: #000; padding: 20px"
+        >
+          <section style="${sectionStyle}; contain-intrinsic-size: 10px 20px">
+            ${layer}${text}
+          </section>
+        </div>`
+      };
+      for (const [name, section] of Object.entries(sections)) {
+        const params = await setup(section);
+        assert.isFalse(contrastEvaluate.apply(checkContext, params), name);
+        assert.equal(checkContext._data.bgColor, '#ffffff', name);
+      }
+    });
+
+    it('should return undefined when a layer of such a section may cover the text', async () => {
+      const layers = {
+        elmPartiallyObscured: `<div style="${layerStyle}; height: 0; overflow: hidden">
+          <p>Closed</p>
+        </div>`,
+        imgNode: `<div style="position: absolute; inset: 0">
+          <img src="${tinyGifDataUri}" style="width: 100%; height: 100%">
+        </div>`,
+        outsideViewport: `<style>
+          #section::before { content: ''; ${layerStyle} }
+        </style>`
+      };
+      for (const [messageKey, layer] of Object.entries(layers)) {
+        const params = await setup(html`
+          <div style="background: #000">
+            <section id="section" style="${sectionStyle}">
+              ${layer}${text}
+            </section>
+          </div>
+        `);
+        assert.isUndefined(contrastEvaluate.apply(checkContext, params));
+        assert.equal(checkContext._data.messageKey, messageKey);
+      }
+    });
+
     it('should use the background of such a section when only nested content sticks out', async () => {
       const contents = {
         floated: html`<div>

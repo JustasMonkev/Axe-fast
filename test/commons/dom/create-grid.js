@@ -156,6 +156,69 @@ describe('create-grid', () => {
       createGrid();
       assert.lengthOf(vNode._stackingOrder, 2);
     });
+
+    const contextStyles = [
+      'translate: 1px',
+      'rotate: 1deg',
+      'scale: 1.1',
+      'backdrop-filter: blur(1px)',
+      'contain: layout style',
+      'content-visibility: auto',
+      'view-transition-name: target',
+      'will-change: transform, opacity',
+      'will-change: top, filter',
+      'will-change: offset-path',
+      '-webkit-box-reflect: below',
+      'animation: create-grid-fade 1ms both'
+    ];
+    contextStyles.forEach(style => {
+      it(`creates a stacking context for ${style}`, () => {
+        const vNode = queryFixture(html`
+          <style>
+            @keyframes create-grid-fade {
+              from {
+                opacity: 1;
+              }
+            }
+          </style>
+          <div id="target" style="${style}; height: 20px">Hello world</div>
+        `);
+        createGrid();
+        assert.equal(vNode._stackingOrder.at(-1).vNode, vNode);
+      });
+    });
+
+    it('does not create a stacking context for elements without a box', () => {
+      const vNode = queryFixture(html`
+        <div
+          style="display: contents; translate: 1px; opacity: 0.9; position: relative; will-change: transform"
+        >
+          <div id="target">Hello world</div>
+        </div>
+      `);
+      createGrid();
+      assert.isNull(vNode._stackingOrder.at(-1).vNode);
+    });
+
+    ['contain: size style', 'will-change: scroll-position, top'].forEach(
+      style => {
+        it(`does not create a stacking context for ${style}`, () => {
+          const vNode = queryFixture(
+            `<div id="target" style="${style}; height: 20px">Hello world</div>`
+          );
+          createGrid();
+          assert.isNull(vNode._stackingOrder.at(-1).vNode);
+        });
+      }
+    );
+
+    it('does not create a stacking context for transforms of inline text', () => {
+      const vNode = queryFixture(
+        '<span id="target" style="translate: 1px">Hello world</span>'
+      );
+      createGrid();
+      assert.isNull(vNode._stackingOrder.at(-1).vNode);
+    });
   });
 
   describe('hidden elements', () => {

@@ -114,4 +114,25 @@ describe('visually-sort', () => {
 
     assert.isAbove(visuallySort(vNodeA, vNodeB), 0);
   });
+
+  it('sorts a negative z-index between its stacking context and the other content', () => {
+    fixture.innerHTML = html`
+      <section id="context" style="isolation: isolate">
+        <div id="negative" style="position: relative; z-index: -1">Text</div>
+        <div id="content">Text</div>
+      </section>
+    `;
+    axe.teardown();
+    root = axe.setup(fixture);
+    const [context, negative, content] = [
+      '#context',
+      '#negative',
+      '#content'
+    ].map(selector => queryDom(root, selector)[0]);
+
+    assert.isAbove(visuallySort(context, negative), 0);
+    assert.isBelow(visuallySort(negative, context), 0);
+    assert.isAbove(visuallySort(negative, content), 0);
+    assert.isBelow(visuallySort(content, negative), 0);
+  });
 });

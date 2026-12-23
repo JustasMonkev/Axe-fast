@@ -95,6 +95,36 @@ describe('landmark-is-unique', () => {
       hashes.forEach(hash => assert.isString(hash));
     });
 
+    it('is different when other parts of the same content are hidden', () => {
+      const hashes = getHashes(
+        [
+          ['', ''],
+          ['display: none', ''],
+          ['', 'display: none'],
+          ['visibility: hidden', 'visibility: visible'],
+          ['content-visibility: hidden', '']
+        ]
+          .map(
+            ([outer, inner]) =>
+              `<nav aria-label="Pages"><a href="#1">1</a><p style="${outer}">Go to <a href="#2" style="${inner}">2</a></p></nav>`
+          )
+          .join('')
+      );
+      assert.lengthOf(hashes, 5);
+      assert.equal(new Set(hashes).size, 5);
+      hashes.forEach(hash => assert.isString(hash));
+    });
+
+    it('is the same when the same parts are hidden', () => {
+      const hashes = getHashes(
+        '<style>.hide { display: none }</style>' +
+          '<nav aria-label="Pages"><a href="#1">1</a><a href="#2" class="hide">2</a></nav>' +
+          '<nav aria-label="Pages"><a href="#1">1</a><a href="#2" style="display: none">2</a></nav>'
+      );
+      assert.isString(hashes[0]);
+      assert.equal(hashes[0], hashes[1]);
+    });
+
     it('is not set when no other navigation has the same name', () => {
       const hashes = getHashes(
         '<nav aria-label="Pages"><a href="#1">1</a></nav>' +
@@ -109,6 +139,7 @@ describe('landmark-is-unique', () => {
       '1',
       '<a>1</a>',
       '<a href="#">1</a>',
+      '<a href="#1" style="display: none">1</a>',
       '<a href="javascript:next()">1</a>',
       '<a href="#1" role="button">1</a>',
       '<a href="#1">1</a><button>Next</button>',

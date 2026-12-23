@@ -1405,6 +1405,41 @@ x
         });
       });
 
+      it('should look past elements without a box between the grid and the item', () => {
+        [
+          ['.foo:before', '1 / 1', undefined],
+          ['.wrapper:before', '1 / 1', undefined],
+          ['.foo:before', '1 / 2', false],
+          ['.wrapper:before', '1 / 2', false]
+        ].forEach(([pseudo, itemArea, expected]) => {
+          const params = checkSetup(html`
+            <style>
+              .foo {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+              }
+              .wrapper {
+                display: contents;
+              }
+              ${pseudo} {
+                content: '';
+                background: #024;
+                grid-area: 1 / 1;
+              }
+            </style>
+            <div class="foo">
+              <div class="wrapper">
+                <p id="target" style="color: #ddd; grid-area: ${itemArea}">
+                  Content
+                </p>
+              </div>
+            </div>
+          `);
+          const actual = contrastEvaluate.apply(checkContext, params);
+          assert.equal(actual, expected, `${pseudo} ${itemArea}`);
+        });
+      });
+
       it('should not return undefined if the item has no set place', () => {
         const params = setup('grid-area: 1 / 1', '');
         assert.isFalse(contrastEvaluate.apply(checkContext, params));

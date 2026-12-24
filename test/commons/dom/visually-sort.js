@@ -153,4 +153,39 @@ describe('visually-sort', () => {
     assert.isBelow(visuallySort(text, rect), 0);
     assert.isAbove(visuallySort(rect, text), 0);
   });
+
+  it('sorts a node and its ancestors like their stacking orders do', () => {
+    fixture.innerHTML = html`
+      <section id="context" style="isolation: isolate">
+        <div id="float" style="float: left"><b id="floated">Text</b></div>
+        <div id="parent" style="background: #fff">
+          <p id="behind" style="position: relative; z-index: -1">
+            <b id="behind-text">Text</b>
+          </p>
+          <p style="display: contents"><b id="contents-text">Text</b></p>
+          <p style="position: relative; z-index: 5">
+            <b id="above-text">Text</b>
+          </p>
+        </div>
+      </section>
+    `;
+    axe.teardown();
+    root = axe.setup(fixture);
+    [
+      ['#floated', '#float'],
+      ['#floated', '#context'],
+      ['#parent', '#behind'],
+      ['#parent', '#behind-text'],
+      ['#behind-text', '#behind'],
+      ['#behind-text', '#context'],
+      ['#contents-text', '#parent'],
+      ['#above-text', '#parent'],
+      ['#above-text', '#context']
+    ].forEach(([above, below]) => {
+      const vNodeA = queryDom(root, above)[0];
+      const vNodeB = queryDom(root, below)[0];
+      assert.isBelow(visuallySort(vNodeA, vNodeB), 0, `${above}, ${below}`);
+      assert.isAbove(visuallySort(vNodeB, vNodeA), 0, `${below}, ${above}`);
+    });
+  });
 });

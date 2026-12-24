@@ -22,6 +22,31 @@ describe('dom.hasSameDestination', () => {
     assert.isTrue(hasSameDestination(a, b));
   });
 
+  it('reads the address of a link once in a run', () => {
+    const [a, b] = getAnchors('/x', '/y');
+    const spy = sinon.spy(b, 'attr');
+    axe._cache.set('isRunning', true);
+    assert.isFalse(hasSameDestination(a, b));
+    const { callCount } = spy;
+    assert.isAbove(callCount, 0);
+    assert.isFalse(hasSameDestination(a, b));
+    assert.equal(spy.callCount, callCount);
+
+    axe._cache.set('isRunning', false);
+    b.actualNode.setAttribute('href', '/x');
+    assert.isTrue(hasSameDestination(a, b));
+  });
+
+  it('reads a changed href again outside of a run', () => {
+    const [a, b] = getAnchors('/x');
+    assert.isTrue(hasSameDestination(a, b));
+
+    const [changedA, changedB] = getAnchors('/x', '/y');
+    assert.isFalse(hasSameDestination(changedA, changedB));
+    changedB.actualNode.href = '/x';
+    assert.isTrue(hasSameDestination(changedA, changedB));
+  });
+
   it('returns true for a relative and an absolute href to the same URL', () => {
     const [a, b] = getAnchors('/x', `${location.origin}/x`);
     assert.isTrue(hasSameDestination(a, b));

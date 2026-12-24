@@ -13,6 +13,13 @@ describe('axe.utils.processMessage', () => {
     axe._audit = original;
   });
 
+  it('should replace the same properties in each message', () => {
+    const message = '${data.one} ${data.two} ${data.one}';
+    const { processMessage } = axe.utils;
+    assert.equal(processMessage(message, { one: 1, two: 2 }), '1 2 1');
+    assert.equal(processMessage(message, { two: 'b', one: 'a' }), 'a b a');
+  });
+
   it('should replace a ${data}', () => {
     const message = 'Hello ${data}';
     const output = axe.utils.processMessage(message, 'World!');

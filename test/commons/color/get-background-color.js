@@ -2513,4 +2513,176 @@ describe('color.getBackgroundColor', () => {
     assert.isNull(axe.commons.color.getBackgroundColor(target));
     assert.equal(axe.commons.color.incompleteData.get('bgColor'), 'bgOverlap');
   });
+
+  describe('of a text with only ancestors behind it', () => {
+    const { incompleteData, getBackgroundColor } = axe.commons.color;
+
+    const image = 'background-image: linear-gradient(red, red)';
+    const cases = {
+      'uses the nearest opaque ancestor': [
+        `<div style="background: #123">
+           <div id="a" style="background: #fed"><p id="target">Text</p></div>
+         </div>`,
+        { color: '#ffeedd', bgElms: ['a'], isPlain: true }
+      ],
+      'uses the background of the element itself': [
+        `<div style="background: #123">
+           <p id="target" style="background: #fed">Text</p>
+         </div>`,
+        { color: '#ffeedd', bgElms: ['target'], isPlain: true }
+      ],
+      'blends one transparent background with the opaque one below it': [
+        `<div id="a" style="background: #123">
+           <div id="b" style="background: rgb(255 255 255 / 0.5)">
+             <p id="target">Text</p>
+           </div>
+         </div>`,
+        { color: '#889199', bgElms: ['b', 'a'], isPlain: true }
+      ],
+      'blends two transparent backgrounds': [
+        `<div id="a" style="background: #123">
+           <div id="b" style="background: rgb(255 255 255 / 0.5)">
+             <p id="target" style="background: rgb(0 0 0 / 0.5)">Text</p>
+           </div>
+         </div>`,
+        { color: '#44494d', bgElms: ['target', 'b', 'a'], isPlain: false }
+      ],
+      'returns null for an image below a transparent background': [
+        `<div id="a" style="${image}">
+           <div id="b" style="background: rgb(255 255 255 / 0.5)">
+             <p id="target">Text</p>
+           </div>
+         </div>`,
+        { color: null, bgElms: ['b', 'a'], reason: 'bgGradient' }
+      ],
+      'ignores an image below an opaque background': [
+        `<div style="${image}">
+           <div id="a" style="background: #fed"><p id="target">Text</p></div>
+         </div>`,
+        { color: '#ffeedd', bgElms: ['a'], isPlain: true }
+      ],
+      'finds a sibling between the text and its ancestor': [
+        `<div style="background: #123; position: relative">
+           <div id="a" style="position: absolute; inset: 0; background: #fed"></div>
+           <p id="target" style="position: relative">Text</p>
+         </div>`,
+        { color: '#ffeedd', bgElms: ['a'], isPlain: false }
+      ],
+      'finds an ancestor that a negative z-index pulls below another one': [
+        `<section style="isolation: isolate; background: #123">
+           <div id="a" style="background: #fed">
+             <div style="position: relative; z-index: -1">
+               <p id="target">Text</p>
+             </div>
+           </div>
+         </section>`,
+        { color: null, bgElms: ['a'], reason: 'bgOverlap' }
+      ],
+      'returns null when the text is partly outside of the background': [
+        `<div style="background: #123">
+           <div id="a" style="background: #fed; height: 20px; width: 60px">
+             <p id="target" style="margin: 0; width: 60px; white-space: nowrap">
+               ${'Text '.repeat(3)}
+             </p>
+           </div>
+         </div>`,
+        { color: null, bgElms: ['a'], reason: 'elmPartiallyObscured' }
+      ],
+      'ignores a negative z-index of an element that is not positioned': [
+        `<div style="background: #fff">
+           <div id="a" style="background: #123; z-index: -1">
+             <p id="target">Text</p>
+           </div>
+         </div>`,
+        { color: '#112233', bgElms: ['a'], isPlain: true }
+      ],
+      'does not treat a flex item with a negative z-index as plain': [
+        `<div style="background: #fff; display: flex">
+           <div style="background: #123; z-index: -1">
+             <p id="target">Text</p>
+           </div>
+         </div>`,
+        { color: null, reason: 'bgOverlap', isPlain: false }
+      ],
+      'does not treat a positioned element with a negative z-index as plain': [
+        `<div style="background: #fff; position: relative">
+           <div style="background: #123; position: relative; z-index: -1">
+             <p id="target">Text</p>
+           </div>
+         </div>`,
+        { color: null, reason: 'bgOverlap', isPlain: false }
+      ],
+      'applies the opacity of an ancestor': [
+        `<div style="background: #fff">
+           <div id="a" style="background: #000; opacity: 0.5">
+             <p id="target">Text</p>
+           </div>
+         </div>`,
+        { color: '#808080', isPlain: false }
+      ]
+    };
+
+    Object.entries(cases).forEach(([title, [content, expected]]) => {
+      [document.documentElement, fixture].forEach(root => {
+        it(`${title} (in the tree of ${root.id || root.localName})`, () => {
+          fixture.innerHTML = content;
+          axe.setup(root);
+          const target = fixture.querySelector('#target');
+          const bgElms = [];
+          const color = getBackgroundColor(target, bgElms);
+
+          assert.equal(color?.toHexString() ?? null, expected.color);
+          if (expected.reason) {
+            assert.equal(incompleteData.get('bgColor'), expected.reason);
+          }
+          if (expected.bgElms) {
+            assert.deepEqual(
+              bgElms.map(({ id }) => id),
+              expected.bgElms
+            );
+          }
+          if ('isPlain' in expected && root !== fixture) {
+            const vNode = axe.utils.getNodeFromTree(target);
+            assert.equal(!!vNode._hasPlainBackdrop, expected.isPlain);
+          }
+        });
+      });
+    });
+
+    it('returns a color of its own for each text', () => {
+      fixture.innerHTML = html`
+        <div style="background: #fed">
+          <p id="first">Text</p>
+          <p id="second">Text</p>
+        </div>
+      `;
+      axe.setup(document.documentElement);
+      const [first, second] = fixture.querySelectorAll('p');
+      getBackgroundColor(first).red = 0;
+      assert.equal(getBackgroundColor(second).toHexString(), '#ffeedd');
+    });
+
+    it('uses the canvas when nothing is painted', () => {
+      document.body.style.background = 'none';
+      document.documentElement.style.background = 'none';
+      fixture.innerHTML = '<p id="target">Text</p>';
+      axe.setup(document.documentElement);
+      const target = fixture.querySelector('#target');
+      const bgElms = [];
+      const color = getBackgroundColor(target, bgElms);
+      assert.equal(color.toHexString(), '#ffffff');
+      assert.isTrue(bgElms.every(elm => !elm.closest('#fixture')));
+    });
+
+    it('uses the background of a root without a size', () => {
+      const { body, documentElement: root } = document;
+      body.style.cssText = 'background: none; width: 200px';
+      root.style.cssText = 'background: #f00; width: 0';
+      fixture.innerHTML = '<p id="target">Text</p>';
+      axe.setup(root);
+      const color = getBackgroundColor(fixture.querySelector('#target'));
+      body.style.width = root.style.width = '';
+      assert.equal(color.toHexString(), '#ff0000');
+    });
+  });
 });

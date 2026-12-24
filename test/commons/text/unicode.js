@@ -124,6 +124,23 @@ describe('text.hasUnicode', () => {
       });
       assert.isTrue(actual);
     });
+
+    it('returns true for each emoji of one character', () => {
+      for (let i = 0; i <= 0xffff; i++) {
+        const char = String.fromCharCode(i);
+        assert.equal(
+          axe.commons.text.hasUnicode(char, { emoji: true }),
+          axe.imports.emojiRegexText().test(char),
+          `character ${i.toString(16)}`
+        );
+      }
+    });
+
+    it('returns true for emoji that start with an ASCII character', () => {
+      const options = { emoji: true };
+      assert.isTrue(axe.commons.text.hasUnicode('press 1\u20E3', options));
+      assert.isTrue(axe.commons.text.hasUnicode('#\uFE0F\u20E3', options));
+    });
   });
 
   describe('text.hasUnicode, characters of type punctuations', () => {

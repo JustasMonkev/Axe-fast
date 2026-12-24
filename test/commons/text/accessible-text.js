@@ -15,6 +15,34 @@ describe('text.accessibleTextVirtual', () => {
     assert.equal(accessibleText(target), '');
   });
 
+  it('keeps the name of an element only during a run', () => {
+    const { accessibleTextVirtual } = axe.commons.text;
+    const vNode = axe.testUtils.queryFixture(
+      '<button id="target" aria-label="One"></button>'
+    );
+    assert.equal(accessibleTextVirtual(vNode), 'One');
+    vNode.actualNode.setAttribute('aria-label', 'Two');
+    assert.equal(accessibleTextVirtual(vNode), 'Two');
+    axe._cache.set('isRunning', true);
+    assert.equal(accessibleTextVirtual(vNode), 'Two');
+    vNode.actualNode.setAttribute('aria-label', 'Three');
+    assert.equal(accessibleTextVirtual(vNode), 'Two');
+    assert.equal(accessibleTextVirtual(vNode, {}), 'Three');
+  });
+
+  it('finds references that the grid adds to the tree during a run', () => {
+    const { accessibleTextVirtual } = axe.commons.text;
+    fixture.innerHTML =
+      '<div id="host"><img id="ref" alt="Name"></div><i aria-labelledby="ref"></i>';
+    fixture.querySelector('#host').attachShadow({ mode: 'open' });
+    axe.testUtils.flatTreeSetup(fixture);
+    const vNode = axe.utils.querySelectorAll(axe._tree, 'i')[0];
+    axe._cache.set('isRunning', true);
+    assert.equal(accessibleTextVirtual(vNode), '');
+    axe.commons.dom.createGrid();
+    assert.equal(accessibleTextVirtual(vNode), 'Name');
+  });
+
   it('should match the first example from the ARIA spec', () => {
     fixture.innerHTML = html`
       <ul role="menubar">

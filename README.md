@@ -32,16 +32,18 @@ The override also replaces the axe-core version the tool asked for, so its resul
 
 ## Speed
 
-Time of one `axe.run()` with all WCAG rules, on saved copies of real pages (Chromium, Apple silicon Mac, middle of 3 runs):
+Time of one `axe.run()` with all WCAG rules, on saved copies of real pages (Chromium, Apple silicon Mac, middle of 5 runs):
 
 | Page            | axe-core | fast-axe-core |
 | --------------- | -------: | ------------: |
-| GitHub          |  3188 ms |       1730 ms |
-| npm docs        |  1981 ms |       1196 ms |
-| Wikipedia table |   699 ms |        381 ms |
-| WCAG            |   511 ms |        353 ms |
-| MDN             |   258 ms |        163 ms |
-| GOV.UK          |    58 ms |         45 ms |
+| GitHub          |  3011 ms |        632 ms |
+| npm docs        |  1896 ms |        459 ms |
+| Wikipedia table |   636 ms |        159 ms |
+| WCAG            |   454 ms |        152 ms |
+| MDN             |   244 ms |         87 ms |
+| GOV.UK          |    56 ms |         31 ms |
+
+With default settings, which also run best practices and list everything that passes, the GitHub page takes 944 ms instead of 3111 ms.
 
 Loading the script into a page takes about 20 ms instead of 38 ms.
 

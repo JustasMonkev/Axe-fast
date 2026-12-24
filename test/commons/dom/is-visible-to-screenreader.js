@@ -27,6 +27,17 @@ describe('dom.isVisibleToScreenReaders', () => {
     assert.isFalse(isVisibleToScreenReaders(el));
   });
 
+  it('does not find an owner for an element that the grid adds after the first question', () => {
+    fixture.innerHTML =
+      '<div id="host" aria-hidden="true"><b id="ref">Text</b></div><p aria-owns="ref"></p>' +
+      '<div style="display: none"><i>Text</i></div>';
+    fixture.querySelector('#host').attachShadow({ mode: 'open' });
+    axe.testUtils.flatTreeSetup(fixture);
+    assert.isFalse(isVisibleToScreenReaders(fixture.querySelector('i')));
+    axe.commons.dom.createGrid();
+    assert.isFalse(isVisibleToScreenReaders(fixture.querySelector('b')));
+  });
+
   it('should return true on body', () => {
     axe.testUtils.flatTreeSetup(document.body);
     const actual = isVisibleToScreenReaders(document.body);
@@ -188,6 +199,34 @@ describe('dom.isVisibleToScreenReaders', () => {
       '<div id="target" style="display: none">Hidden from screen readers</div>'
     );
     assert.isFalse(isVisibleToScreenReaders(vNode));
+  });
+
+  it('should return false in a parent with `display: none`', () => {
+    const vNode = queryFixture(
+      '<div style="display: none"><p><b id="target">Hidden</b></p></div>'
+    );
+    assert.isFalse(isVisibleToScreenReaders(vNode));
+  });
+
+  it('should return true in a parent with `visibility: hidden`', () => {
+    const vNode = queryFixture(html`
+      <div style="visibility: hidden">
+        <p><b id="target" style="visibility: visible">Visible</b></p>
+      </div>
+    `);
+    assert.isTrue(isVisibleToScreenReaders(vNode));
+  });
+
+  it('should return true for an `AREA` in a hidden parent and an `IMG` which is visible', () => {
+    const vNode = queryFixture(html`
+      <div hidden>
+        <map name="hidden-map">
+          <area id="target" href="#" shape="rect" coords="0,0,9,9" />
+        </map>
+      </div>
+      <img usemap="#hidden-map" alt="" width="9" height="9" />
+    `);
+    assert.isTrue(isVisibleToScreenReaders(vNode));
   });
 
   it('should return false if `aria-hidden` is set on parent', () => {

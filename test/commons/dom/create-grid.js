@@ -88,6 +88,33 @@ describe('create-grid', () => {
     assert.isDefined(tree[0]._grid);
   });
 
+  describe('with a root that is not the body', () => {
+    const { getTextElementStack } = axe.commons.dom;
+
+    it('leaves the elements out when their stacking order is unknown', () => {
+      const vNode = queryFixture('<div><p id="target">Hello world</p></div>');
+      assert.throws(() => createGrid(vNode.actualNode), TypeError);
+      assert.isUndefined(vNode._grid);
+      assert.deepEqual(getTextElementStack(vNode.actualNode), []);
+    });
+
+    it('leaves the elements of shadow trees out as well', () => {
+      const vNode = axe.testUtils.queryShadowFixture(
+        '<div id="shadow" style="display: contents"></div>',
+        '<p id="target">Hello world</p>'
+      );
+      const host = document.querySelector('#shadow');
+      assert.throws(() => createGrid(host), TypeError);
+      assert.isUndefined(vNode._grid);
+    });
+
+    it('accepts an element without a parent', () => {
+      axe.setup();
+      const div = document.createElement('div');
+      assert.equal(createGrid(div), gridSize);
+    });
+  });
+
   it('adds elements a scroll region can bring into view of overflow: hidden', () => {
     const vNode = queryFixture(html`
       <div style="overflow: hidden; height: 100px">
@@ -186,6 +213,25 @@ describe('create-grid', () => {
         createGrid();
         assert.equal(vNode._stackingOrder.at(-1).vNode, vNode);
       });
+    });
+
+    it('does not create a stacking context for the animation of a pseudo element', () => {
+      const vNode = queryFixture(html`
+        <style>
+          @keyframes create-grid-fade {
+            from {
+              opacity: 1;
+            }
+          }
+          #target::before {
+            content: 'Before';
+            animation: create-grid-fade 1ms both;
+          }
+        </style>
+        <div id="target">Hello world</div>
+      `);
+      createGrid();
+      assert.isNull(vNode._stackingOrder.at(-1).vNode);
     });
 
     it('does not create a stacking context for elements without a box', () => {
@@ -738,6 +784,96 @@ describe('create-grid', () => {
           'subgrid'
         );
       });
+    });
+  });
+
+  describe('with hidden elements', () => {
+    it('does not add the elements inside', () => {
+      fixtureSetup(html`
+        <div id="hidden" style="display: none"><p id="inside">Text</p></div>
+        <div style="visibility: hidden">
+          <p id="visible" style="visibility: visible">Text</p>
+        </div>
+      `);
+      createGrid();
+      assert.isUndefined(getVNode('hidden')._grid);
+      assert.isUndefined(getVNode('inside')._grid);
+      assert.isDefined(getVNode('visible')._grid);
+    });
+
+    it('adds the area of a visible image', () => {
+      fixtureSetup(html`
+        <img usemap="#map" alt="" width="50" height="50" />
+        <map name="map" style="display: none">
+          <area id="target" href="#" alt="Text" coords="0,0,50,50" />
+        </map>
+      `);
+      createGrid();
+      assert.isTrue(axe.commons.dom.isVisibleOnScreen(getVNode('target')));
+    });
+  });
+
+  it('keeps the boundaries of the grid as a DOMRect', () => {
+    fixtureSetup(html`
+      <p id="target">Text</p>
+      <p style="position: absolute; left: 2000px; top: 3000px">Text</p>
+    `);
+    createGrid();
+    const grid = getVNode('target')._grid;
+    assert.include(Object.keys(grid), 'boundaries');
+    const { boundaries } = grid;
+    assert.instanceOf(boundaries, DOMRect);
+    assert.isAtLeast(boundaries.right, Math.floor(2000 / gridSize));
+    assert.isAtLeast(boundaries.bottom, Math.floor(3000 / gridSize));
+  });
+
+  it('has no boundaries before nodes are added', () => {
+    const vNode = queryFixture(html`
+      <div id="target" style="overflow: auto; height: 20px">
+        <div style="height: 100px"></div>
+      </div>
+    `);
+    createGrid();
+    const Grid = vNode._grid.constructor;
+    assert.isUndefined(new Grid().boundaries);
+  });
+
+  describe('getCells', () => {
+    let vNode;
+    let grid;
+
+    beforeEach(() => {
+      vNode = queryFixture('<div id="target">Hello world</div>');
+      createGrid();
+      const Grid = vNode._grid.constructor;
+      grid = new Grid();
+    });
+
+    it('returns all cells of the area by row', () => {
+      grid.addNode(vNode, new DOMRect(gridSize, 0, 1, 1));
+      const area = { left: 0, top: 0, right: 1, bottom: 1 };
+      assert.deepEqual(grid.getCells(area), [[], [vNode], [], []]);
+      assert.deepEqual(grid.getCells({ ...area, right: 0 }), [[], []]);
+    });
+
+    it('finds the same cells after looking before the start of the page', () => {
+      grid.addNode(vNode, new DOMRect(0, 0, 1, 1));
+      const area = { left: -1, top: -2, right: 0, bottom: 0 };
+      const cells = grid.getCells(area);
+      assert.lengthOf(cells, 6);
+      assert.deepEqual(cells.at(-1), [vNode]);
+      assert.deepEqual(grid.getCellFromPoint({ x: 0, y: 0 }), [vNode]);
+      assert.equal(grid.boundaries.top, -2);
+    });
+
+    it('looks at the same cells as loopGridPosition', () => {
+      grid.addNode(vNode, new DOMRect(-gridSize, 0, gridSize * 2, 1));
+      const area = { left: -2, top: -1, right: 2, bottom: 1 };
+      const looped = [];
+      grid.loopGridPosition(area, cell => looped.push(cell));
+      const cells = grid.getCells(area);
+      assert.lengthOf(cells, looped.length);
+      cells.forEach((cell, index) => assert.equal(cell, looped[index]));
     });
   });
 });

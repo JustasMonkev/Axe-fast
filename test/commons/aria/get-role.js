@@ -354,6 +354,34 @@ describe('aria.getRole', () => {
     });
   });
 
+  describe('during a run', () => {
+    it('keeps the role of each set of options apart', () => {
+      const node = document.createElement('ul');
+      flatTreeSetup(node);
+      axe._cache.set('isRunning', true);
+      const optionSets = [
+        undefined,
+        {},
+        { noImplicit: true },
+        { noPresentational: true },
+        { noImplicit: true, noPresentational: true }
+      ];
+      const getRoles = () =>
+        optionSets.map(options => aria.getRole(node, options));
+      const roles = getRoles();
+      assert.deepEqual(roles, ['list', 'list', null, 'list', null]);
+      assert.deepEqual(getRoles(), roles);
+    });
+
+    it('keeps that a node has no role', () => {
+      const vNode = flatTreeSetup(document.createElement('div'))[0];
+      axe._cache.set('isRunning', true);
+      assert.isNull(aria.getRole(vNode));
+      assert.isNull(aria.getRole(vNode));
+      assert.isNull(aria.getRole(vNode.actualNode));
+    });
+  });
+
   describe('fallback', () => {
     it('keeps the default apart from `fallback: true` during a run', () => {
       const node = document.createElement('button');

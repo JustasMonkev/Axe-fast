@@ -7,6 +7,17 @@ describe('utils.closest', () => {
     fixture.innerHTML = '';
   });
 
+  it('should return null without a node', () => {
+    assert.isNull(closest(null, 'div'));
+  });
+
+  it('should match any selector of a list', () => {
+    const virtualNode = queryFixture(
+      '<section><div><b id="target">foo</b></div></section>'
+    );
+    assert.equal(closest(virtualNode, 'section, div'), virtualNode.parent);
+  });
+
   it('should find the current node', () => {
     const virtualNode = queryFixture(
       '<div id="parent"><div id="target">foo</div></div>'

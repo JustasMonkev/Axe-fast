@@ -443,6 +443,66 @@ describe('VirtualNode', () => {
       });
     });
 
+    describe('client rects during a run', () => {
+      const { queryFixture } = axe.testUtils;
+
+      const toArray = ({ x, y, width, height }) => [x, y, width, height];
+      const setup = content => {
+        const vNode = queryFixture(content);
+        axe._cache.set('isRunning', true);
+        return vNode;
+      };
+
+      for (const [name, content] of Object.entries({
+        'a block': '<div id="target">Hello</div>',
+        'an inline element': '<span id="target">Hello</span>',
+        'an inline element on two lines':
+          '<span id="target">Hello<br>beautiful world</span>',
+        'an element without a width':
+          '<div id="target" style="width: 0; height: 9px"></div>',
+        'a rotated element':
+          '<div id="target" style="width: 50px; rotate: 20deg">Hello</div>',
+        'a hidden element': '<div id="target" hidden>Hello</div>'
+      })) {
+        it(`are those of the browser for ${name}`, () => {
+          const vNode = setup(content);
+          const { actualNode } = vNode;
+          assert.deepEqual(
+            toArray(vNode.boundingClientRect),
+            toArray(actualNode.getBoundingClientRect())
+          );
+          assert.deepEqual(
+            vNode.clientRects.map(toArray),
+            [...actualNode.getClientRects()]
+              .filter(({ width }) => width > 0)
+              .map(toArray)
+          );
+        });
+      }
+
+      it('uses the methods that a page has put on an element', () => {
+        const vNode = setup('<div id="target">Hello</div>');
+        const rect = new DOMRect(1, 2, 3, 4);
+        vNode.actualNode.getBoundingClientRect = () => rect;
+        assert.strictEqual(vNode.boundingClientRect, rect);
+      });
+
+      it('uses the methods that a page has put on the prototype', () => {
+        const vNode = setup('<div id="target">Hello</div>');
+        const rect = new DOMRect(1, 2, 3, 4);
+        const stub = sinon
+          .stub(window.Element.prototype, 'getClientRects')
+          .returns([rect]);
+        const { boundingClientRect, clientRects, actualNode } = vNode;
+        stub.restore();
+        assert.deepEqual(
+          toArray(boundingClientRect),
+          toArray(actualNode.getBoundingClientRect())
+        );
+        assert.deepEqual(clientRects, [rect]);
+      });
+    });
+
     describe('internals', () => {
       it('gets element internals', () => {
         node = document.createElement('testutils-element');

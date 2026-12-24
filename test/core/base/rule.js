@@ -151,6 +151,74 @@ describe('Rule', () => {
       });
     });
 
+    describe('gatherAndMatchNodes', () => {
+      const getMatches = rule =>
+        rule
+          .gatherAndMatchNodes({ include: axe._tree }, {})
+          .map(({ actualNode }) => actualNode);
+
+      afterEach(() => {
+        delete metadataFunctionMap['test-matches'];
+        axe._selectCache = undefined;
+      });
+
+      it('ignores an error of a built-in matches function for a hidden element', () => {
+        fixtureSetup('<p hidden></p><p id="target"></p>');
+        metadataFunctionMap['test-matches'] = node => {
+          if (node.hidden) {
+            throw new Error('hidden element');
+          }
+          return node.nodeName === 'P';
+        };
+        const rule = new Rule({ matches: 'test-matches' });
+        assert.deepEqual(getMatches(rule), [document.getElementById('target')]);
+      });
+
+      it('throws the error of a built-in matches function for a visible element', () => {
+        fixtureSetup('<p id="target"></p>');
+        metadataFunctionMap['test-matches'] = node => {
+          if (node.id === 'target') {
+            throw new Error('visible element');
+          }
+        };
+        const rule = new Rule({ id: 'cats', matches: 'test-matches' });
+        let error;
+        try {
+          getMatches(rule);
+        } catch (e) {
+          error = e;
+        }
+        assert.include(error.message, 'visible element');
+        assert.equal(error.ruleId, 'cats');
+        assert.equal(error.method, '#matches');
+      });
+
+      it('does not pass hidden elements to a matches function of the configuration', () => {
+        fixtureSetup('<p hidden></p><p></p>');
+        const matches = sinon.spy(() => true);
+        getMatches(new Rule({ matches }));
+        assert.isFalse(matches.getCalls().some(({ args }) => args[0].hidden));
+      });
+
+      it('asks for the matches of a function once in a run', () => {
+        fixtureSetup('<p></p><b></b>');
+        const isParagraph = sinon.spy(({ nodeName }) => nodeName === 'P');
+        metadataFunctionMap['test-matches'] = isParagraph;
+        axe._selectCache = [];
+        axe._cache.set('isRunning', true);
+        const spec = { matches: 'test-matches' };
+        const expected = [...fixture.querySelectorAll('p')];
+        assert.deepEqual(getMatches(new Rule(spec)), expected);
+        const { callCount } = isParagraph;
+        assert.deepEqual(getMatches(new Rule(spec)), expected);
+        assert.equal(isParagraph.callCount, callCount);
+        assert.deepEqual(
+          getMatches(new Rule({ ...spec, selector: '*:not(p)' })),
+          []
+        );
+      });
+    });
+
     describe('run', () => {
       it('should be a function', () => {
         assert.isFunction(Rule.prototype.run);
@@ -687,6 +755,72 @@ describe('Rule', () => {
             assert.isUndefined(results.nodes[0].all[0].result);
             assert.isUndefined(results.nodes[0].any[0].result);
             assert.isUndefined(results.nodes[0].none[0].result);
+            done();
+          },
+          isNotCalled
+        );
+      });
+
+      it('keeps the order of the checks when an async check is ready later', done => {
+        fixtureSetup('<blink>Hi</blink>');
+        const rule = new Rule(
+          { selector: 'blink', any: ['slow', 'fast'], none: ['last'] },
+          {
+            checks: {
+              slow: new Check({
+                id: 'slow',
+                evaluate() {
+                  const resolveAsync = this.async();
+                  setTimeout(() => resolveAsync(true));
+                }
+              }),
+              fast: new Check({ id: 'fast', evaluate: () => true }),
+              last: new Check({ id: 'last', evaluate: () => false })
+            }
+          }
+        );
+        rule.run(
+          { include: axe.utils.getFlattenedTree(fixture) },
+          {},
+          ({ nodes }) => {
+            assert.lengthOf(nodes, 1);
+            assert.deepEqual(
+              nodes[0].any.map(({ id }) => id),
+              ['slow', 'fast']
+            );
+            assert.isEmpty(nodes[0].all);
+            assert.deepEqual(
+              nodes[0].none.map(({ id }) => id),
+              ['last']
+            );
+            done();
+          },
+          isNotCalled
+        );
+      });
+
+      it('gives each node its own options when the evaluate function is replaced', done => {
+        fixtureSetup('<p></p><p></p>');
+        const check = new Check({ id: 'cats', options: { seen: 0 } });
+        check.configure({
+          evaluate(node, options) {
+            options.seen++;
+            this.data(options.seen);
+            return true;
+          }
+        });
+        const rule = new Rule(
+          { selector: 'p', any: ['cats'] },
+          { checks: { cats: check } }
+        );
+        rule.run(
+          { include: axe.utils.getFlattenedTree(fixture) },
+          {},
+          ({ nodes }) => {
+            assert.deepEqual(
+              nodes.map(({ any }) => any[0].data),
+              [1, 1]
+            );
             done();
           },
           isNotCalled

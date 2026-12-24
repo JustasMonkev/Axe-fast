@@ -269,6 +269,20 @@ describe('aria.getAccessibleRefs', () => {
       assert.deepEqual(getAccessibleRefs(target), [ref]);
     });
 
+    it('ignores a node that only the grid added to the tree', () => {
+      fixture.innerHTML =
+        '<div id="host"><button></button></div><b id="target"></b>';
+      const host = document.getElementById('host');
+      host.attachShadow({ mode: 'open' });
+      const target = document.getElementById('target');
+      const ref = host.firstChild;
+      ref.ariaLabelledByElements = [target];
+      flatTreeSetup(fixture);
+      axe.commons.dom.createGrid();
+      assert.exists(axe.utils.getNodeFromTree(ref));
+      assert.isEmpty(getAccessibleRefs(target));
+    });
+
     it('returns a node once when it references the element in two ways', () => {
       const target = queryFixture(html`
         <div id="target"></div>

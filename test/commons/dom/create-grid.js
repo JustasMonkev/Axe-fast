@@ -88,6 +88,33 @@ describe('create-grid', () => {
     assert.isDefined(tree[0]._grid);
   });
 
+  describe('with a root that is not the body', () => {
+    const { getTextElementStack } = axe.commons.dom;
+
+    it('leaves the elements out when their stacking order is unknown', () => {
+      const vNode = queryFixture('<div><p id="target">Hello world</p></div>');
+      assert.throws(() => createGrid(vNode.actualNode), TypeError);
+      assert.isUndefined(vNode._grid);
+      assert.deepEqual(getTextElementStack(vNode.actualNode), []);
+    });
+
+    it('leaves the elements of shadow trees out as well', () => {
+      const vNode = axe.testUtils.queryShadowFixture(
+        '<div id="shadow" style="display: contents"></div>',
+        '<p id="target">Hello world</p>'
+      );
+      const host = document.querySelector('#shadow');
+      assert.throws(() => createGrid(host), TypeError);
+      assert.isUndefined(vNode._grid);
+    });
+
+    it('accepts an element without a parent', () => {
+      axe.setup();
+      const div = document.createElement('div');
+      assert.equal(createGrid(div), gridSize);
+    });
+  });
+
   it('adds elements a scroll region can bring into view of overflow: hidden', () => {
     const vNode = queryFixture(html`
       <div style="overflow: hidden; height: 100px">

@@ -487,6 +487,18 @@ describe('VirtualNode', () => {
         assert.strictEqual(vNode.boundingClientRect, rect);
       });
 
+      it('does not use getClientRects of a page for the bounding rect', () => {
+        const vNode = setup('<div id="target">Hello</div>');
+        const { actualNode } = vNode;
+        const rect = new DOMRect(1, 2, 3, 4);
+        actualNode.getClientRects = () => [rect];
+        assert.deepEqual(
+          toArray(vNode.boundingClientRect),
+          toArray(actualNode.getBoundingClientRect())
+        );
+        assert.deepEqual(vNode.clientRects, [rect]);
+      });
+
       it('uses the methods that a page has put on the prototype', () => {
         const vNode = setup('<div id="target">Hello</div>');
         const rect = new DOMRect(1, 2, 3, 4);

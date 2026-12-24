@@ -2673,5 +2673,16 @@ describe('color.getBackgroundColor', () => {
       assert.equal(color.toHexString(), '#ffffff');
       assert.isTrue(bgElms.every(elm => !elm.closest('#fixture')));
     });
+
+    it('uses the background of a root without a size', () => {
+      const { body, documentElement: root } = document;
+      body.style.cssText = 'background: none; width: 200px';
+      root.style.cssText = 'background: #f00; width: 0';
+      fixture.innerHTML = '<p id="target">Text</p>';
+      axe.setup(root);
+      const color = getBackgroundColor(fixture.querySelector('#target'));
+      body.style.width = root.style.width = '';
+      assert.equal(color.toHexString(), '#ff0000');
+    });
   });
 });

@@ -130,5 +130,16 @@ describe('axe.utils.memoize', () => {
       assert.equal(memoized(vNode), 3);
       assert.equal(memoized(vNode), 3);
     });
+
+    it('memoizeByTree runs the function again when the tree has grown', () => {
+      let count = 0;
+      const memoized = axe.utils.memoizeByTree(() => ++count);
+      axe._cache.set('isRunning', true);
+      assert.equal(memoized(vNode), 1);
+      assert.equal(memoized(vNode), 1);
+      axe._cache.set('hasGrownTree', true);
+      assert.equal(memoized(vNode), 2);
+      assert.equal(memoized(vNode), 2);
+    });
   });
 });

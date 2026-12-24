@@ -43,6 +43,30 @@ describe('dom.isModalOpen', () => {
     assert.isUndefined(isModalOpen());
   });
 
+  it('looks for a modal once during a run', () => {
+    fixtureSetup('<div></div>');
+    assert.isUndefined(isModalOpen());
+    fixtureSetup('<div aria-modal="true">Modal</div>');
+    assert.isTrue(isModalOpen());
+
+    fixtureSetup('<div></div>');
+    axe._cache.set('isRunning', true);
+    assert.isUndefined(isModalOpen());
+    const [vNode] = axe.utils.querySelectorAll(axe._tree, 'div > div');
+    vNode.actualNode.setAttribute('role', 'dialog');
+    vNode.actualNode.textContent = 'Modal';
+    assert.isUndefined(isModalOpen());
+  });
+
+  it('returns undefined if a large positioned element does not cover all points', () => {
+    for (const side of ['left', 'right']) {
+      fixtureSetup(
+        `<div style="position: fixed; top: 0; bottom: 0; width: 100%; ${side}: 20%">Panel</div>`
+      );
+      assert.isUndefined(isModalOpen());
+    }
+  });
+
   it('returns undefined if aria-modal has no valid value', () => {
     fixtureSetup('<div aria-modal="bogus">Modal</div>');
     assert.isUndefined(isModalOpen());

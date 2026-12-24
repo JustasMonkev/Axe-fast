@@ -190,6 +190,34 @@ describe('dom.isVisibleToScreenReaders', () => {
     assert.isFalse(isVisibleToScreenReaders(vNode));
   });
 
+  it('should return false in a parent with `display: none`', () => {
+    const vNode = queryFixture(
+      '<div style="display: none"><p><b id="target">Hidden</b></p></div>'
+    );
+    assert.isFalse(isVisibleToScreenReaders(vNode));
+  });
+
+  it('should return true in a parent with `visibility: hidden`', () => {
+    const vNode = queryFixture(html`
+      <div style="visibility: hidden">
+        <p><b id="target" style="visibility: visible">Visible</b></p>
+      </div>
+    `);
+    assert.isTrue(isVisibleToScreenReaders(vNode));
+  });
+
+  it('should return true for an `AREA` in a hidden parent and an `IMG` which is visible', () => {
+    const vNode = queryFixture(html`
+      <div hidden>
+        <map name="hidden-map">
+          <area id="target" href="#" shape="rect" coords="0,0,9,9" />
+        </map>
+      </div>
+      <img usemap="#hidden-map" alt="" width="9" height="9" />
+    `);
+    assert.isTrue(isVisibleToScreenReaders(vNode));
+  });
+
   it('should return false if `aria-hidden` is set on parent', () => {
     const vNode = queryFixture(
       '<div aria-hidden="true"><div id="target">Hidden from screen readers</div></div>'

@@ -712,6 +712,68 @@ describe('axe.utils.getSelector', () => {
     assert.equal(sel, 'div:nth-child(4)');
   });
 
+  it('counts a class name once for an element that repeats it', () => {
+    fixtureSetup(html`
+      <p class="a a" id="one"></p>
+      <p class="a b"></p>
+      <p></p>
+      <p></p>
+    `);
+    const [first, second] = fixture.querySelectorAll('p');
+    first.removeAttribute('id');
+    fixtureSetup();
+    for (const elm of [first, second]) {
+      const selector = axe.utils.getSelector(elm);
+      assert.deepEqual([...document.querySelectorAll(selector)], [elm]);
+    }
+  });
+
+  it('only uses the position when a sibling matches as well', () => {
+    fixtureSetup(html`
+      <section><i></i><b></b></section>
+      <section><b></b><b></b><i></i></section>
+    `);
+    const sections = fixture.querySelectorAll('section');
+    const getSelector = elm => axe.utils.getSelector(elm);
+    assert.equal(
+      getSelector(sections[0].querySelector('b')),
+      'section:nth-child(1) > b'
+    );
+    assert.equal(
+      getSelector(sections[1].querySelectorAll('b')[1]),
+      'section:nth-child(2) > b:nth-child(2)'
+    );
+    assert.equal(
+      getSelector(sections[1].querySelector('i')),
+      'section:nth-child(2) > i'
+    );
+  });
+
+  it('leaves out siblings that were removed after axe processed the page', () => {
+    fixtureSetup('<section><b></b><b></b></section>');
+    const [first, second] = fixture.querySelectorAll('b');
+    first.remove();
+    const selector = axe.utils.getSelector(second);
+    assert.deepEqual([...document.querySelectorAll(selector)], [second]);
+    assert.notInclude(selector, ':nth-child');
+  });
+
+  it('uses the position in the shadow root', () => {
+    fixture.innerHTML = '<div id="host"></div>';
+    const host = fixture.querySelector('#host');
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = '<b></b><i></i><b><u></u></b><b><u></u></b>';
+    fixtureSetup();
+    assert.deepEqual(axe.utils.getSelector(root.children[2]), [
+      '#host',
+      'b:nth-child(3)'
+    ]);
+    assert.deepEqual(axe.utils.getSelector(root.children[3].firstChild), [
+      '#host',
+      'b:nth-child(4) > u'
+    ]);
+  });
+
   it('should not error if fragment is no longer in the DOM', () => {
     const fragment = document.createDocumentFragment();
     const node = document.createElement('div');

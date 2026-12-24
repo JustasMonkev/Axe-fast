@@ -264,6 +264,24 @@ describe('text.isIconLigature', () => {
     );
   });
 
+  it('compares the images only for text narrower than its letters', () => {
+    const getImages = sinon.spy(
+      window.CanvasRenderingContext2D.prototype,
+      'getImageData'
+    );
+    try {
+      const target = queryFixture(
+        '<div id="target" style="font-family: monospace">text</div>'
+      );
+      assert.isFalse(isIconLigature(target.children[0]));
+      assert.isTrue(getImages.calledOnce);
+      isIconLigature(target.children[0], 0);
+      assert.isTrue(getImages.calledThrice);
+    } finally {
+      getImages.restore();
+    }
+  });
+
   describe('occurrenceThreshold', () => {
     (fontApiSupport ? it : it.skip)(
       'should change the number of times a font is seen before returning',

@@ -200,6 +200,30 @@ describe('Rule', () => {
         assert.isFalse(matches.getCalls().some(({ args }) => args[0].hidden));
       });
 
+      it('does not pass elements of a hidden tree to a built-in matches function', () => {
+        fixtureSetup(`
+          <div hidden><p></p></div>
+          <p aria-hidden="true"></p>
+          <map name="map"><area href="#" /></map>
+          <img usemap="#map" alt="" />
+          <p id="target"></p>
+        `);
+        const names = [];
+        metadataFunctionMap['test-matches'] = node => {
+          names.push(node.nodeName);
+          return ['P', 'AREA'].includes(node.nodeName);
+        };
+        const matches = getMatches(new Rule({ matches: 'test-matches' }));
+        assert.deepEqual(matches, [
+          fixture.querySelector('area'),
+          fixture.querySelector('#target')
+        ]);
+        assert.deepEqual(
+          names.filter(name => name === 'P'),
+          ['P', 'P']
+        );
+      });
+
       it('asks for the matches of a function once in a run', () => {
         fixtureSetup('<p></p><b></b>');
         const isParagraph = sinon.spy(({ nodeName }) => nodeName === 'P');

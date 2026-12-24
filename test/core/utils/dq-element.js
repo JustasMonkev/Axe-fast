@@ -38,6 +38,23 @@ describe('DqElement', () => {
     assert.equal(result, result2);
   });
 
+  it('should return the same DqElement for a virtual node and its element', () => {
+    const vNode = queryFixture('<div id="target"></div>');
+    const result = new DqElement(vNode);
+    assert.equal(new DqElement(vNode.actualNode), result);
+    assert.equal(result.element, vNode.actualNode);
+    assert.deepEqual(result.nodeIndexes, [vNode.nodeIndex]);
+  });
+
+  it('should share the DqElement of an element outside the tree', () => {
+    queryFixture('<div id="target"></div>');
+    const element = document.createElement('b');
+    const result = new DqElement(element);
+    assert.equal(new DqElement(element), result);
+    assert.equal(result.element, element);
+    assert.notEqual(new DqElement(document.createElement('b')), result);
+  });
+
   it('should not share a DqElement when a spec is passed', () => {
     const vNode = queryFixture('<div id="target"></div>');
     const shared = new DqElement(vNode);

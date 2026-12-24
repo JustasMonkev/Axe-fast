@@ -28,6 +28,21 @@ describe('axe.utils.getScroll', () => {
     assert.isDefined(axe.utils.getScroll(target.actualNode));
   });
 
+  it('accepts a virtual node', () => {
+    const target = queryFixture(html`
+      <div id="target" style="height: 200px; width: 200px; overflow: auto">
+        <div style="height: 10px; width: 2000px"></div>
+      </div>
+    `);
+    assert.deepEqual(axe.utils.getScroll(target), {
+      elm: target.actualNode,
+      top: target.actualNode.scrollTop,
+      left: target.actualNode.scrollLeft
+    });
+    assert.isUndefined(axe.utils.getScroll(target, 5000));
+    assert.isUndefined(axe.utils.getScroll(target.children[1]));
+  });
+
   it('returns undefined when element is not scrollable', () => {
     const target = queryFixture(
       '<section id="target">This element is not scrollable</section>'

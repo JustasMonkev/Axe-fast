@@ -261,6 +261,33 @@ describe('utils.selector-cache', () => {
       ]);
     });
 
+    it('should list the nodes of an `:is()` selector once and in tree order', () => {
+      fixture.innerHTML = html`
+        <b id="id0" aria-label="a"></b>
+        <i id="id1" role="button" aria-label="b"></i>
+        <b id="id2" role="button"></b>
+      `;
+      tree = createTree();
+      const nodes = getNodesMatchingExpression(
+        tree,
+        convertSelector(':is([role], [aria-label])')
+      );
+      assert.deepEqual(
+        nodes.map(node => node.attr('id')),
+        ['id0', 'id1', 'id2']
+      );
+    });
+
+    it('should list a node with a repeated id token once', () => {
+      fixture.innerHTML = '<b id="same same"></b>';
+      tree = createTree();
+      assert.lengthOf(tree[0]._selectorMap[' [idsMap]'].same, 2);
+      const attrValue = convertSelector('b[id~="same"]');
+      assert.deepEqual(getNodesMatchingExpression(tree, attrValue), [
+        tree[0].children[0]
+      ]);
+    });
+
     it('should filter nodes', () => {
       fixture.innerHTML =
         '<div role="button" aria-label="other"></div><div></div>';

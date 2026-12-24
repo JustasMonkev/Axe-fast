@@ -30,6 +30,21 @@ describe('scrollable-region-focusable-matches', () => {
     assert.isFalse(actual);
   });
 
+  it('returns false when element only overflows by its pseudo element', () => {
+    const target = queryFixture(html`
+      <style>
+        #target::before {
+          content: 'Content';
+          display: block;
+          height: 2000px;
+        }
+      </style>
+      <div id="target" style="height: 200px; overflow: auto"></div>
+    `);
+    assert.isDefined(axe.utils.getScroll(target.actualNode, 13));
+    assert.isFalse(rule.matches(target.actualNode, target));
+  });
+
   it('returns false when element does not overflow', () => {
     const target = queryFixture(html`
       <div id="target" style="height: 200px; width: 200px; overflow: auto;">

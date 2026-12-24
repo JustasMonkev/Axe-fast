@@ -193,4 +193,15 @@ describe('dom.getVisibleChildTextRects', () => {
     const node = fixture.querySelector('#target');
     assertRectsEqual(getVisibleChildTextRects(node), getClientRects(node));
   });
+
+  it('measures a changed text again outside of a run', () => {
+    fixtureSetup(html`<span>Hello</span>`);
+    const node = fixture.firstChild;
+    const [{ width }] = getVisibleChildTextRects(node);
+
+    fixtureSetup(html`<span>Hello</span>`);
+    fixture.firstChild.firstChild.nodeValue = 'Hello World';
+    const [rect] = getVisibleChildTextRects(fixture.firstChild);
+    assert.isAbove(rect.width, width);
+  });
 });

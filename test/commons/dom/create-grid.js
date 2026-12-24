@@ -740,4 +740,42 @@ describe('create-grid', () => {
       });
     });
   });
+
+  describe('with hidden elements', () => {
+    it('does not add the elements inside', () => {
+      fixtureSetup(html`
+        <div id="hidden" style="display: none"><p id="inside">Text</p></div>
+        <div style="visibility: hidden">
+          <p id="visible" style="visibility: visible">Text</p>
+        </div>
+      `);
+      createGrid();
+      assert.isUndefined(getVNode('hidden')._grid);
+      assert.isUndefined(getVNode('inside')._grid);
+      assert.isDefined(getVNode('visible')._grid);
+    });
+
+    it('adds the area of a visible image', () => {
+      fixtureSetup(html`
+        <img usemap="#map" alt="" width="50" height="50" />
+        <map name="map" style="display: none">
+          <area id="target" href="#" alt="Text" coords="0,0,50,50" />
+        </map>
+      `);
+      createGrid();
+      assert.isTrue(axe.commons.dom.isVisibleOnScreen(getVNode('target')));
+    });
+  });
+
+  it('keeps the boundaries of the grid as a DOMRect', () => {
+    fixtureSetup(html`
+      <p id="target">Text</p>
+      <p style="position: absolute; left: 2000px; top: 3000px">Text</p>
+    `);
+    createGrid();
+    const { boundaries } = getVNode('target')._grid;
+    assert.instanceOf(boundaries, DOMRect);
+    assert.isAtLeast(boundaries.right, Math.floor(2000 / gridSize));
+    assert.isAtLeast(boundaries.bottom, Math.floor(3000 / gridSize));
+  });
 });

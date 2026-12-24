@@ -164,4 +164,14 @@ describe('dom.isModalOpen', () => {
     );
     assert.isUndefined(isModalOpen());
   });
+
+  it('returns true for a modal behind the page that has no visible box', () => {
+    fixtureSetup(html`
+      <div style="position: absolute; z-index: -1">
+        <div role="dialog" style="position: absolute; width: 0"></div>
+        Text
+      </div>
+    `);
+    assert.isTrue(isModalOpen());
+  });
 });

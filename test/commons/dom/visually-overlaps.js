@@ -130,4 +130,14 @@ describe('dom.visuallyOverlaps', () => {
       )
     );
   });
+
+  it('uses the current position outside a run', () => {
+    const parent = axe.testUtils.queryFixture(
+      '<div id="target" style="position: absolute; top: 0; left: 0; width: 9px; height: 9px"></div>'
+    ).actualNode;
+    const rect = new DOMRect(0, 0, 9, 9);
+    assert.isTrue(axe.commons.dom.visuallyOverlaps(rect, parent));
+    parent.style.left = '50px';
+    assert.isFalse(axe.commons.dom.visuallyOverlaps(rect, parent));
+  });
 });

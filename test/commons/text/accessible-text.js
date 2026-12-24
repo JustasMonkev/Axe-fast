@@ -15,6 +15,21 @@ describe('text.accessibleTextVirtual', () => {
     assert.equal(accessibleText(target), '');
   });
 
+  it('keeps the name of an element only during a run', () => {
+    const { accessibleTextVirtual } = axe.commons.text;
+    const vNode = axe.testUtils.queryFixture(
+      '<button id="target" aria-label="One"></button>'
+    );
+    assert.equal(accessibleTextVirtual(vNode), 'One');
+    vNode.actualNode.setAttribute('aria-label', 'Two');
+    assert.equal(accessibleTextVirtual(vNode), 'Two');
+    axe._cache.set('isRunning', true);
+    assert.equal(accessibleTextVirtual(vNode), 'Two');
+    vNode.actualNode.setAttribute('aria-label', 'Three');
+    assert.equal(accessibleTextVirtual(vNode), 'Two');
+    assert.equal(accessibleTextVirtual(vNode, {}), 'Three');
+  });
+
   it('should match the first example from the ARIA spec', () => {
     fixture.innerHTML = html`
       <ul role="menubar">

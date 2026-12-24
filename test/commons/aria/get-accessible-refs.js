@@ -228,6 +228,26 @@ describe('aria.getAccessibleRefs', () => {
       assert.isEmpty(getAccessibleRefs(target));
     });
 
+    it('returns the nodes in document order', () => {
+      const target = queryFixture(html`
+        <x-refs id="ref1"></x-refs>
+        <div id="target"></div>
+        <button id="ref2"></button>
+        <x-refs id="ref3"></x-refs>
+      `).actualNode;
+      const refs = ['ref1', 'ref2', 'ref3'].map(id =>
+        document.getElementById(id)
+      );
+      const ariaLabelledByElements = [target];
+      refs[1].ariaLabelledByElements = ariaLabelledByElements;
+      for (const ref of [refs[2], refs[0]]) {
+        axe.utils.getNodeFromTree(ref).elementInternals = {
+          ariaLabelledByElements
+        };
+      }
+      assert.deepEqual(getAccessibleRefs(target), refs);
+    });
+
     it('returns nodes for an element without an ID', () => {
       queryFixture('<i id="target"></i><b></b><button></button>');
       const target = fixture.querySelector('b');

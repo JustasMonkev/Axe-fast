@@ -174,4 +174,30 @@ describe('identical-links-same-purpose-after tests', () => {
     assert.deepEqual(results[1].relatedNodes, []);
     assert.equal(results[1].result, true);
   });
+
+  it('compares each link with all others of the same name', () => {
+    const getResult = (name, hostname, relatedNode) => ({
+      data: { name, urlProps: { hostname } },
+      relatedNodes: [relatedNode],
+      result: true
+    });
+    const results = check.after([
+      getResult('read more', 'abc.com', 'one'),
+      getResult('contact', 'abc.com', 'two'),
+      getResult('read more', 'abc.com', 'three'),
+      getResult('contact', 'abc.com', 'four'),
+      getResult('read more', 'xyz.com', 'five')
+    ]);
+    assert.deepEqual(
+      results.map(({ data, relatedNodes, result }) => [
+        data.name,
+        relatedNodes,
+        result
+      ]),
+      [
+        ['read more', ['three', 'five'], undefined],
+        ['contact', ['four'], true]
+      ]
+    );
+  });
 });

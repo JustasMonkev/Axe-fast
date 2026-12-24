@@ -275,6 +275,33 @@ describe('create-grid', () => {
       assert.isNull(vNode._stackingOrder.at(-1).vNode);
     });
 
+    it('asks no element for its animations after listing those of the page', () => {
+      queryFixture(html`
+        <style>
+          @keyframes create-grid-fade {
+            from {
+              opacity: 1;
+            }
+          }
+          b {
+            animation: create-grid-fade 1ms both;
+          }
+        </style>
+        <div id="target"><b>One</b><b>Two</b><b>Three</b></div>
+      `);
+      const spy = sinon.spy(window.Element.prototype, 'getAnimations');
+      createGrid();
+      const vNodes = axe.utils.querySelectorAll(axe._tree, 'b');
+      const orders = vNodes.map(({ _stackingOrder }) => _stackingOrder);
+      const animated = spy.returnValues.filter(({ length }) => length > 0);
+      spy.restore();
+      assert.deepEqual(
+        orders.map(order => order.at(-1).vNode),
+        vNodes
+      );
+      assert.lengthOf(animated, 1);
+    });
+
     it('does not create a stacking context for elements without a box', () => {
       const vNode = queryFixture(html`
         <div

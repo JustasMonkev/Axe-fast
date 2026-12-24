@@ -21,6 +21,20 @@ describe('color.stackingContext', () => {
   });
 
   describe('color.getStackingContexts', () => {
+    it('ignores another stack after the background was determined', () => {
+      fixture.innerHTML = html`
+        <div style="background: #123"><p id="target">Hello World</p></div>
+      `;
+      axe.setup(document.documentElement);
+      const target = fixture.querySelector('#target');
+      axe.commons.color.getBackgroundColor(target);
+      const stackingContext = getStackingContext(target, [target]);
+      assert.include(
+        stackingContext.map(({ vNode }) => vNode.actualNode),
+        target.parentElement
+      );
+    });
+
     it('creates a context for a single element', () => {
       const vNode = queryFixture('<div id="target">Hello World</div>');
       // html is always added as the last element

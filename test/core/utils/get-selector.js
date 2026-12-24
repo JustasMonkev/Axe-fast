@@ -690,6 +690,25 @@ describe('axe.utils.getSelector', () => {
     ]);
   });
 
+  it('walks further up when other elements are left at the same parent', () => {
+    fixtureSetup(`
+      <main><nav><p><i></i><b></b></p></nav></main>
+      <aside><nav><p><b></b></p></nav></aside>
+      <section><p><i></i></p></section>
+    `);
+    const parent = fixture.querySelector('main p');
+
+    assert.equal(axe.utils.getSelector(parent.children[0]), 'nav > p > i');
+    assert.equal(
+      axe.utils.getSelector(parent.children[1]),
+      'main > nav > p > b'
+    );
+    assert.equal(
+      axe.utils.getSelector(parent.children[0], { toRoot: true }),
+      'html > body > #fixture > main > nav > p > i'
+    );
+  });
+
   it('should correctly calculate unique selector when no discernable features', () => {
     const node = makeNonunique(fixture);
     fixtureSetup();

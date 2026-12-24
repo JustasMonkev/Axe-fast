@@ -79,6 +79,47 @@ describe('create-grid', () => {
     ]);
   });
 
+  it('gives the visible part of a clipped element the sides of a DOMRect', () => {
+    const vNode = queryFixture(html`
+      <div
+        style="overflow: hidden; width: 100px; height: 100px; transform: translate(0.3px, 0.7px) scale(1.1)"
+      >
+        <div id="target" style="width: 333px; height: 333px">Text</div>
+      </div>
+    `);
+    createGrid();
+    const expected = axe.commons.math.getIntersectionRect(
+      vNode.boundingClientRect,
+      vNode.parent.boundingClientRect
+    );
+    const [rect] = vNode._gridClientRects;
+    assert.lengthOf(vNode._gridClientRects, 1);
+    for (const side of ['left', 'top', 'right', 'bottom', 'width', 'height']) {
+      assert.strictEqual(rect[side], expected[side], side);
+    }
+  });
+
+  it('adds each line of a wrapped element to its own cells', () => {
+    const vNode = queryFixture(html`
+      <div style="width: 300px; font-size: 16px; line-height: ${gridSize}px">
+        first line first line first line
+        <span id="target">target<br />target</span>
+      </div>
+    `);
+    createGrid();
+    const { clientRects } = vNode;
+    assert.isAbove(clientRects.length, 1);
+    for (const { left, top, width, height } of clientRects) {
+      const center = { x: left + width / 2, y: top + height / 2 };
+      assert.isTrue(vNode._grid.getCellFromPoint(center).includes(vNode));
+    }
+    const lefts = vNode._flooredEdges.filter((_, i) => i % 4 === 0);
+    assert.deepEqual(
+      lefts,
+      clientRects.map(({ left }) => Math.floor(left))
+    );
+  });
+
   it('is created again after the tree is rebuilt', () => {
     fixtureSetup('<span>Hello world</span>');
     createGrid();
@@ -232,6 +273,33 @@ describe('create-grid', () => {
       `);
       createGrid();
       assert.isNull(vNode._stackingOrder.at(-1).vNode);
+    });
+
+    it('asks no element for its animations after listing those of the page', () => {
+      queryFixture(html`
+        <style>
+          @keyframes create-grid-fade {
+            from {
+              opacity: 1;
+            }
+          }
+          b {
+            animation: create-grid-fade 1ms both;
+          }
+        </style>
+        <div id="target"><b>One</b><b>Two</b><b>Three</b></div>
+      `);
+      const spy = sinon.spy(window.Element.prototype, 'getAnimations');
+      createGrid();
+      const vNodes = axe.utils.querySelectorAll(axe._tree, 'b');
+      const orders = vNodes.map(({ _stackingOrder }) => _stackingOrder);
+      const animated = spy.returnValues.filter(({ length }) => length > 0);
+      spy.restore();
+      assert.deepEqual(
+        orders.map(order => order.at(-1).vNode),
+        vNodes
+      );
+      assert.lengthOf(animated, 1);
     });
 
     it('does not create a stacking context for elements without a box', () => {
@@ -799,6 +867,26 @@ describe('create-grid', () => {
       assert.isUndefined(getVNode('hidden')._grid);
       assert.isUndefined(getVNode('inside')._grid);
       assert.isDefined(getVNode('visible')._grid);
+    });
+
+    it('does not add the elements deeper inside, unless they have a visible parent', () => {
+      fixtureSetup(html`
+        <div style="content-visibility: hidden">
+          <section>
+            <p id="first">Text</p>
+            <p id="second">Text</p>
+          </section>
+        </div>
+        <section>
+          <p id="third">Text</p>
+          <p id="fourth">Text</p>
+        </section>
+      `);
+      createGrid();
+      assert.isUndefined(getVNode('first')._grid);
+      assert.isUndefined(getVNode('second')._grid);
+      assert.isDefined(getVNode('third')._grid);
+      assert.isDefined(getVNode('fourth')._grid);
     });
 
     it('adds the area of a visible image', () => {

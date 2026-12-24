@@ -27,6 +27,17 @@ describe('dom.isVisibleToScreenReaders', () => {
     assert.isFalse(isVisibleToScreenReaders(el));
   });
 
+  it('does not find an owner for an element that the grid adds after the first question', () => {
+    fixture.innerHTML =
+      '<div id="host" aria-hidden="true"><b id="ref">Text</b></div><p aria-owns="ref"></p>' +
+      '<div style="display: none"><i>Text</i></div>';
+    fixture.querySelector('#host').attachShadow({ mode: 'open' });
+    axe.testUtils.flatTreeSetup(fixture);
+    assert.isFalse(isVisibleToScreenReaders(fixture.querySelector('i')));
+    axe.commons.dom.createGrid();
+    assert.isFalse(isVisibleToScreenReaders(fixture.querySelector('b')));
+  });
+
   it('should return true on body', () => {
     axe.testUtils.flatTreeSetup(document.body);
     const actual = isVisibleToScreenReaders(document.body);

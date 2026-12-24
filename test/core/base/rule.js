@@ -224,6 +224,23 @@ describe('Rule', () => {
         );
       });
 
+      it('asks for the owners of hidden elements before the grid can add nodes', () => {
+        fixtureSetup(
+          '<div id="host" aria-hidden="true"></div><p aria-owns="ref"></p>' +
+            '<div aria-hidden="true"><i>Text</i></div>'
+        );
+        const host = fixture.querySelector('#host');
+        host.attachShadow({ mode: 'open' });
+        host.innerHTML = '<b id="ref">Text</b>';
+        axe.testUtils.flatTreeSetup(fixture);
+        metadataFunctionMap['test-matches'] = () => false;
+        getMatches(new Rule({ matches: 'test-matches' }));
+        axe.commons.dom.createGrid();
+        assert.isFalse(
+          axe.commons.dom.isVisibleToScreenReaders(host.firstChild)
+        );
+      });
+
       it('asks for the matches of a function once in a run', () => {
         fixtureSetup('<p></p><b></b>');
         const isParagraph = sinon.spy(({ nodeName }) => nodeName === 'P');

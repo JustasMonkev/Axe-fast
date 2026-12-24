@@ -236,6 +236,9 @@ describe('Rule', () => {
         const { callCount } = isParagraph;
         assert.deepEqual(getMatches(new Rule(spec)), expected);
         assert.equal(isParagraph.callCount, callCount);
+        axe._cache.set('hasGrownTree', true);
+        assert.deepEqual(getMatches(new Rule(spec)), expected);
+        assert.equal(isParagraph.callCount, callCount * 2);
         assert.deepEqual(
           getMatches(new Rule({ ...spec, selector: '*:not(p)' })),
           []

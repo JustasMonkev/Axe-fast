@@ -64,6 +64,7 @@ Import limits, checked by `bun run eslint`:
 ## Easy ways to break the promise
 
 - **Caches.** Keep page data only while axe is running. Use `memoize` or `cache` for code that runs only inside a run, and `memoizeDuringRun` for helpers that can also be called from outside. Between runs the page changes, and an old answer is a wrong answer.
+- **Tree that grows.** The grid makes virtual nodes for elements outside the flat tree, such as children of a shadow host without a slot. From then on `getNodeFromTree` finds them, so an answer that depends on the node of another element (a name, a reference) can change during a run. Use `memoizeByTree` for those, and do not move the moment when the grid is made on a page with a shadow root.
 - **Shared arrays.** A cached array must not reach code that changes it. `getExplicitLabels` returns a copy because `multiple-label-evaluate.js` adds to the array.
 - **Icon fonts.** Do not cache `hasRealTextChildren` in `color-contrast-matches.js`. Icon font detection counts how often it is asked about each font.
 - **Hostile pages.** A form control named `attributes` hides the real DOM property of its form. Page scripts can replace built-ins: prototype.js replaces `Array.from`, and its version returns nothing for a `Set` or `Map`, so spread those instead. Where axe-core survives that, this code must too.

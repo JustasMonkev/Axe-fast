@@ -1055,6 +1055,19 @@ describe('color-contrast-matches', () => {
       assert.isFalse(rule.matches(target, axe.utils.getNodeFromTree(target)));
     });
 
+    it('does not look for icons in the label of a disabled control', () => {
+      fixture.innerHTML = html`
+        <label id="target" style="font-family: 'Material Icons'">
+          delete <input disabled />
+        </label>
+      `;
+      const target = fixture.querySelector('#target');
+      axe.testUtils.flatTreeSetup(fixture);
+      axe._cache.set('fonts', {});
+      assert.isFalse(rule.matches(target, axe.utils.getNodeFromTree(target)));
+      assert.isEmpty(axe._cache.get('fonts'));
+    });
+
     it('is false for multiple icons', () => {
       fixture.innerHTML = html`<div
         id="target"

@@ -164,6 +164,20 @@ describe('findNearbyElms', () => {
       assert.deepEqual(getIds(nearbyElms), ['overlapping']);
     });
 
+    it('returns no elements around a target without a height when margin is 0', () => {
+      const target = setupTarget([['surrounding', -5, -5]]);
+      target.actualNode.style.height = 0;
+      const nearbyElms = findNearbyElms(target, 0, { withinMargin: true });
+      assert.deepEqual(getIds(nearbyElms), []);
+    });
+
+    it('skips elements without a height', () => {
+      const target = setupTarget([['line', 5, 5]]);
+      fixture.actualNode.querySelector('#line').style.height = 0;
+      const nearbyElms = findNearbyElms(target, 24, { withinMargin: true });
+      assert.deepEqual(getIds(nearbyElms), []);
+    });
+
     it('returns diagonal elements less than margin away on both axes', () => {
       const target = setupTarget([
         ['diagonal', 26, 26],

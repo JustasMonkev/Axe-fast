@@ -2910,6 +2910,75 @@ x
     });
   });
 
+  describe('with texts of the same color', () => {
+    const enhancedEvaluate = axe.testUtils.getCheckEvaluate(
+      'color-contrast-enhanced'
+    );
+
+    function evaluate(id, checkEvaluate = contrastEvaluate) {
+      checkContext.reset();
+      const node = document.getElementById(id);
+      const vNode = axe.utils.getNodeFromTree(node);
+      const result = checkEvaluate.call(checkContext, node, undefined, vNode);
+      return { result, ...checkContext._data };
+    }
+
+    it('gives both checks the same colors and their own result', () => {
+      fixtureSetup(html`
+        <div style="background: #fff; color: #767676">
+          <p id="first">One</p>
+          <p id="second">Two</p>
+        </div>
+      `);
+      ['first', 'second'].forEach(id => {
+        const enhanced = evaluate(id, enhancedEvaluate);
+        const minimum = evaluate(id);
+        assert.isFalse(enhanced.result);
+        assert.isTrue(minimum.result);
+        [enhanced, minimum].forEach(({ fgColor, bgColor, contrastRatio }) => {
+          assert.deepEqual(
+            { fgColor, bgColor, contrastRatio },
+            { fgColor: '#767676', bgColor: '#ffffff', contrastRatio: 4.54 }
+          );
+        });
+      });
+    });
+
+    it('keeps texts on different backgrounds apart', () => {
+      fixtureSetup(html`
+        <div style="color: #767676; background: #fff">
+          <p id="light">One</p>
+          <div style="background: #000"><p id="dark">Two</p></div>
+        </div>
+      `);
+      assert.equal(evaluate('light').bgColor, '#ffffff');
+      assert.equal(evaluate('dark').bgColor, '#000000');
+      assert.equal(evaluate('light', enhancedEvaluate).bgColor, '#ffffff');
+    });
+
+    it('uses the stroke of only one of the texts', () => {
+      fixtureSetup(html`
+        <div style="background: #fff; color: #767676; font-size: 20px">
+          <p id="plain">One</p>
+          <p id="stroke" style="-webkit-text-stroke: 4px #000">Two</p>
+        </div>
+      `);
+      assert.equal(evaluate('plain').fgColor, '#767676');
+      assert.equal(evaluate('stroke').fgColor, '#000000');
+      assert.equal(evaluate('plain').fgColor, '#767676');
+    });
+
+    it('blends a transparent text with its background', () => {
+      fixtureSetup(html`
+        <div style="background: #fff">
+          <p id="target" style="color: rgba(0, 0, 0, 0.5)">One</p>
+        </div>
+      `);
+      assert.equal(evaluate('target').fgColor, '#808080');
+      assert.equal(evaluate('target').contrastRatio, 3.94);
+    });
+  });
+
   describe('opacity message', () => {
     const contrastEnhancedEvaluate = axe.testUtils.getCheckEvaluate(
       'color-contrast-enhanced'

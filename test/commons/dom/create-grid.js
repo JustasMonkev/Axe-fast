@@ -188,6 +188,25 @@ describe('create-grid', () => {
       });
     });
 
+    it('does not create a stacking context for the animation of a pseudo element', () => {
+      const vNode = queryFixture(html`
+        <style>
+          @keyframes create-grid-fade {
+            from {
+              opacity: 1;
+            }
+          }
+          #target::before {
+            content: 'Before';
+            animation: create-grid-fade 1ms both;
+          }
+        </style>
+        <div id="target">Hello world</div>
+      `);
+      createGrid();
+      assert.isNull(vNode._stackingOrder.at(-1).vNode);
+    });
+
     it('does not create a stacking context for elements without a box', () => {
       const vNode = queryFixture(html`
         <div
@@ -773,9 +792,61 @@ describe('create-grid', () => {
       <p style="position: absolute; left: 2000px; top: 3000px">Text</p>
     `);
     createGrid();
-    const { boundaries } = getVNode('target')._grid;
+    const grid = getVNode('target')._grid;
+    assert.include(Object.keys(grid), 'boundaries');
+    const { boundaries } = grid;
     assert.instanceOf(boundaries, DOMRect);
     assert.isAtLeast(boundaries.right, Math.floor(2000 / gridSize));
     assert.isAtLeast(boundaries.bottom, Math.floor(3000 / gridSize));
+  });
+
+  it('has no boundaries before nodes are added', () => {
+    const vNode = queryFixture(html`
+      <div id="target" style="overflow: auto; height: 20px">
+        <div style="height: 100px"></div>
+      </div>
+    `);
+    createGrid();
+    const Grid = vNode._grid.constructor;
+    assert.isUndefined(new Grid().boundaries);
+  });
+
+  describe('getCells', () => {
+    let vNode;
+    let grid;
+
+    beforeEach(() => {
+      vNode = queryFixture('<div id="target">Hello world</div>');
+      createGrid();
+      const Grid = vNode._grid.constructor;
+      grid = new Grid();
+    });
+
+    it('returns all cells of the area by row', () => {
+      grid.addNode(vNode, new DOMRect(gridSize, 0, 1, 1));
+      const area = { left: 0, top: 0, right: 1, bottom: 1 };
+      assert.deepEqual(grid.getCells(area), [[], [vNode], [], []]);
+      assert.deepEqual(grid.getCells({ ...area, right: 0 }), [[], []]);
+    });
+
+    it('finds the same cells after looking before the start of the page', () => {
+      grid.addNode(vNode, new DOMRect(0, 0, 1, 1));
+      const area = { left: -1, top: -2, right: 0, bottom: 0 };
+      const cells = grid.getCells(area);
+      assert.lengthOf(cells, 6);
+      assert.deepEqual(cells.at(-1), [vNode]);
+      assert.deepEqual(grid.getCellFromPoint({ x: 0, y: 0 }), [vNode]);
+      assert.equal(grid.boundaries.top, -2);
+    });
+
+    it('looks at the same cells as loopGridPosition', () => {
+      grid.addNode(vNode, new DOMRect(-gridSize, 0, gridSize * 2, 1));
+      const area = { left: -2, top: -1, right: 2, bottom: 1 };
+      const looped = [];
+      grid.loopGridPosition(area, cell => looped.push(cell));
+      const cells = grid.getCells(area);
+      assert.lengthOf(cells, looped.length);
+      cells.forEach((cell, index) => assert.equal(cell, looped[index]));
+    });
   });
 });

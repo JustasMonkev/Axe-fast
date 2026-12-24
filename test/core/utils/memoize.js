@@ -23,6 +23,41 @@ describe('axe.utils.memoize', () => {
     assert.equal(memoized({ toString: () => 'node-1' }), 'node-1#1');
   });
 
+  describe('without parameters', () => {
+    it('keeps the result until a clear', () => {
+      let count = 0;
+      const memoized = axe.utils.memoize(() => ({ count: ++count }));
+      const result = memoized();
+      assert.equal(result.count, 1);
+      assert.strictEqual(memoized(), result);
+      memoized.clear();
+      assert.equal(memoized().count, 2);
+    });
+
+    it('keeps an undefined result', () => {
+      const fn = sinon.spy();
+      const memoized = axe.utils.memoize(() => fn());
+      assert.isUndefined(memoized());
+      assert.isUndefined(memoized());
+      assert.isTrue(fn.calledOnce);
+    });
+
+    it('does not keep an error', () => {
+      const fn = sinon.stub().returns('ok');
+      fn.onFirstCall().throws(new Error('first'));
+      const memoized = axe.utils.memoize(() => fn());
+      assert.throws(memoized, 'first');
+      assert.equal(memoized(), 'ok');
+    });
+
+    it('does not use the result for a function with a parameter', () => {
+      const memoized = axe.utils.memoize(value => [value]);
+      assert.deepEqual(memoized(), [undefined]);
+      assert.deepEqual(memoized('a'), ['a']);
+      assert.deepEqual(memoized(null), [null]);
+    });
+  });
+
   describe('with a virtual node', () => {
     const { memoize, memoizeDuringRun } = axe.utils;
     let vNode;

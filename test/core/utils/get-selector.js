@@ -749,6 +749,17 @@ describe('axe.utils.getSelector', () => {
     );
   });
 
+  it('finds a matching sibling that is many elements away', () => {
+    const others = '<i></i>'.repeat(100);
+    fixtureSetup(
+      `<b></b><p>${others}</p><u></u><p>${others}</p><b></b><p>${others}</p>`
+    );
+    const [first, last] = fixture.querySelectorAll('b');
+    assert.equal(axe.utils.getSelector(first), 'b:nth-child(1)');
+    assert.equal(axe.utils.getSelector(last), 'b:nth-child(5)');
+    assert.equal(axe.utils.getSelector(fixture.querySelector('u')), 'u');
+  });
+
   it('leaves out siblings that were removed after axe processed the page', () => {
     fixtureSetup('<section><b></b><b></b></section>');
     const [first, second] = fixture.querySelectorAll('b');

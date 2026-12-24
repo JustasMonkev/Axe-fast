@@ -138,6 +138,21 @@ describe('DqElement', () => {
       const result = new DqElement(vNode, {}, spec);
       assert.equal(result.ancestry, 'woot');
     });
+
+    it('reuses the selectors of ancestors only during a run', () => {
+      const vNode = queryFixture('<p></p><div><b id="target"></b></div>');
+      const { parentElement } = vNode.actualNode;
+      const result = new DqElement(vNode);
+      const before = [axe.utils.getAncestry(vNode.actualNode)];
+      axe._cache.set('isRunning', true);
+      assert.deepEqual(result.ancestry, before);
+      parentElement.previousElementSibling.remove();
+      assert.deepEqual(result.ancestry, before);
+      axe._cache.set('isRunning', false);
+      const after = [axe.utils.getAncestry(vNode.actualNode)];
+      assert.notDeepEqual(after, before);
+      assert.deepEqual(result.ancestry, after);
+    });
   });
 
   describe('xpath', () => {

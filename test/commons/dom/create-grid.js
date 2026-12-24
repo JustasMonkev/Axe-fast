@@ -188,6 +188,25 @@ describe('create-grid', () => {
       });
     });
 
+    it('does not create a stacking context for the animation of a pseudo element', () => {
+      const vNode = queryFixture(html`
+        <style>
+          @keyframes create-grid-fade {
+            from {
+              opacity: 1;
+            }
+          }
+          #target::before {
+            content: 'Before';
+            animation: create-grid-fade 1ms both;
+          }
+        </style>
+        <div id="target">Hello world</div>
+      `);
+      createGrid();
+      assert.isNull(vNode._stackingOrder.at(-1).vNode);
+    });
+
     it('does not create a stacking context for elements without a box', () => {
       const vNode = queryFixture(html`
         <div
@@ -773,9 +792,45 @@ describe('create-grid', () => {
       <p style="position: absolute; left: 2000px; top: 3000px">Text</p>
     `);
     createGrid();
-    const { boundaries } = getVNode('target')._grid;
+    const grid = getVNode('target')._grid;
+    assert.include(Object.keys(grid), 'boundaries');
+    const { boundaries } = grid;
     assert.instanceOf(boundaries, DOMRect);
     assert.isAtLeast(boundaries.right, Math.floor(2000 / gridSize));
     assert.isAtLeast(boundaries.bottom, Math.floor(3000 / gridSize));
+  });
+
+  it('has no boundaries before nodes are added', () => {
+    const vNode = queryFixture(html`
+      <div id="target" style="overflow: auto; height: 20px">
+        <div style="height: 100px"></div>
+      </div>
+    `);
+    createGrid();
+    const Grid = vNode._grid.constructor;
+    assert.isUndefined(new Grid().boundaries);
+  });
+
+  describe('getCells', () => {
+    it('only returns cells that nodes were added to', () => {
+      const vNode = queryFixture('<div id="target">Hello world</div>');
+      createGrid();
+      const Grid = vNode._grid.constructor;
+      const grid = new Grid();
+      grid.addNode(vNode, new DOMRect(gridSize, gridSize, 1, 1));
+      const area = { left: -2, top: -2, right: 5, bottom: 5 };
+      assert.deepEqual(grid.getCells(area), [[vNode]]);
+      assert.deepEqual(grid.getCells({ ...area, right: 0 }), []);
+    });
+
+    it('returns the cells before the start of the page', () => {
+      const vNode = queryFixture('<div id="target">Hello world</div>');
+      createGrid();
+      const Grid = vNode._grid.constructor;
+      const grid = new Grid();
+      grid.addNode(vNode, new DOMRect(-gridSize, -gridSize, 1, 1));
+      const area = { left: -1, top: -1, right: 0, bottom: 0 };
+      assert.deepEqual(grid.getCells(area), [[vNode]]);
+    });
   });
 });

@@ -18,6 +18,24 @@ describe('dom.isSeparateTarget', () => {
     assert.isTrue(isSeparateTarget(target, other));
   });
 
+  it('gives each widget its own answer', () => {
+    fixtureSetup(html`
+      <a id="target" href="/x">a</a>
+      <button id="other">b</button>
+      <button id="disabled" disabled>c</button>
+      <span id="text">d</span>
+    `);
+    const [target, ...others] = ['target', 'other', 'disabled', 'text'].map(
+      id => axe.utils.getNodeFromTree(document.getElementById(id))
+    );
+    for (let i = 0; i < 2; i++) {
+      assert.deepEqual(
+        others.map(vOther => isSeparateTarget(target, vOther)),
+        [true, false, false]
+      );
+    }
+  });
+
   it('returns true for an anchor to a different destination', () => {
     const [target, other] = getNodes(html`
       <a id="target" href="/x">a</a>

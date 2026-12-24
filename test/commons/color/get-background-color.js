@@ -2588,6 +2588,30 @@ describe('color.getBackgroundColor', () => {
          </div>`,
         { color: null, bgElms: ['a'], reason: 'elmPartiallyObscured' }
       ],
+      'ignores a negative z-index of an element that is not positioned': [
+        `<div style="background: #fff">
+           <div id="a" style="background: #123; z-index: -1">
+             <p id="target">Text</p>
+           </div>
+         </div>`,
+        { color: '#112233', bgElms: ['a'], isPlain: true }
+      ],
+      'does not treat a flex item with a negative z-index as plain': [
+        `<div style="background: #fff; display: flex">
+           <div style="background: #123; z-index: -1">
+             <p id="target">Text</p>
+           </div>
+         </div>`,
+        { color: null, reason: 'bgOverlap', isPlain: false }
+      ],
+      'does not treat a positioned element with a negative z-index as plain': [
+        `<div style="background: #fff; position: relative">
+           <div style="background: #123; position: relative; z-index: -1">
+             <p id="target">Text</p>
+           </div>
+         </div>`,
+        { color: null, reason: 'bgOverlap', isPlain: false }
+      ],
       'applies the opacity of an ancestor': [
         `<div style="background: #fff">
            <div id="a" style="background: #000; opacity: 0.5">

@@ -194,6 +194,25 @@ describe('dom.getVisibleChildTextRects', () => {
     assertRectsEqual(getVisibleChildTextRects(node), getClientRects(node));
   });
 
+  it('returns text rects of an option that is scrolled out of a select', () => {
+    fixtureSetup(html`
+      <div style="overflow: hidden; height: 100px">
+        <select size="2">
+          <option id="target">One</option>
+          <option>Two</option>
+          <option>Three</option>
+          <option>Four</option>
+          <option>Five</option>
+        </select>
+      </div>
+    `);
+    const select = fixture.querySelector('select');
+    select.scrollTop = 40;
+    assert.isAbove(select.scrollTop, 0);
+    const [rect] = getVisibleChildTextRects(fixture.querySelector('#target'));
+    assert.isBelow(rect.bottom, select.getBoundingClientRect().top);
+  });
+
   it('measures a changed text again outside of a run', () => {
     fixtureSetup(html`<span>Hello</span>`);
     const node = fixture.firstChild;

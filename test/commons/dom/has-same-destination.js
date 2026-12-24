@@ -22,6 +22,16 @@ describe('dom.hasSameDestination', () => {
     assert.isTrue(hasSameDestination(a, b));
   });
 
+  it('reads a changed href again outside of a run', () => {
+    const [a, b] = getAnchors('/x');
+    assert.isTrue(hasSameDestination(a, b));
+
+    const [changedA, changedB] = getAnchors('/x', '/y');
+    assert.isFalse(hasSameDestination(changedA, changedB));
+    changedB.actualNode.href = '/x';
+    assert.isTrue(hasSameDestination(changedA, changedB));
+  });
+
   it('returns true for a relative and an absolute href to the same URL', () => {
     const [a, b] = getAnchors('/x', `${location.origin}/x`);
     assert.isTrue(hasSameDestination(a, b));

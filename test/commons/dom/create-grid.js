@@ -812,25 +812,41 @@ describe('create-grid', () => {
   });
 
   describe('getCells', () => {
-    it('only returns cells that nodes were added to', () => {
-      const vNode = queryFixture('<div id="target">Hello world</div>');
+    let vNode;
+    let grid;
+
+    beforeEach(() => {
+      vNode = queryFixture('<div id="target">Hello world</div>');
       createGrid();
       const Grid = vNode._grid.constructor;
-      const grid = new Grid();
-      grid.addNode(vNode, new DOMRect(gridSize, gridSize, 1, 1));
-      const area = { left: -2, top: -2, right: 5, bottom: 5 };
-      assert.deepEqual(grid.getCells(area), [[vNode]]);
-      assert.deepEqual(grid.getCells({ ...area, right: 0 }), []);
+      grid = new Grid();
     });
 
-    it('returns the cells before the start of the page', () => {
-      const vNode = queryFixture('<div id="target">Hello world</div>');
-      createGrid();
-      const Grid = vNode._grid.constructor;
-      const grid = new Grid();
-      grid.addNode(vNode, new DOMRect(-gridSize, -gridSize, 1, 1));
-      const area = { left: -1, top: -1, right: 0, bottom: 0 };
-      assert.deepEqual(grid.getCells(area), [[vNode]]);
+    it('returns all cells of the area by row', () => {
+      grid.addNode(vNode, new DOMRect(gridSize, 0, 1, 1));
+      const area = { left: 0, top: 0, right: 1, bottom: 1 };
+      assert.deepEqual(grid.getCells(area), [[], [vNode], [], []]);
+      assert.deepEqual(grid.getCells({ ...area, right: 0 }), [[], []]);
+    });
+
+    it('finds the same cells after looking before the start of the page', () => {
+      grid.addNode(vNode, new DOMRect(0, 0, 1, 1));
+      const area = { left: -1, top: -2, right: 0, bottom: 0 };
+      const cells = grid.getCells(area);
+      assert.lengthOf(cells, 6);
+      assert.deepEqual(cells.at(-1), [vNode]);
+      assert.deepEqual(grid.getCellFromPoint({ x: 0, y: 0 }), [vNode]);
+      assert.equal(grid.boundaries.top, -2);
+    });
+
+    it('looks at the same cells as loopGridPosition', () => {
+      grid.addNode(vNode, new DOMRect(-gridSize, 0, gridSize * 2, 1));
+      const area = { left: -2, top: -1, right: 2, bottom: 1 };
+      const looped = [];
+      grid.loopGridPosition(area, cell => looped.push(cell));
+      const cells = grid.getCells(area);
+      assert.lengthOf(cells, looped.length);
+      cells.forEach((cell, index) => assert.equal(cell, looped[index]));
     });
   });
 });

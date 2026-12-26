@@ -12,6 +12,7 @@ import {
   Options as FirefoxOptions,
   ServiceBuilder as GeckoService
 } from 'selenium-webdriver/firefox.js';
+import { chromeProfileArgument } from './chrome-profile.js';
 
 const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -131,7 +132,11 @@ function buildChromeLauncher({ headless = true, debugPort } = {}) {
     options.addArguments('--headless=new');
   }
   // Required for Chrome in sandboxed CI environments
-  options.addArguments('--no-sandbox', '--disable-dev-shm-usage');
+  options.addArguments(
+    '--no-sandbox',
+    '--disable-dev-shm-usage',
+    chromeProfileArgument()
+  );
   if (debugPort) {
     options.addArguments(`--remote-debugging-port=${debugPort}`);
   }

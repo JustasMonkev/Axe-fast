@@ -1,6 +1,7 @@
 const { globSync } = require('glob');
 const chrome = require('selenium-webdriver/chrome');
 const firefox = require('selenium-webdriver/firefox');
+const { chromeProfileArgument } = require('../../chrome-profile');
 const chromedriver =
   process.env.CHROMEDRIVER_BIN ?? require('chromedriver').path;
 
@@ -102,8 +103,7 @@ function runTestUrls(driver, isMobile, urls, errors) {
         if (urls.length > 0) {
           return runTestUrls(driver, isMobile, urls, errors);
         } else {
-          driver.quit();
-          return Promise.resolve(errors);
+          return driver.quit().then(() => errors);
         }
       })
   );
@@ -127,7 +127,8 @@ function buildWebDriver(browser) {
       '--headless',
       '--no-sandbox',
       '--disable-extensions',
-      '--disable-dev-shm-usage'
+      '--disable-dev-shm-usage',
+      chromeProfileArgument()
     ]);
 
     if (process.env.CHROME_BIN) {

@@ -1,5 +1,6 @@
 const { Builder } = require('selenium-webdriver');
 const chrome = require('selenium-webdriver/chrome');
+const { chromeProfileArgument } = require('./chrome-profile');
 const chromedriverPath =
   process.env.CHROMEDRIVER_BIN ?? require('chromedriver').path;
 
@@ -9,7 +10,8 @@ const getWebdriver = () => {
     '--headless',
     '--no-sandbox',
     '--disable-dev-shm-usage',
-    '--disable-gpu'
+    '--disable-gpu',
+    chromeProfileArgument()
   );
 
   if (process.env.CHROME_BIN) {

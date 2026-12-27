@@ -373,4 +373,70 @@ describe('aria-required-parent', () => {
         .apply(checkContext, params)
     );
   });
+
+  describe('aria-owns lookup', () => {
+    const evaluate = vNode =>
+      axe.testUtils
+        .getCheckEvaluate('aria-required-parent')
+        .call(checkContext, vNode.actualNode, undefined, vNode);
+    const evaluateItems = () =>
+      axe.utils.querySelectorAll(axe._tree, '[role=listitem]').map(evaluate);
+
+    it('should look up all owners at once', () => {
+      axe.testUtils.fixtureSetup(html`
+        <div role="list" aria-owns="one  two"></div>
+        <p role="listitem" id="one"></p>
+        <p role="listitem" id="two"></p>
+        <p role="listitem" id="three"></p>
+      `);
+      const selectors = [];
+      const spies = ['querySelector', 'querySelectorAll'].map(name =>
+        sinon.stub(document, name).callsFake(function (selector) {
+          selectors.push(selector);
+          return Document.prototype[name].call(this, selector);
+        })
+      );
+      try {
+        assert.deepEqual(evaluateItems(), [true, true, false]);
+      } finally {
+        spies.forEach(spy => spy.restore());
+      }
+      assert.lengthOf(
+        selectors.filter(selector => selector.includes('aria-owns')),
+        1
+      );
+    });
+
+    it('should use the first owner', () => {
+      axe.testUtils.fixtureSetup(html`
+        <div role="menu" aria-owns="one"></div>
+        <div role="list" aria-owns="one two"></div>
+        <p role="listitem" id="one"></p>
+        <p role="listitem" id="two"></p>
+      `);
+      assert.deepEqual(evaluateItems(), [false, true]);
+    });
+
+    it('should split the value only at ASCII whitespace', () => {
+      axe.testUtils.fixtureSetup(
+        '<div role="list" aria-owns="a\u00a0b c\td\ne\ff 1:r"></div>' +
+          ['a', 'b', 'a\u00a0b', 'c', 'd', 'e', 'f', '1:r', 'C', 'c d', '']
+            .map(id => `<p role="listitem" id="${id}"></p>`)
+            .join('')
+      );
+      assert.deepEqual(evaluateItems(), [
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ]);
+    });
+  });
 });

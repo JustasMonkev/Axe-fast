@@ -64,6 +64,132 @@ describe('axe.runPartial', () => {
     }
   });
 
+  describe('caches of a run', () => {
+    const isRunning = () => axe._cache.get('isRunning');
+    let toSpec;
+
+    beforeEach(() => {
+      toSpec = sinon.stub(axe.utils.nodeSerializer, 'dqElmToSpec');
+    });
+
+    afterEach(() => {
+      toSpec.restore();
+      axe.teardown();
+    });
+
+    it('are used until the nodes are serialized', async () => {
+      fixture.innerHTML = '<img><iframe></iframe>';
+      const states = [];
+      toSpec.callsFake(() => states.push(isRunning()));
+      await axe.runPartial('#fixture', { runOnly: 'image-alt' });
+      assert.deepEqual(states, [true, true]);
+      assert.isUndefined(isRunning());
+    });
+
+    it('are not used with a tree from before the run', async () => {
+      fixture.innerHTML = '<img>';
+      axe.setup();
+      toSpec.callsFake(isRunning);
+      const { results } = await axe.runPartial({ runOnly: 'image-alt' });
+      assert.isFalse(results[0].nodes[0].node);
+      assert.isUndefined(isRunning());
+    });
+
+    it('are cleared when a rule throws', async () => {
+      const run = sinon.stub(axe._audit, 'run').throws(new Error('broken'));
+      try {
+        await axe.runPartial();
+        assert.fail('Should have rejected');
+      } catch (e) {
+        assert.equal(e.message, 'broken');
+      } finally {
+        run.restore();
+      }
+      assert.isUndefined(isRunning());
+      assert.isFalse(axe._running);
+    });
+
+    it('are cleared when a run rejects', async () => {
+      const run = sinon
+        .stub(axe._audit, 'run')
+        .callsFake((context, options, resolve, reject) =>
+          setTimeout(() => reject(new Error('broken')))
+        );
+      try {
+        await axe.runPartial();
+        assert.fail('Should have rejected');
+      } catch (e) {
+        assert.equal(e.message, 'broken');
+      } finally {
+        run.restore();
+      }
+      assert.isUndefined(isRunning());
+    });
+
+    it('are cleared when a node can not be serialized', async () => {
+      fixture.innerHTML = '<img>';
+      toSpec.throws(new Error('broken'));
+      try {
+        await axe.runPartial({ runOnly: 'image-alt' });
+        assert.fail('Should have rejected');
+      } catch (e) {
+        assert.equal(e.message, 'broken');
+      }
+      assert.isUndefined(isRunning());
+    });
+
+    it('are not used when the context matches nothing', () => {
+      assert.throws(() => axe.runPartial('#nothing'));
+      assert.isUndefined(isRunning());
+    });
+
+    it('do not keep answers for the next run', async () => {
+      toSpec.callThrough();
+      const getNodes = async () => {
+        const { results } = await axe.runPartial('#fixture', {
+          runOnly: 'button-name'
+        });
+        return results[0].nodes.map(({ any, node }) => ({
+          named: any.some(({ result }) => result),
+          xpath: node.xpath[0],
+          ancestry: node.ancestry[0]
+        }));
+      };
+      fixture.innerHTML = '<p></p><p><button></button></p>';
+      const button = fixture.querySelector('button');
+      const [before] = await getNodes();
+      button.textContent = 'Name';
+      fixture.firstChild.remove();
+      const [after] = await getNodes();
+      assert.isFalse(before.named);
+      assert.equal(before.xpath, "//div[@id='fixture']/p[2]/button");
+      assert.include(before.ancestry, 'p:nth-child(2)');
+      assert.isTrue(after.named);
+      assert.equal(after.xpath, "//div[@id='fixture']/p/button");
+      assert.notInclude(after.ancestry, 'p:nth-child(2)');
+    });
+
+    it('do not use a size from before the run', async () => {
+      toSpec.callThrough();
+      fixture.innerHTML = '<div style="position:absolute"><p>Text</p></div>';
+      axe.setup();
+      const p = fixture.querySelector('p');
+      const vNode = axe.utils.getNodeFromTree(p);
+      assert.isFalse(axe.commons.dom.isOffscreen(p));
+      assert.isAbove(vNode.boundingClientRect.right, 0);
+      fixture.firstChild.style.left = '-9999px';
+      let result;
+      const run = axe._audit.run;
+      const stub = sinon.stub(axe._audit, 'run').callsFake(function (...args) {
+        result = axe.commons.dom.isOffscreen(p);
+        return run.apply(this, args);
+      });
+      await axe.runPartial({ runOnly: 'image-alt' });
+      stub.restore();
+      assert.isTrue(result);
+    });
+  });
+
   describe('result', () => {
     let partialResult;
     before(done => {

@@ -61,6 +61,7 @@ Loading the script into a page takes about 20 ms instead of 38 ms.
 - Transparent text with a visible `-webkit-text-stroke`, or with a background clipped to the text, counts as visible, and text in an SVG is visible when its `fill` or `stroke` is. axe-core looks only at the text color and the shadow.
 - `runOnly: '<all>'` runs every rule.
 - `axe.runVirtualRule()` works for rules that search the whole page, such as `landmark-no-duplicate-main`.
+- In a table with about 7,000 to 10,000 rows, `th-has-data-cells` can give a result where axe-core runs out of stack and reports the table as `incomplete`. Larger tables are still `incomplete`.
 - In jsdom, `object-alt` gives a result instead of an error.
 - When an element throws while axe-core reads the page, the error names that element.
 - `axe.run()` finishes when fake timers are installed after the script is loaded.

@@ -176,4 +176,10 @@ describe('axe.utils.getAncestry', () => {
     );
     assert.isNotNull(document.querySelector(sel2));
   });
+
+  it('should count the siblings of an element with NaN as its id', () => {
+    fixture.innerHTML = '<p></p><p id="NaN"></p>';
+    const ancestry = axe.utils.getAncestry(document.getElementById('NaN'));
+    assert.match(ancestry, /p:nth-child\(2\)$/);
+  });
 });

@@ -113,6 +113,7 @@ describe('non-empty-placeholder', () => {
         '<label for="target"><input id="target" placeholder="woohoo" /></label>'
       ].forEach(content => {
         const params = checkSetup(content);
+        axe._cache.set('isRunning', true);
         assert.isFalse(checkEvaluate.apply(checkContext, params), content);
         assert.equal(reads, 0, content);
       });
@@ -174,6 +175,16 @@ describe('non-empty-placeholder', () => {
 
       fixture.querySelector('[for="other"]').htmlFor = 'target';
       checkContext.reset();
+      assert.isTrue(checkEvaluate.apply(checkContext, params));
+    });
+
+    it('counts a label that names an id with a NUL', () => {
+      const params = checkSetup(
+        '<label for="other">Text</label><label><input id="target" placeholder="woohoo" /></label>'
+      );
+      params[0].id = 'a\0b';
+      fixture.querySelector('[for="other"]').htmlFor = 'a\0b';
+      axe._cache.set('isRunning', true);
       assert.isTrue(checkEvaluate.apply(checkContext, params));
     });
 

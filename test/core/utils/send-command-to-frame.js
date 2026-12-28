@@ -237,4 +237,147 @@ describe('axe.utils.sendCommandToFrame', () => {
       );
     });
   });
+
+  describe('when the browser drops the ping', () => {
+    const pingWaitTime = 60000;
+    const { origin, port, protocol } = window.location;
+    const crossOrigin = `${protocol}//${
+      window.location.hostname === 'localhost' ? '127.0.0.1' : 'localhost'
+    }:${port}`;
+    const path = '/test/mock/frames/zombie-frame.html';
+    let allowedOrigins;
+
+    function addFrame(attrs) {
+      return new Promise(resolve => {
+        const frame = document.createElement('iframe');
+        frame.addEventListener('load', () => resolve(frame));
+        Object.assign(frame, attrs);
+        fixture.appendChild(frame);
+      });
+    }
+
+    function send(frame, options = { pingWaitTime }, debug = false) {
+      return new Promise((resolve, reject) => {
+        const parameters = { ...params, options, debug };
+        axe.utils.sendCommandToFrame(frame, parameters, resolve, reject);
+      });
+    }
+
+    async function assertWaits(frame) {
+      const start = performance.now();
+      assert.isNull(await send(frame, { pingWaitTime: 100 }));
+      assert.isAtLeast(performance.now() - start, 90);
+    }
+
+    before(function () {
+      if (window.originAgentCluster !== true) {
+        this.skip();
+      }
+    });
+
+    beforeEach(() => {
+      allowedOrigins = axe._audit.allowedOrigins;
+    });
+
+    afterEach(() => {
+      axe._audit.allowedOrigins = allowedOrigins;
+      axe._thisWillBeDeletedDoNotUse.utils.setDefaultFrameMessenger(
+        axe.utils.respondable
+      );
+    });
+
+    it('does not wait for a cross-origin frame', async () => {
+      const frame = await addFrame({ src: crossOrigin + path });
+      assert.isNull(await send(frame));
+    });
+
+    it('does not wait for a sandboxed cross-origin frame', async () => {
+      const frame = await addFrame({
+        sandbox: 'allow-scripts',
+        src: crossOrigin + path
+      });
+      assert.isNull(await send(frame));
+    });
+
+    it('settles after sendCommandToFrame has returned', async () => {
+      const frame = await addFrame({ src: crossOrigin + path });
+      let settled = false;
+      const result = send(frame).then(() => (settled = true));
+      assert.isFalse(settled);
+      await result;
+    });
+
+    it('waits if another origin is allowed', async () => {
+      const frame = await addFrame({ src: crossOrigin + path });
+      axe._audit.allowedOrigins = [origin, crossOrigin];
+      await assertWaits(frame);
+    });
+
+    it('waits if all origins are allowed', async () => {
+      const frame = await addFrame({ src: crossOrigin + path });
+      axe._audit.allowedOrigins = ['*'];
+      await assertWaits(frame);
+    });
+
+    it('rejects without waiting if debug is set', async () => {
+      const frame = await addFrame({ src: crossOrigin + path });
+      const error = await send(frame, { pingWaitTime }, true).then(
+        assertNotCalled,
+        e => e
+      );
+      assert.include(error.message, 'No response from frame');
+    });
+
+    it('waits if a custom messenger is used', async () => {
+      const frame = await addFrame({ src: crossOrigin + path });
+      axe.utils.respondable.updateMessenger({ open() {}, post() {} });
+      await assertWaits(frame);
+    });
+
+    it('waits if the page may have set document.domain', async () => {
+      const frame = await addFrame({ src: crossOrigin + path });
+      const original = Object.getOwnPropertyDescriptor(
+        window,
+        'originAgentCluster'
+      );
+      Object.defineProperty(window, 'originAgentCluster', {
+        configurable: true,
+        value: false
+      });
+      try {
+        await assertWaits(frame);
+      } finally {
+        delete window.originAgentCluster;
+        if (original) {
+          Object.defineProperty(window, 'originAgentCluster', original);
+        }
+      }
+    });
+
+    it('waits if an inaccessible frame has a src of our origin', async () => {
+      const frame = await addFrame({
+        sandbox: 'allow-scripts',
+        src: origin + path
+      });
+      assert.isNull(frame.contentDocument);
+      await assertWaits(frame);
+    });
+
+    it('waits if an inaccessible frame has no src', async () => {
+      const frame = await addFrame({ sandbox: 'allow-scripts', srcdoc: 'a' });
+      assert.isNull(frame.contentDocument);
+      await assertWaits(frame);
+    });
+
+    it('tests a frame that moved from another origin to ours', async () => {
+      const frame = await addFrame({ src: crossOrigin + path });
+      await new Promise(resolve => {
+        frame.addEventListener('load', resolve, { once: true });
+        frame.contentWindow.location = `${origin}/test/mock/frames/test.html`;
+      });
+      assert.include(frame.src, crossOrigin);
+      const results = await send(frame);
+      assert.equal(results[0].id, 'html');
+    });
+  });
 });

@@ -95,6 +95,22 @@ describe('dom.lay-out-skipped-contents', () => {
       'content-visibility: hidden',
       '<div style="content-visibility: hidden">Text</div>'
     ],
+    [
+      'columns',
+      `<div style="${rowStyle}"><div style="columns: 2">Text</div></div>`
+    ],
+    [
+      'an image in a positioned element',
+      `<div style="${rowStyle}"><p style="position: absolute">Text <img src="data:," alt="x"></p></div>`
+    ],
+    [
+      'a positioned image',
+      `<div style="${rowStyle}"><img src="data:," alt="x" style="position: fixed"></div>`
+    ],
+    [
+      'an object',
+      `<div style="${rowStyle}"><object data="data:,">Text</object></div>`
+    ],
     ['a row in a row', `<div style="${rowStyle}">${getRow('c')}</div>`]
   ]) {
     it(`should leave a list with ${name} alone`, async () => {
@@ -103,6 +119,15 @@ describe('dom.lay-out-skipped-contents', () => {
       assert.lengthOf(laidOut, 0);
     });
   }
+
+  it('should lay out rows with images in the normal flow', async () => {
+    const image = '<img src="data:," alt="x">';
+    fixtureSetup(
+      `${spacer}<section id="list">${getRow('a')}${getRow('b')}<div style="${rowStyle}">${image}</div></section>`
+    );
+    await run();
+    assert.deepEqual(laidOut, [document.querySelector('#list')]);
+  });
 
   it('should ignore a scroll region in hidden content', async () => {
     fixtureSetup(

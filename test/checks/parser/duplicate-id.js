@@ -114,6 +114,63 @@ describe('duplicate-id', () => {
     }
   });
 
+  it('should look up all ids at once during a run', () => {
+    axe.testUtils.fixtureSetup(
+      '<p id="one"></p><p id="one"></p><p id="two"></p><p id="a b"></p><p id="1:r"></p><p id="1:r"></p>'
+    );
+    axe._cache.set('isRunning', true);
+    const evaluate = axe.testUtils.getCheckEvaluate('duplicate-id');
+    const spy = sinon.spy(document, 'querySelectorAll');
+    let results;
+    try {
+      results = axe.utils.querySelectorAll(axe._tree, 'p').map(vNode => {
+        return evaluate.call(checkContext, vNode.actualNode, undefined, vNode);
+      });
+      assert.equal(spy.callCount, 1);
+    } finally {
+      spy.restore();
+    }
+    assert.deepEqual(results, [false, false, true, true, false, false]);
+  });
+
+  it('should look for the trimmed id during a run', () => {
+    axe.testUtils.fixtureSetup(
+      '<p id=" target "></p><b id="target"></b><i id="TARGET"></i>'
+    );
+    axe._cache.set('isRunning', true);
+    const node = fixture.querySelector('p');
+    assert.isFalse(
+      axe.testUtils
+        .getCheckEvaluate('duplicate-id')
+        .call(checkContext, node, undefined, axe.utils.getNodeFromTree(node))
+    );
+    assert.deepEqual(checkContext._relatedNodes, [fixture.querySelector('b')]);
+  });
+
+  it('should find an id on a form with a control named getAttribute', () => {
+    axe.testUtils.fixtureSetup(
+      '<p id="target"></p><form id="target"><input name="getAttribute" /></form>'
+    );
+    axe._cache.set('isRunning', true);
+    const node = fixture.querySelector('p');
+    assert.isFalse(
+      axe.testUtils
+        .getCheckEvaluate('duplicate-id')
+        .call(checkContext, node, undefined, axe.utils.getNodeFromTree(node))
+    );
+    assert.deepEqual(checkContext._relatedNodes, [
+      fixture.querySelector('form')
+    ]);
+  });
+
+  it('should see an id that was added between two runs', async () => {
+    fixture.innerHTML = '<p id="target"></p><b aria-labelledby="target"></b>';
+    const run = () => axe.run(fixture, { runOnly: ['duplicate-id-aria'] });
+    assert.lengthOf((await run()).incomplete, 0);
+    fixture.firstChild.insertAdjacentHTML('afterend', '<p id="target"></p>');
+    assert.lengthOf((await run()).incomplete, 1);
+  });
+
   it('should ignore empty ids', () => {
     fixture.innerHTML =
       '<div data-testelm="1" id=""></div><div data-testelm="2"  id=""></div>';

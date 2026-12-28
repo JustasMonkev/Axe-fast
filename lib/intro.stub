@@ -18,3 +18,4 @@
   var document = window.document;
   var setTimeout = window.setTimeout || globalThis.setTimeout;
   var clearTimeout = window.clearTimeout || globalThis.clearTimeout;
+  var MessageChannel = window.MessageChannel || globalThis.MessageChannel;

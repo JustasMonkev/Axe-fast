@@ -120,6 +120,23 @@ describe('create-grid', () => {
     );
   });
 
+  it('does not copy the sides of earlier lines for each line', () => {
+    const vNode = queryFixture(
+      `<div><span id="target">${'line<br />'.repeat(50)}</span></div>`
+    );
+    const concat = sinon.spy(Array.prototype, 'concat');
+    try {
+      createGrid();
+      const copied = concat.thisValues.filter(
+        list => typeof list[0] === 'number'
+      );
+      assert.lengthOf(copied, 0);
+    } finally {
+      concat.restore();
+    }
+    assert.lengthOf(vNode._flooredEdges, vNode.clientRects.length * 4);
+  });
+
   it('is created again after the tree is rebuilt', () => {
     fixtureSetup('<span>Hello world</span>');
     createGrid();
@@ -436,6 +453,97 @@ describe('create-grid', () => {
         const position = findPositions(child._grid, child);
         assert.deepEqual(position, [{ col: index - gridScroll, row: 0 }]);
       });
+    });
+  });
+
+  describe('rows and columns before the start of the grid', () => {
+    let vNode, grid;
+
+    beforeEach(() => {
+      vNode = queryFixture('<div id="target">Hello world</div>');
+      createGrid();
+      grid = vNode._grid;
+    });
+
+    function addAt(col, row) {
+      const node = {};
+      grid.addNode(
+        node,
+        new DOMRect(col * gridSize + 10, row * gridSize + 10, 20, 20)
+      );
+      return node;
+    }
+
+    function getCell(col, row) {
+      return grid.getCellFromPoint({
+        x: col * gridSize + 20,
+        y: row * gridSize + 20
+      });
+    }
+
+    it('does not move the grid for each of them', () => {
+      const splice = sinon.spy(Array.prototype, 'splice');
+      try {
+        addAt(-3000, -80000);
+        const moves = splice.args.filter(
+          ([start, count]) => start + count === 0
+        );
+        assert.isBelow(moves.length, 100);
+      } finally {
+        splice.restore();
+      }
+    });
+
+    it('keeps each node in its own cell when the grid grows in steps', () => {
+      const before = [...getCell(0, 0)];
+      const positions = [
+        [0, -1],
+        [-2, -999],
+        [5, -1000],
+        [-1001, -2001],
+        [3, -2002],
+        [-1001, 7],
+        [-1002, 0],
+        [0, -70000]
+      ];
+      const nodes = positions.map(position => addAt(...position));
+
+      assert.isAbove(before.length, 0);
+      assert.isTrue(getCell(0, 0).every((node, i) => node === before[i]));
+      positions.forEach((position, index) => {
+        assert.deepEqual(getCell(...position), [nodes[index]]);
+      });
+      assert.equal(grid.cells._negativeIndex, -70000);
+      assert.deepEqual(getCell(1, -30), []);
+    });
+
+    it('gives each new row its own cells', () => {
+      addAt(0, -2500);
+      const rows = grid.cells.slice(0, 2500);
+      assert.equal(new Set(rows).size, 2500);
+      assert.isTrue(rows.every(Array.isArray));
+    });
+
+    it('grows a grid of a scroll region on its own', () => {
+      const rootRows = grid.cells.length;
+      const scroller = queryFixture(html`
+        <div id="target" style="overflow: auto; height: 100px">
+          <div style="height: 1000000px"></div>
+          <p>Last</p>
+        </div>
+      `);
+      scroller.actualNode.scrollTop = 1e6;
+      createGrid();
+      const last = scroller.children.find(
+        ({ props }) => props.nodeName === 'p'
+      );
+      const { left, top } = last.boundingClientRect;
+
+      assert.isBelow(scroller._subGrid.cells._negativeIndex, -4000);
+      const cell = scroller._subGrid.getCellFromPoint({ x: left, y: top });
+      assert.isTrue(cell.includes(last));
+      assert.isAtLeast(scroller._grid.cells._negativeIndex, -1);
+      assert.isBelow(scroller._grid.cells.length, rootRows + 100);
     });
   });
 

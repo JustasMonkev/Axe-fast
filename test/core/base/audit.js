@@ -1475,3 +1475,123 @@ describe('Audit', () => {
     });
   });
 });
+
+describe('Audit#run preload for no-autoplay-audio', () => {
+  const fixture = document.getElementById('fixture');
+  const src = '/test/assets/moon-speech.mp3';
+  const runOnly = ['no-autoplay-audio'];
+  const cssRule = { id: 'reads-css', selector: '#fixture', preload: true };
+  let createDocument;
+
+  async function addAudio(attributes) {
+    const audio = document.createElement('audio');
+    for (const [name, value] of Object.entries({ src, ...attributes })) {
+      audio.setAttribute(name, value);
+    }
+    const ready = new Promise(resolve =>
+      audio.addEventListener('loadedmetadata', resolve, { once: true })
+    );
+    fixture.append(audio);
+    await ready;
+    return audio;
+  }
+
+  async function runAudio(options) {
+    const results = await axe.run(fixture, { runOnly, ...options });
+    return ['passes', 'violations', 'incomplete'].filter(type =>
+      results[type].some(({ id }) => id === 'no-autoplay-audio')
+    );
+  }
+
+  beforeEach(() => {
+    createDocument = sinon.spy(document.implementation, 'createHTMLDocument');
+  });
+
+  afterEach(() => {
+    createDocument.restore();
+    axe.reset();
+    fixture.replaceChildren();
+  });
+
+  it('should not read the CSS for media that loops', async () => {
+    await addAudio({ autoplay: '', loop: '' });
+    assert.deepEqual(await runAudio(), ['incomplete']);
+    sinon.assert.notCalled(createDocument);
+  });
+
+  it('should not read the CSS for media with controls', async () => {
+    await addAudio({ autoplay: '', controls: '' });
+    assert.deepEqual(await runAudio(), ['passes']);
+    sinon.assert.notCalled(createDocument);
+  });
+
+  it('should not read the CSS for media that has ended', async () => {
+    const audio = await addAudio({ autoplay: '' });
+    Object.defineProperties(audio, {
+      currentTime: { value: audio.duration },
+      ended: { value: true }
+    });
+    assert.deepEqual(await runAudio(), ['passes']);
+    sinon.assert.notCalled(createDocument);
+  });
+
+  it('should read the CSS for media whose result depends on the time', async () => {
+    await addAudio({ autoplay: '', loop: '' });
+    await addAudio({ autoplay: '' });
+    assert.deepEqual(await runAudio(), ['incomplete']);
+    sinon.assert.calledOnce(createDocument);
+  });
+
+  it('should read the CSS for media with controls and no known duration', async () => {
+    const audio = await addAudio({ autoplay: '', controls: '' });
+    Object.defineProperty(audio, 'duration', { value: NaN });
+    assert.deepEqual(await runAudio(), ['incomplete']);
+    sinon.assert.calledOnce(createDocument);
+  });
+
+  it('should read the CSS for media without a current source', async () => {
+    const audio = await addAudio({ autoplay: '', loop: '' });
+    Object.defineProperty(audio, 'currentSrc', { value: '' });
+    assert.deepEqual(await runAudio(), []);
+    sinon.assert.calledOnce(createDocument);
+  });
+
+  it('should read the CSS when the options ask for it', async () => {
+    await addAudio({ autoplay: '', loop: '' });
+    await runAudio({ preload: { assets: ['cssom'] } });
+    sinon.assert.calledOnce(createDocument);
+  });
+
+  it('should read the CSS when css-orientation-lock runs', async () => {
+    await addAudio({ autoplay: '', loop: '' });
+    await axe.run({ runOnly: [...runOnly, 'css-orientation-lock'] });
+    sinon.assert.calledOnce(createDocument);
+  });
+
+  it('should pass the CSS to a custom rule', async () => {
+    await addAudio({ autoplay: '', loop: '' });
+    const evaluate = sinon.stub().returns(true);
+    axe.configure({
+      rules: [{ ...cssRule, any: ['css-check'] }],
+      checks: [{ id: 'css-check', evaluate }]
+    });
+    await runAudio({ runOnly: [...runOnly, 'reads-css'] });
+    assert.isArray(evaluate.firstCall.args[3].cssom);
+  });
+
+  it('should pass the CSS to a custom check of the rule', async () => {
+    await addAudio({ autoplay: '', loop: '' });
+    const evaluate = sinon.stub().returns(true);
+    axe.configure({ checks: [{ id: 'no-autoplay-audio', evaluate }] });
+    await runAudio();
+    assert.isArray(evaluate.firstCall.args[3].cssom);
+  });
+
+  it('should pass the CSS to custom matches of the rule', async () => {
+    await addAudio({ autoplay: '', loop: '' });
+    const matches = sinon.stub().returns(true);
+    axe.configure({ rules: [{ id: 'no-autoplay-audio', matches }] });
+    await runAudio();
+    assert.isArray(matches.lastCall.args[2].cssom);
+  });
+});

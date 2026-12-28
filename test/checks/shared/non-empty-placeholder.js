@@ -165,6 +165,30 @@ describe('non-empty-placeholder', () => {
       });
     });
 
+    it('counts a label that starts to name the control during a run', () => {
+      const params = checkSetup(
+        '<label for="target"></label><label for="other">Text</label><input id="target" placeholder="woohoo" />'
+      );
+      axe._cache.set('isRunning', true);
+      assert.isFalse(checkEvaluate.apply(checkContext, params));
+
+      fixture.querySelector('[for="other"]').htmlFor = 'target';
+      checkContext.reset();
+      assert.isTrue(checkEvaluate.apply(checkContext, params));
+    });
+
+    it('counts a label that names a new id of the control during a run', () => {
+      const params = checkSetup(
+        '<label for="new">Text</label><label><input id="target" placeholder="woohoo" /></label>'
+      );
+      axe._cache.set('isRunning', true);
+      assert.isFalse(checkEvaluate.apply(checkContext, params));
+
+      params[0].id = 'new';
+      checkContext.reset();
+      assert.isTrue(checkEvaluate.apply(checkContext, params));
+    });
+
     it('is read in a shadow root', () => {
       const host = document.createElement('div');
       fixture.append(host);

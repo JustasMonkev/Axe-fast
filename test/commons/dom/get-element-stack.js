@@ -3,6 +3,7 @@ describe('dom.getElementStack', () => {
 
   const fixture = document.getElementById('fixture');
   const getElementStack = axe.commons.dom.getElementStack;
+  const queryFixture = axe.testUtils.queryFixture;
 
   function mapToIDs(stack) {
     return stack
@@ -1151,6 +1152,92 @@ describe('dom.getElementStack', () => {
       const target = fixture.querySelector('#target');
       const stack = mapToIDs(getElementStack(target));
       assert.deepEqual(stack, ['3', 'target', '2']);
+    });
+  });
+
+  describe('elements with many lines', () => {
+    const styles = {
+      'horizontal text': 'width: 90px',
+      'overlapping lines': 'width: 90px; line-height: 4.3px',
+      'right-to-left text': 'width: 90px; direction: rtl',
+      'vertical text': 'height: 90px; width: 900px; writing-mode: vertical-rl',
+      columns: 'width: 400px; columns: 3',
+      'text off the page':
+        'width: 90px; position: relative; top: -333.3px; left: -20.7px'
+    };
+
+    function getExpected({ clientRects }, { left, top, width, height }) {
+      const x = Math.floor(left + width / 2);
+      const y = Math.floor(top + height / 2);
+      return clientRects.some(
+        rect =>
+          x >= Math.floor(rect.left) &&
+          x < Math.floor(rect.right) &&
+          y >= Math.floor(rect.top) &&
+          y < Math.floor(rect.bottom)
+      );
+    }
+
+    for (const [name, style] of Object.entries(styles)) {
+      it(`finds them only where they have a line, with ${name}`, () => {
+        const probes = Array.from(
+          { length: 200 },
+          (_, i) =>
+            `<b class="probe" style="position: absolute; width: 2px; height: 2px; left: ${(i * 37.3) % 400}px; top: ${i * 5.1}px"></b>`
+        );
+        const vNode = queryFixture(
+          `<div style="position: relative; height: 1100px">
+            <div style="font: 13.7px/1.9 monospace; ${style}">
+              <span id="target">${'some words <br /> x '.repeat(50)}</span>
+            </div>
+            ${probes.join('')}
+          </div>`
+        );
+        assert.isAbove(vNode.clientRects.length, 50);
+
+        const found = new Set();
+        for (const probe of document.querySelectorAll('#fixture .probe')) {
+          const expected = getExpected(vNode, probe.getBoundingClientRect());
+          const stack = getElementStack(probe);
+          assert.equal(stack.includes(vNode.actualNode), expected);
+          found.add(expected);
+        }
+        assert.equal(found.size, 2);
+      });
+    }
+
+    it('finds a line that was added after the first look', () => {
+      const vNode = queryFixture(
+        `<div style="position: relative; height: 3000px">
+          <span id="target">${'line<br />'.repeat(50)}</span>
+          <b id="probe" style="position: absolute; left: 0; top: 2800px; width: 20px; height: 20px"></b>
+        </div>`
+      );
+      const probe = document.querySelector('#probe');
+      assert.notInclude(getElementStack(probe), vNode.actualNode);
+
+      vNode._grid.addNode(vNode, probe.getBoundingClientRect());
+      assert.include(getElementStack(probe), vNode.actualNode);
+    });
+
+    it('does not look at every line for each text', () => {
+      const vNode = queryFixture(
+        `<div><code id="target">${'<b>text</b><br />'.repeat(300)}</code></div>`
+      );
+      axe.commons.dom.createGrid();
+      let reads = 0;
+      vNode._flooredEdges = new Proxy(vNode._flooredEdges, {
+        get(edges, key) {
+          reads++;
+          return edges[key];
+        }
+      });
+      for (const { actualNode } of vNode.children) {
+        if (actualNode.nodeName === 'B') {
+          assert.include(getElementStack(actualNode), vNode.actualNode);
+        }
+      }
+      assert.isBelow(reads, vNode.clientRects.length * 20);
     });
   });
 

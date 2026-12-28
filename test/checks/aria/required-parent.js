@@ -382,13 +382,14 @@ describe('aria-required-parent', () => {
     const evaluateItems = () =>
       axe.utils.querySelectorAll(axe._tree, '[role=listitem]').map(evaluate);
 
-    it('should look up all owners at once', () => {
+    it('should look up all owners at once during a run', () => {
       axe.testUtils.fixtureSetup(html`
         <div role="list" aria-owns="one  two"></div>
         <p role="listitem" id="one"></p>
         <p role="listitem" id="two"></p>
         <p role="listitem" id="three"></p>
       `);
+      axe._cache.set('isRunning', true);
       const selectors = [];
       const spies = ['querySelector', 'querySelectorAll'].map(name =>
         sinon.stub(document, name).callsFake(function (selector) {
@@ -414,6 +415,7 @@ describe('aria-required-parent', () => {
         <p role="listitem" id="one"></p>
         <p role="listitem" id="two"></p>
       `);
+      axe._cache.set('isRunning', true);
       assert.deepEqual(evaluateItems(), [false, true]);
     });
 
@@ -424,6 +426,7 @@ describe('aria-required-parent', () => {
             .map(id => `<p role="listitem" id="${id}"></p>`)
             .join('')
       );
+      axe._cache.set('isRunning', true);
       assert.deepEqual(evaluateItems(), [
         false,
         false,

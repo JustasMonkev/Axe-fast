@@ -154,6 +154,40 @@ describe('axe.utils.select', () => {
       assert.deepEqual(ids(axe.utils.select('b', context)), ['two']);
     });
 
+    it('should not select a node that has moved into an excluded node', () => {
+      fixtureSetup('<b id="one"></b><p><b id="two"></b></p><i></i>');
+      const context = new Context(
+        { include: [['#fixture']], exclude: [['#fixture i']] },
+        axe._tree
+      );
+      const excluded = document.querySelector('#fixture i');
+      excluded.append($id('one'), document.querySelector('#fixture p'));
+      assert.deepEqual(ids(axe.utils.select('b', context)), []);
+    });
+
+    it('should select a node that has moved out of an excluded node', () => {
+      fixtureSetup('<i><b id="one"></b></i>');
+      const context = new Context(
+        { include: [['#fixture']], exclude: [['#fixture i']] },
+        axe._tree
+      );
+      document.getElementById('fixture').append($id('one'));
+      assert.deepEqual(ids(axe.utils.select('b', context)), ['one']);
+    });
+
+    it('should follow an included node that has moved into an excluded node', () => {
+      fixtureSetup('<p id="inner"><b id="one"></b></p><i></i>');
+      const context = new Context(
+        {
+          include: [['#fixture'], ['#inner']],
+          exclude: [['#fixture i']]
+        },
+        axe._tree
+      );
+      document.querySelector('#fixture i').append($id('inner'));
+      assert.deepEqual(ids(axe.utils.select('b', context)), ['one']);
+    });
+
     it('should follow the flat tree through slots and nested shadow roots', () => {
       const fixture = document.getElementById('fixture');
       fixture.innerHTML = '<div id="host"><b id="slotted"></b></div>';

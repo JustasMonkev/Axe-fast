@@ -60,6 +60,7 @@ Loading the script into a page takes about 20 ms instead of 38 ms.
 - A frame is reported as not tested, although axe in it could answer, when its `src` has another origin, it ends up on the origin of the page through a redirect or its own navigation, and that document sends a `Document-Isolation-Policy` header. axe-core tests it.
 - When a stylesheet answers with an error status, `css-orientation-lock` is `incomplete` instead of `passes`. A lock found in another stylesheet is still a violation.
 - Transparent text with a visible `-webkit-text-stroke`, or with a background clipped to the text, counts as visible, and text in an SVG is visible when its `fill` or `stroke` is. axe-core looks only at the text color and the shadow.
+- When autoplay media cannot load, `axe.run()` stops waiting for it one second after the last error, not after 10 seconds. If the page loads other media later than that, without an `onerror` or an earlier attempt during the wait, `no-autoplay-audio` and `css-orientation-lock` are `incomplete` where axe-core can still test them.
 - `runOnly: '<all>'` runs every rule.
 - `axe.runVirtualRule()` works for rules that search the whole page, such as `landmark-no-duplicate-main`.
 - In a table with about 6,500 to 10,000 rows, `th-has-data-cells` can give a result where axe-core runs out of stack and reports the table as `incomplete`. Larger tables are still `incomplete`.

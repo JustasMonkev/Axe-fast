@@ -72,6 +72,84 @@ describe('axe.utils.getAncestry', () => {
     ]);
   });
 
+  describe('with the positions from the selector data', () => {
+    const getOptions = () => {
+      axe.setup(fixture);
+      return { selectorData: axe._selectorData };
+    };
+
+    it('does not search through the siblings', () => {
+      fixture.innerHTML = '<p></p>'.repeat(5);
+      const options = getOptions();
+      const spy = sinon.spy(Array.prototype, 'indexOf');
+      try {
+        [...fixture.children].forEach((node, i) => {
+          assert.equal(
+            axe.utils.getAncestry(node, options),
+            `html > body > div:nth-child(1) > p:nth-child(${i + 1})`
+          );
+        });
+        assert.isFalse(spy.thisValues.includes(fixture.children));
+      } finally {
+        spy.restore();
+      }
+    });
+
+    it('is right when siblings are added, moved or removed', () => {
+      fixture.innerHTML = '<b></b><i></i><u></u>';
+      const options = getOptions();
+      const [b, i, u] = fixture.children;
+      const positions = () =>
+        [b, i, u].map(
+          node => axe.utils.getAncestry(node, options).match(/\d+/g)[1]
+        );
+      fixture.prepend(document.createElement('p'));
+      assert.deepEqual(positions(), ['2', '3', '4']);
+      fixture.append(b);
+      assert.deepEqual(positions(), ['4', '2', '3']);
+      fixture.firstChild.remove();
+      assert.deepEqual(positions(), ['3', '1', '2']);
+    });
+
+    it('is right in a shadow tree and for elements without a slot', () => {
+      fixture.innerHTML = '<section><b></b><i></i></section>';
+      const host = fixture.firstChild;
+      const shadowRoot = host.attachShadow({ mode: 'open' });
+      shadowRoot.innerHTML =
+        '<p></p><p><slot name="none"><a></a><a></a></slot></p>';
+      const options = getOptions();
+      const nodes = [
+        ...host.children,
+        ...shadowRoot.children,
+        ...shadowRoot.querySelectorAll('a')
+      ];
+      for (const node of nodes) {
+        assert.deepEqual(
+          axe.utils.getAncestry(node, options),
+          axe.utils.getAncestry(node)
+        );
+      }
+      assert.include(
+        axe.utils.getAncestry(nodes[1], options),
+        'i:nth-child(2)'
+      );
+      assert.equal(
+        axe.utils.getAncestry(nodes[3], options)[1],
+        'p:nth-child(2)'
+      );
+    });
+
+    it('is right in a form with a control named children', () => {
+      fixture.innerHTML =
+        '<form><input name="children"><input name="parentNode"><input name="length"></form>';
+      const options = getOptions();
+      assert.equal(
+        axe.utils.getAncestry(fixture.querySelector('[name=length]'), options),
+        'html > body > div:nth-child(1) > form > input:nth-child(3)'
+      );
+    });
+  });
+
   it('escapes the node name', () => {
     fixture.innerHTML = html`
 <div>
@@ -97,5 +175,11 @@ describe('axe.utils.getAncestry', () => {
       'html > body > div:nth-child(1) > emoji-👍:nth-child(2) > button'
     );
     assert.isNotNull(document.querySelector(sel2));
+  });
+
+  it('should count the siblings of an element with NaN as its id', () => {
+    fixture.innerHTML = '<p></p><p id="NaN"></p>';
+    const ancestry = axe.utils.getAncestry(document.getElementById('NaN'));
+    assert.match(ancestry, /p:nth-child\(2\)$/);
   });
 });

@@ -282,6 +282,24 @@ describe('text.isIconLigature', () => {
     }
   });
 
+  it('measures each different letter once', () => {
+    const measureText = sinon.spy(
+      window.CanvasRenderingContext2D.prototype,
+      'measureText'
+    );
+    try {
+      const target = queryFixture(
+        `<div id="target" style="font-family: monospace">${'some text '.repeat(100)}</div>`
+      );
+      assert.isFalse(isIconLigature(target.children[0]));
+      const measured = measureText.args.map(([text]) => text);
+      const text = 'some text '.repeat(100).trim();
+      assert.deepEqual(measured, ['s', ...new Set(text), text]);
+    } finally {
+      measureText.restore();
+    }
+  });
+
   describe('occurrenceThreshold', () => {
     (fontApiSupport ? it : it.skip)(
       'should change the number of times a font is seen before returning',

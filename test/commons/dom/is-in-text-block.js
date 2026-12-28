@@ -4,6 +4,47 @@ describe('dom.isInTextBlock', () => {
   const { fixtureSetup, queryFixture } = axe.testUtils;
   const isInTextBlock = axe.commons.dom.isInTextBlock;
 
+  it('reads the text of a line once for all its links', () => {
+    fixtureSetup(
+      `<p id="long">${'text <a href="">link</a> '.repeat(50)}</p>
+      <p><a href="">link</a> a <br> long line <a href="">link</a></p>`
+    );
+    axe._cache.set('isRunning', true);
+    const links = [...fixture.querySelectorAll('a')];
+    const lineText = 'text '.repeat(50).length;
+    const { trim } = String.prototype;
+    let reads = 0;
+    let results;
+    String.prototype.trim = function () {
+      if (this.length >= lineText - 50) {
+        reads++;
+      }
+      return trim.call(this);
+    };
+    try {
+      results = links.map(link => [
+        isInTextBlock(link),
+        isInTextBlock(link, { noLengthCompare: true })
+      ]);
+    } finally {
+      String.prototype.trim = trim;
+    }
+
+    const longLine = Array(50).fill([true, true]);
+    assert.deepEqual(results, [...longLine, [false, true], [true, true]]);
+    assert.isAtMost(reads, 2);
+  });
+
+  it('reads the text again when the page changed between runs', () => {
+    const link = queryFixture(
+      '<p>long text <a href="" id="target">link</a></p>'
+    );
+    assert.isTrue(isInTextBlock(link));
+
+    link.actualNode.previousSibling.nodeValue = '';
+    assert.isFalse(isInTextBlock(link));
+  });
+
   it('returns true if the element is a node in a block of text', () => {
     fixtureSetup(html`
       <p>

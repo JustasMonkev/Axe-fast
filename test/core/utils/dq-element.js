@@ -162,6 +162,22 @@ describe('DqElement', () => {
       const result = new DqElement(vNode, {}, spec);
       assert.equal(result.xpath, 'woot');
     });
+
+    it('is right when siblings change during a run', () => {
+      const vNode = queryFixture(
+        '<div></div><div><b class="x"></b></div>',
+        '.x'
+      );
+      const { parentElement } = vNode.actualNode;
+      const result = new DqElement(vNode);
+      const live = () => [axe.utils.getXpath(vNode.actualNode)];
+      axe._cache.set('isRunning', true);
+      const before = live();
+      assert.deepEqual(result.xpath, before);
+      parentElement.previousElementSibling.remove();
+      assert.notDeepEqual(live(), before);
+      assert.deepEqual(result.xpath, live());
+    });
   });
 
   describe('absolutePaths', () => {

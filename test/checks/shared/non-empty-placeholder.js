@@ -85,4 +85,97 @@ describe('non-empty-placeholder', () => {
       assert.isTrue(checkEvaluate.apply(checkContext, params), content);
     });
   });
+
+  describe('labels property', () => {
+    const { prototype } = window.HTMLInputElement;
+    const descriptor = Object.getOwnPropertyDescriptor(prototype, 'labels');
+    let reads;
+
+    beforeEach(() => {
+      reads = 0;
+      Object.defineProperty(prototype, 'labels', {
+        ...descriptor,
+        get() {
+          reads++;
+          return descriptor.get.call(this);
+        }
+      });
+    });
+
+    afterEach(() => {
+      Object.defineProperty(prototype, 'labels', descriptor);
+    });
+
+    it('is not read when the control has one possible label', () => {
+      [
+        '<label for="target"> </label><input id="target" placeholder="woohoo" />',
+        '<label><input id="target" placeholder="woohoo" /></label>',
+        '<label for="target"><input id="target" placeholder="woohoo" /></label>'
+      ].forEach(content => {
+        const params = checkSetup(content);
+        assert.isFalse(checkEvaluate.apply(checkContext, params), content);
+        assert.equal(reads, 0, content);
+      });
+    });
+
+    it('is read when the possible labels leave a doubt', () => {
+      [
+        [
+          '<label for="target"></label><label><input id="target" placeholder="woohoo" /></label>',
+          false
+        ],
+        [
+          '<label for="target">Text</label><label><input id="target" placeholder="woohoo" /></label>',
+          true
+        ],
+        [
+          '<label><label><input id="target" placeholder="woohoo" /></label></label>',
+          false
+        ],
+        [
+          '<label><form><input name="closest" /><label><input id="target" placeholder="woohoo" /></label></form></label>',
+          false
+        ],
+        [
+          '<label for="other"><input id="target" placeholder="woohoo" /></label>',
+          true
+        ],
+        [
+          '<label for=""><input id="target" placeholder="woohoo" /></label>',
+          true
+        ],
+        [
+          '<label for="target"></label><i id="target"></i><input id="target" class="second" placeholder="woohoo" />',
+          true,
+          '.second'
+        ]
+      ].forEach(([content, expected, selector]) => {
+        reads = 0;
+        checkContext.reset();
+        fixture.innerHTML = content;
+        axe.teardown();
+        const tree = axe.setup(fixture);
+        const [vNode] = axe.utils.querySelectorAll(tree, selector ?? '#target');
+        assert.equal(
+          checkEvaluate.call(checkContext, vNode.actualNode, {}, vNode),
+          expected,
+          content
+        );
+        assert.isAbove(reads, 0, content);
+      });
+    });
+
+    it('is read in a shadow root', () => {
+      const host = document.createElement('div');
+      fixture.append(host);
+      host.attachShadow({ mode: 'open' }).innerHTML =
+        '<label for="target"></label><input id="target" placeholder="woohoo" />';
+      const tree = axe.setup(fixture);
+      const [vNode] = axe.utils.querySelectorAll(tree, 'input');
+      assert.isFalse(
+        checkEvaluate.call(checkContext, vNode.actualNode, {}, vNode)
+      );
+      assert.isAbove(reads, 0);
+    });
+  });
 });

@@ -67,6 +67,14 @@ describe('axe.runPartial', () => {
   describe('caches of a run', () => {
     const isRunning = () => axe._cache.get('isRunning');
     let toSpec;
+    const onCheck = callback => {
+      const check = axe._audit.checks['has-alt'];
+      const { evaluate } = check;
+      sinon.stub(check, 'evaluate').callsFake(function (...args) {
+        callback();
+        return evaluate.apply(this, args);
+      });
+    };
 
     beforeEach(() => {
       toSpec = sinon.stub(axe.utils.nodeSerializer, 'dqElmToSpec');
@@ -74,24 +82,73 @@ describe('axe.runPartial', () => {
 
     afterEach(() => {
       toSpec.restore();
+      axe._audit.checks['has-alt'].evaluate.restore?.();
       axe.teardown();
     });
 
-    it('are used until the nodes are serialized', async () => {
+    it('are used only until the page can change', async () => {
       fixture.innerHTML = '<img><iframe></iframe>';
       const states = [];
+      onCheck(() => states.push(isRunning()));
       toSpec.callsFake(() => states.push(isRunning()));
       await axe.runPartial('#fixture', { runOnly: 'image-alt' });
-      assert.deepEqual(states, [true, true]);
+      assert.deepEqual(states, [true, false, false]);
       assert.isUndefined(isRunning());
+    });
+
+    it('do not keep paths from before a change of the page', async () => {
+      toSpec.callThrough();
+      fixture.innerHTML = '<p></p><p></p><h1>One</h1><h2>Two</h2>';
+      const nodes = [...fixture.querySelectorAll('h1, h2')];
+      const run = axe.runPartial('#fixture', { runOnly: 'heading-order' });
+      setTimeout(() => {
+        fixture.querySelector('p').remove();
+        fixture.querySelector('h1').before(document.createElement('h2'));
+      });
+      const { results } = await run;
+      assert.deepEqual(
+        results[0].nodes.map(({ node }) => [node.xpath[0], node.ancestry[0]]),
+        nodes.map(node => [
+          axe.utils.getXpath(node),
+          axe.utils.getAncestry(node)
+        ])
+      );
+    });
+
+    it('do not hide a change of the page after the rules', async () => {
+      fixture.innerHTML = '<img><p>Text</p>';
+      const p = fixture.querySelector('p');
+      const { isOffscreen } = axe.commons.dom;
+      const answers = [];
+      onCheck(() => answers.push(isOffscreen(p)));
+      toSpec.callsFake(() => {
+        p.style = 'position: absolute; left: -9999px';
+        answers.push(isOffscreen(p));
+      });
+      await axe.runPartial('#fixture', { runOnly: 'image-alt' });
+      assert.deepEqual(answers, [false, true]);
+    });
+
+    it('do not hide a change of the page before the rules', async () => {
+      fixture.innerHTML = '<img><p>Text</p>';
+      const p = fixture.querySelector('p');
+      const { isOffscreen } = axe.commons.dom;
+      const answers = [];
+      onCheck(() => answers.push(isOffscreen(p)));
+      const run = axe.runPartial('#fixture', { runOnly: 'image-alt' });
+      answers.push(isOffscreen(p));
+      p.style = 'position: absolute; left: -9999px';
+      await run;
+      assert.deepEqual(answers, [false, true]);
     });
 
     it('are not used with a tree from before the run', async () => {
       fixture.innerHTML = '<img>';
       axe.setup();
-      toSpec.callsFake(isRunning);
-      const { results } = await axe.runPartial({ runOnly: 'image-alt' });
-      assert.isFalse(results[0].nodes[0].node);
+      const states = [];
+      onCheck(() => states.push(isRunning()));
+      await axe.runPartial({ runOnly: 'image-alt' });
+      assert.deepEqual(states, [undefined]);
       assert.isUndefined(isRunning());
     });
 
@@ -171,7 +228,8 @@ describe('axe.runPartial', () => {
 
     it('do not use a size from before the run', async () => {
       toSpec.callThrough();
-      fixture.innerHTML = '<div style="position:absolute"><p>Text</p></div>';
+      fixture.innerHTML =
+        '<div style="position:absolute"><p>Text</p></div><img>';
       axe.setup();
       const p = fixture.querySelector('p');
       const vNode = axe.utils.getNodeFromTree(p);
@@ -179,13 +237,8 @@ describe('axe.runPartial', () => {
       assert.isAbove(vNode.boundingClientRect.right, 0);
       fixture.firstChild.style.left = '-9999px';
       let result;
-      const run = axe._audit.run;
-      const stub = sinon.stub(axe._audit, 'run').callsFake(function (...args) {
-        result = axe.commons.dom.isOffscreen(p);
-        return run.apply(this, args);
-      });
+      onCheck(() => (result = axe.commons.dom.isOffscreen(p)));
       await axe.runPartial({ runOnly: 'image-alt' });
-      stub.restore();
       assert.isTrue(result);
     });
   });

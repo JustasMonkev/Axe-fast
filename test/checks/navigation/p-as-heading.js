@@ -379,4 +379,52 @@ describe('p-as-heading', () => {
       axe.testUtils.getCheckEvaluate('p-as-heading').apply(checkContext, params)
     );
   });
+
+  it('compares with the nearest p elements, past other siblings', () => {
+    const between =
+      '<form><input name="nextElementSibling" /><input name="previousElementSibling" /></form><div>text</div>';
+    [
+      ['bold', 'normal', undefined],
+      ['normal', 'bold', false],
+      ['normal', 'normal', false]
+    ].forEach(([before, first, expected]) => {
+      axe.teardown();
+      const params = checkSetup(
+        `<p style="font-weight:${first}">elm 0</p><p style="font-weight:${before}">elm 1</p>${between}
+        <p id="target" style="font-weight:bold">elm 2</p>${between}<p>elm 3elm 3</p><p style="font-weight:bold">elm 4</p>`,
+        testOptions
+      );
+      assert.equal(
+        axe.testUtils
+          .getCheckEvaluate('p-as-heading')
+          .apply(checkContext, params),
+        expected
+      );
+    });
+  });
+
+  it('does not list all siblings', () => {
+    const params = checkSetup(
+      '<p id="target" style="font-weight:bold">elm 1</p><p>elm 2elm 2</p>',
+      testOptions
+    );
+    let reads = 0;
+    Object.defineProperty(params[0].parentNode, 'children', {
+      configurable: true,
+      get() {
+        reads++;
+        return params[0].parentNode.querySelectorAll(':scope > *');
+      }
+    });
+    try {
+      assert.isFalse(
+        axe.testUtils
+          .getCheckEvaluate('p-as-heading')
+          .apply(checkContext, params)
+      );
+      assert.equal(reads, 0);
+    } finally {
+      delete params[0].parentNode.children;
+    }
+  });
 });

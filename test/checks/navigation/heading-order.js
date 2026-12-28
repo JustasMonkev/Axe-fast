@@ -223,6 +223,51 @@ describe('heading-order', () => {
       assert.isFalse(checks['heading-order'].after(results)[1].result);
     });
 
+    it('should read the ancestry of each heading a fixed number of times', () => {
+      const getReads = length => {
+        let reads = 0;
+        const headingOrder = Array.from({ length }, (_, i) => ({
+          ancestry: [`path${i}`],
+          level: i % 2 ? 4 : 2
+        }));
+        const results = headingOrder.map(({ ancestry }) => ({
+          node: {
+            get ancestry() {
+              reads++;
+              return ancestry;
+            }
+          },
+          result: true
+        }));
+        results[0].data = { headingOrder };
+        checks['heading-order'].after(results);
+        results.forEach((result, i) => {
+          assert.equal(result.result, i % 2 === 0);
+          assert.deepEqual(
+            result.relatedNodes,
+            i % 2 ? [results[i - 1].node] : undefined
+          );
+        });
+        return reads / length;
+      };
+      assert.isAtMost(getReads(100), getReads(10));
+    });
+
+    it('should relate the first of the headings with the same ancestry', () => {
+      const headingOrder = [
+        { ancestry: ['path1'], level: 1 },
+        { ancestry: ['path2'], level: 3 }
+      ];
+      const results = ['path1', 'path1', 'path2'].map(path => ({
+        node: { ancestry: [path] },
+        result: true
+      }));
+      results[0].data = { headingOrder };
+      checks['heading-order'].after(results);
+      assert.lengthOf(results[2].relatedNodes, 1);
+      assert.strictEqual(results[2].relatedNodes[0], results[0].node);
+    });
+
     it('should add the previous heading to the related nodes when failing', () => {
       const results = [
         {

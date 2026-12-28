@@ -161,9 +161,9 @@ describe('axe.utils.preloadMedia', () => {
       assert.equal(await outcome(), 'loaded');
     });
 
-    it('resolves when the page replaces the media after 2 seconds', async () => {
+    it('resolves when the page replaces the media within the default delay', async () => {
       fixtureSetup(`<audio autoplay src="${missing}"></audio>`);
-      repairAfter(media()[0], 2000);
+      repairAfter(media()[0], 500);
       const { media: loaded } = await axe.utils.preload({
         preload: { assets: ['media'] }
       });

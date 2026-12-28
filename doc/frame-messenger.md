@@ -116,4 +116,6 @@ In situations where communication between frames can be slow, it may be necessar
 const results = await axe.run(context, { pingWaitTime: 1000 });
 ```
 
+Axe-core does not wait when the browser is sure to drop the ping, as in a frame from another origin while only the origin of the page is [allowed](API.md#allowedorigins). It still waits when a custom `frameMessenger` is used.
+
 It is possible to skip this ping altogether by setting `pingWaitTime` to `0`. This can slightly speed up performance, but should only be used when long wait times for unresponsive frames are avoided. Axe-core handles timeout errors the same way it handles any other frame communication errors. Therefore if a custom frame messenger has a timeout, it can inform axe by calling `replyHandler` with an `Error` object.

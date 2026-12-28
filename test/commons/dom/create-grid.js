@@ -120,6 +120,23 @@ describe('create-grid', () => {
     );
   });
 
+  it('does not copy the sides of earlier lines for each line', () => {
+    const vNode = queryFixture(
+      `<div><span id="target">${'line<br />'.repeat(50)}</span></div>`
+    );
+    const concat = sinon.spy(Array.prototype, 'concat');
+    try {
+      createGrid();
+      const copied = concat.thisValues.filter(
+        list => typeof list[0] === 'number'
+      );
+      assert.lengthOf(copied, 0);
+    } finally {
+      concat.restore();
+    }
+    assert.lengthOf(vNode._flooredEdges, vNode.clientRects.length * 4);
+  });
+
   it('is created again after the tree is rebuilt', () => {
     fixtureSetup('<span>Hello world</span>');
     createGrid();

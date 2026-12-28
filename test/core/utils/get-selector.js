@@ -1179,6 +1179,104 @@ describe('axe.utils.getSelector', () => {
     assert.equal(sel, 'span[data-x\\$="q1"]');
   });
 
+  describe('URL suffixes', () => {
+    const getSelectors = root =>
+      Array.from(root.querySelectorAll('[href], [src]'), elm => [
+        elm,
+        axe.utils.getSelector(elm)
+      ]);
+
+    function assertUnique(selectors) {
+      for (const [elm, selector] of selectors) {
+        const matches = document.querySelectorAll(selector);
+        assert.deepEqual([...matches], [elm], selector);
+      }
+    }
+
+    it('does not compare each URL with each suffix', () => {
+      const count = 200;
+      const link = (_, i) =>
+        `<p><a href="#note-${i}">${i}</a><img src="photo-${i}-x.jpg"></p>`;
+      fixtureSetup(Array.from({ length: count }, link).join(''));
+      const { endsWith } = String.prototype;
+      let calls = 0;
+      let selectors;
+      String.prototype.endsWith = function (...args) {
+        calls++;
+        return endsWith.apply(this, args);
+      };
+      try {
+        selectors = getSelectors(fixture);
+      } finally {
+        String.prototype.endsWith = endsWith;
+      }
+      assertUnique(selectors);
+      assert.equal(selectors[0][1], 'a[href$="#note-0"]');
+      assert.isBelow(calls, count * 10);
+    });
+
+    it('finds longer URLs with the same ending', () => {
+      fixtureSetup(html`
+        <p><a href="/a/report">1</a></p>
+        <div><a href="/b/old-report">2</a></div>
+        <b><a href="/c/other">3</a></b>
+      `);
+      const selectors = getSelectors(fixture);
+      assertUnique(selectors);
+      assert.deepEqual(
+        selectors.map(([, selector]) => selector),
+        ['p > a[href$="report"]', 'a[href$="old-report"]', 'a[href$="other"]']
+      );
+    });
+
+    for (const count of [2, 8, 9, 40]) {
+      it(`is unique for ${count} siblings and ${count} other elements with the same URL`, () => {
+        const link = '<a href="/a/report">x</a>';
+        fixtureSetup(
+          link.repeat(count) +
+            `<p>${link}</p>`.repeat(count) +
+            '<a href="/a/other">x</a>'.repeat(2) +
+            '<link href="/a/report">'
+        );
+        const selectors = getSelectors(fixture);
+        assertUnique(selectors);
+        assert.include(selectors[1][1], 'a[href$="report"]:nth-child(2)');
+      });
+    }
+
+    it('only counts the elements in the same root', () => {
+      const host = document.createElement('div');
+      host.id = 'host';
+      host.attachShadow({ mode: 'open' }).innerHTML =
+        '<a href="/a/report"></a><a href="/a/other"></a>';
+      fixture.innerHTML =
+        '<p><a href="/b/report"></a></p><a href="/b/other"></a>';
+      fixture.append(host);
+      fixtureSetup();
+
+      assert.equal(
+        axe.utils.getSelector(fixture.querySelector('p > a')),
+        'a[href$="report"]'
+      );
+      assert.deepEqual(
+        axe.utils.getSelector(host.shadowRoot.querySelector('a')),
+        ['#host', 'a[href$="report"]']
+      );
+    });
+
+    it('counts the elements that are not in the flat tree', () => {
+      fixture.innerHTML =
+        '<div><a href="/a/report"></a></div><p><a href="/b/report"></a></p><a href="/b/other"></a>';
+      fixture.querySelector('div').attachShadow({ mode: 'open' });
+      fixtureSetup();
+
+      const link = fixture.querySelector('p > a');
+      const selector = axe.utils.getSelector(link);
+      assertUnique([[link, selector]]);
+      assert.equal(selector, 'p > a[href$="report"]');
+    });
+  });
+
   describe('feature count stability', () => {
     it('does not count unslotted light DOM towards tag frequency', () => {
       fixture.innerHTML = html` <div id="unslotted-host">

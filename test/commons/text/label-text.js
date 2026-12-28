@@ -35,6 +35,29 @@ describe('text.labelText', () => {
     assert.equal(labelText(target), 'My label 1 My label 2');
   });
 
+  it('looks up all labels at once during a run', () => {
+    queryFixture(html`
+      <label for="target">Label 1</label>
+      <label for="other">Label 2</label>
+      <label for="target">Label 3</label>
+      <input id="target" />
+      <input id="other" />
+    `);
+    const inputs = axe.utils.querySelectorAll(axe._tree, 'input');
+    axe._cache.set('isRunning', true);
+    const spy = sinon.spy(document, 'querySelectorAll');
+    try {
+      assert.deepEqual(
+        inputs.map(vNode => labelText(vNode)),
+        ['Label 1 Label 3', 'Label 2']
+      );
+      assert.equal(spy.withArgs('label[for]').callCount, 1);
+      assert.isAtMost(spy.callCount, 2);
+    } finally {
+      spy.restore();
+    }
+  });
+
   it('concatinates explicit and implicit labels', () => {
     const target = queryFixture(
       html`<label for="target">My explicit label</label

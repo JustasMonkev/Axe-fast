@@ -127,7 +127,8 @@ describe('axe.utils.preload', () => {
     });
   });
 
-  it('does not cancel requests of a later run when media fails after the timeout', async () => {
+  it('does not cancel requests of a later run when media fails after the timeout', async function () {
+    this.timeout(8000);
     axe.testUtils.fixtureSetup(
       '<audio autoplay src="/test/assets/missing.mp3"></audio>'
     );
@@ -146,7 +147,7 @@ describe('axe.utils.preload', () => {
       }
     };
     axe._cache.set('parseCrossOriginStylesheetRequests', new Set([request]));
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    await new Promise(resolve => setTimeout(resolve, 4500));
     assert.isFalse(aborted);
   });
 

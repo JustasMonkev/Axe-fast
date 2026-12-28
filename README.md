@@ -59,6 +59,7 @@ Loading the script into a page takes about 20 ms instead of 38 ms.
 - When axe-core fails or times out in a frame, the whole run fails. Here `frame-tested` reports that frame as `incomplete`, unless that rule is off or `debug` is on. `heading-order` passes the first heading after a frame without results, also with `iframes: false`.
 - When a stylesheet answers with an error status, `css-orientation-lock` is `incomplete` instead of `passes`. A lock found in another stylesheet is still a violation.
 - Transparent text with a visible `-webkit-text-stroke`, or with a background clipped to the text, counts as visible, and text in an SVG is visible when its `fill` or `stroke` is. axe-core looks only at the text color and the shadow.
+- When autoplay media cannot load, `axe.run()` stops waiting for it 3.5 seconds after the last error, not after 10 seconds. If the page loads other media later than that, without an `onerror` or an earlier attempt during the wait, `no-autoplay-audio` and `css-orientation-lock` are `incomplete` where axe-core can still test them.
 - `runOnly: '<all>'` runs every rule.
 - `axe.runVirtualRule()` works for rules that search the whole page, such as `landmark-no-duplicate-main`.
 - In jsdom, `object-alt` gives a result instead of an error.

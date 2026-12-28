@@ -64,6 +64,185 @@ describe('axe.runPartial', () => {
     }
   });
 
+  describe('caches of a run', () => {
+    const isRunning = () => axe._cache.get('isRunning');
+    let toSpec;
+    const onCheck = callback => {
+      const check = axe._audit.checks['has-alt'];
+      const { evaluate } = check;
+      sinon.stub(check, 'evaluate').callsFake(function (...args) {
+        callback();
+        return evaluate.apply(this, args);
+      });
+    };
+
+    beforeEach(() => {
+      toSpec = sinon.stub(axe.utils.nodeSerializer, 'dqElmToSpec');
+    });
+
+    afterEach(() => {
+      toSpec.restore();
+      axe._audit.checks['has-alt'].evaluate.restore?.();
+      axe.teardown();
+    });
+
+    it('are used only until the page can change', async () => {
+      fixture.innerHTML = '<img><iframe></iframe>';
+      const states = [];
+      onCheck(() => states.push(isRunning()));
+      toSpec.callsFake(() => states.push(isRunning()));
+      await axe.runPartial('#fixture', { runOnly: 'image-alt' });
+      assert.deepEqual(states, [true, false, false]);
+      assert.isUndefined(isRunning());
+    });
+
+    it('do not keep paths from before a change of the page', async () => {
+      toSpec.callThrough();
+      fixture.innerHTML = '<p></p><p></p><h1>One</h1><h2>Two</h2>';
+      const nodes = [...fixture.querySelectorAll('h1, h2')];
+      const run = axe.runPartial('#fixture', { runOnly: 'heading-order' });
+      setTimeout(() => {
+        fixture.querySelector('p').remove();
+        fixture.querySelector('h1').before(document.createElement('h2'));
+      });
+      const { results } = await run;
+      assert.deepEqual(
+        results[0].nodes.map(({ node }) => [node.xpath[0], node.ancestry[0]]),
+        nodes.map(node => [
+          axe.utils.getXpath(node),
+          axe.utils.getAncestry(node)
+        ])
+      );
+    });
+
+    it('do not hide a change of the page after the rules', async () => {
+      fixture.innerHTML = '<img><p>Text</p>';
+      const p = fixture.querySelector('p');
+      const { isOffscreen } = axe.commons.dom;
+      const answers = [];
+      onCheck(() => answers.push(isOffscreen(p)));
+      toSpec.callsFake(() => {
+        p.style = 'position: absolute; left: -9999px';
+        answers.push(isOffscreen(p));
+      });
+      await axe.runPartial('#fixture', { runOnly: 'image-alt' });
+      assert.deepEqual(answers, [false, true]);
+    });
+
+    it('do not hide a change of the page before the rules', async () => {
+      fixture.innerHTML = '<img><p>Text</p>';
+      const p = fixture.querySelector('p');
+      const { isOffscreen } = axe.commons.dom;
+      const answers = [];
+      onCheck(() => answers.push(isOffscreen(p)));
+      const run = axe.runPartial('#fixture', { runOnly: 'image-alt' });
+      answers.push(isOffscreen(p));
+      p.style = 'position: absolute; left: -9999px';
+      await run;
+      assert.deepEqual(answers, [false, true]);
+    });
+
+    it('are not used with a tree from before the run', async () => {
+      fixture.innerHTML = '<img>';
+      axe.setup();
+      const states = [];
+      onCheck(() => states.push(isRunning()));
+      await axe.runPartial({ runOnly: 'image-alt' });
+      assert.deepEqual(states, [undefined]);
+      assert.isUndefined(isRunning());
+    });
+
+    it('are cleared when a rule throws', async () => {
+      const run = sinon.stub(axe._audit, 'run').throws(new Error('broken'));
+      try {
+        await axe.runPartial();
+        assert.fail('Should have rejected');
+      } catch (e) {
+        assert.equal(e.message, 'broken');
+      } finally {
+        run.restore();
+      }
+      assert.isUndefined(isRunning());
+      assert.isFalse(axe._running);
+    });
+
+    it('are cleared when a run rejects', async () => {
+      const run = sinon
+        .stub(axe._audit, 'run')
+        .callsFake((context, options, resolve, reject) =>
+          setTimeout(() => reject(new Error('broken')))
+        );
+      try {
+        await axe.runPartial();
+        assert.fail('Should have rejected');
+      } catch (e) {
+        assert.equal(e.message, 'broken');
+      } finally {
+        run.restore();
+      }
+      assert.isUndefined(isRunning());
+    });
+
+    it('are cleared when a node can not be serialized', async () => {
+      fixture.innerHTML = '<img>';
+      toSpec.throws(new Error('broken'));
+      try {
+        await axe.runPartial({ runOnly: 'image-alt' });
+        assert.fail('Should have rejected');
+      } catch (e) {
+        assert.equal(e.message, 'broken');
+      }
+      assert.isUndefined(isRunning());
+    });
+
+    it('are not used when the context matches nothing', () => {
+      assert.throws(() => axe.runPartial('#nothing'));
+      assert.isUndefined(isRunning());
+    });
+
+    it('do not keep answers for the next run', async () => {
+      toSpec.callThrough();
+      const getNodes = async () => {
+        const { results } = await axe.runPartial('#fixture', {
+          runOnly: 'button-name'
+        });
+        return results[0].nodes.map(({ any, node }) => ({
+          named: any.some(({ result }) => result),
+          xpath: node.xpath[0],
+          ancestry: node.ancestry[0]
+        }));
+      };
+      fixture.innerHTML = '<p></p><p><button></button></p>';
+      const button = fixture.querySelector('button');
+      const [before] = await getNodes();
+      button.textContent = 'Name';
+      fixture.firstChild.remove();
+      const [after] = await getNodes();
+      assert.isFalse(before.named);
+      assert.equal(before.xpath, "//div[@id='fixture']/p[2]/button");
+      assert.include(before.ancestry, 'p:nth-child(2)');
+      assert.isTrue(after.named);
+      assert.equal(after.xpath, "//div[@id='fixture']/p/button");
+      assert.notInclude(after.ancestry, 'p:nth-child(2)');
+    });
+
+    it('do not use a size from before the run', async () => {
+      toSpec.callThrough();
+      fixture.innerHTML =
+        '<div style="position:absolute"><p>Text</p></div><img>';
+      axe.setup();
+      const p = fixture.querySelector('p');
+      const vNode = axe.utils.getNodeFromTree(p);
+      assert.isFalse(axe.commons.dom.isOffscreen(p));
+      assert.isAbove(vNode.boundingClientRect.right, 0);
+      fixture.firstChild.style.left = '-9999px';
+      let result;
+      onCheck(() => (result = axe.commons.dom.isOffscreen(p)));
+      await axe.runPartial({ runOnly: 'image-alt' });
+      assert.isTrue(result);
+    });
+  });
+
   describe('result', () => {
     let partialResult;
     before(done => {

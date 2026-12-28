@@ -2275,6 +2275,15 @@ describe('color.getBackgroundColor', () => {
       assert.isBelow(actual.red, 160);
     });
 
+    it('is not read when a background is opaque', () => {
+      const animate = sinon.spy(root, 'animate');
+      target.style.cssText = 'background-color: rgb(0 0 128); opacity: 0.99';
+      target.parentNode.style.backgroundColor = 'rgb(0 0 128)';
+      const actual = axe.commons.color.getBackgroundColor(target, []);
+      assert.equal(actual.toHexString(), '#000080');
+      sinon.assert.notCalled(animate);
+    });
+
     it('leaves no animation and no attribute behind', () => {
       root.style.colorScheme = 'dark';
       const attributes = root.getAttribute('style');

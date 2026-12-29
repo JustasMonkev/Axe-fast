@@ -21,6 +21,30 @@ describe('dom.getComposedParent', () => {
     assert.isNull(getComposedParent(document.documentElement));
   });
 
+  ['form', 'img'].forEach(nodeName => {
+    it(`returns null from the documentElement when a ${nodeName} is named "host"`, () => {
+      fixture.innerHTML = `<${nodeName} name="host"></${nodeName}>`;
+      assert.equal(document.host, fixture.firstChild);
+
+      assert.isTrue(getComposedParent(document.documentElement) === null);
+    });
+  });
+
+  it('returns null from the documentElement when forms are named "host" and "nodeType"', () => {
+    fixture.innerHTML =
+      '<form name="host"></form><form name="nodeType"></form>';
+
+    assert.isTrue(getComposedParent(document.documentElement) === null);
+  });
+
+  it('returns null from the child of a document fragment', () => {
+    const fragment = document.createDocumentFragment();
+    const child = document.createElement('div');
+    fragment.appendChild(child);
+
+    assert.isNull(getComposedParent(child));
+  });
+
   (shadowSupport ? it : xit)('skip the slot node for slotted content', () => {
     fixture.innerHTML = '<div id="shadow"><div id="target"></div></div>';
     const shadowRoot = document

@@ -115,6 +115,33 @@ describe('visually-sort', () => {
     assert.isAbove(visuallySort(vNodeA, vNodeB), 0);
   });
 
+  it('sorts shadow DOM elements when a form is named "host"', () => {
+    const vNodeA = queryDom(root, '#8')[0];
+    const vNodeB = queryDom(root, '#shadow-host')[0].children[0];
+    visuallySort(vNodeA, queryDom(root, '#10')[0]);
+    const form = document.createElement('form');
+    form.name = 'host';
+    fixture.appendChild(form);
+    assert.equal(document.host, form);
+
+    const { getRootNode } = Node.prototype;
+    let calls = 0;
+    const stub = sinon.stub(Node.prototype, 'getRootNode').callsFake(function (
+      ...args
+    ) {
+      if (++calls > 100) {
+        throw new Error('Endless loop');
+      }
+      return getRootNode.apply(this, args);
+    });
+    try {
+      assert.isAbove(visuallySort(vNodeA, vNodeB), 0);
+      assert.isBelow(visuallySort(vNodeB, vNodeA), 0);
+    } finally {
+      stub.restore();
+    }
+  });
+
   it('sorts a negative z-index between its stacking context and the other content', () => {
     fixture.innerHTML = html`
       <section id="context" style="isolation: isolate">

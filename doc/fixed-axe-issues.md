@@ -119,6 +119,7 @@ These bugs were reported to axe-core and were still open in December 2026. They 
 | [5618](https://github.com/dequelabs/axe-core/issues/5618) | link-in-text-block: allowSameColor passes distinct colors with contrast below 1.01:1                                                                          | `link-in-text-block`                                                                                                                          |
 | [5633](https://github.com/dequelabs/axe-core/issues/5633) | Hidden or visually hidden empty labels cause false negatives across five accessible name rules                                                                | `button-name`, `input-button-name`, `input-image-alt`, `label`, ...                                                                           |
 | [5641](https://github.com/dequelabs/axe-core/issues/5641) | color-contrast: mix-blend-mode: plus-lighter throws and skips the rule for the whole page                                                                     | `color-contrast`, `color-contrast-enhanced`, `link-in-text-block`                                                                             |
+| [5658](https://github.com/dequelabs/axe-core/issues/5658) | `<form name="host">` makes axe.run() hang or lose color-contrast results                                                                                      | `color-contrast`, `color-contrast-enhanced`, `landmark-main-is-top-level`                                                                     |
 
 ## Partly fixed
 

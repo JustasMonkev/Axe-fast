@@ -49,7 +49,7 @@ Loading the script into a page takes about 20 ms instead of 38 ms.
 
 ## What is different
 
-- 113 open axe-core issues are fixed and 11 are partly fixed. [This list](doc/fixed-axe-issues.md) names them. Some fixes find new problems on a page, and some remove false ones.
+- 114 open axe-core issues are fixed and 11 are partly fixed. [This list](doc/fixed-axe-issues.md) names them. Some fixes find new problems on a page, and some remove false ones.
 - `aria-hidden-body` is deprecated and off, because browsers ignore `aria-hidden` on the `body` of a page.
 - `aria-required-attr` passes `role="heading"` without `aria-level`, as axe-core's maintainers decided, because it counts as level 2. The W3C test example for this still expects a failure, so `test:act` skips that example.
 - While a modal dialog is open, rules about the page itself, such as `html-has-lang` and `document-title`, still run. axe-core skips them on pages without frames.

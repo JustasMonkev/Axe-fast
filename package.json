@@ -75,7 +75,7 @@
     "pretest:unit:integration": "bun run build:integration-tests",
     "test:build": "bun test ./build/run-build/",
     "validate": "bun build/run-build.mjs validate",
-    "postbuild": "prettier --write ./locales/_template.json ./doc/rule-descriptions.md",
+    "format:generated": "prettier --write ./locales/_template.json ./doc/rule-descriptions.md",
     "npm-publish": "bun run build && bun run test:parity && bun publish"
   },
   "devDependencies": {

@@ -8,7 +8,6 @@ on:
 permissions:
   contents: read
 
-# A push to a stack of pull requests can start two runs for one commit.
 concurrency:
   group: test-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true

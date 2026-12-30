@@ -60,13 +60,16 @@ Loading the script into a page takes about 20 ms instead of 38 ms.
 - A frame is reported as not tested, although axe in it could answer, when its `src` has another origin, it ends up on the origin of the page through a redirect or its own navigation, and that document sends a `Document-Isolation-Policy` header. axe-core tests it.
 - When a stylesheet answers with an error status, `css-orientation-lock` is `incomplete` instead of `passes`. A lock found in another stylesheet is still a violation.
 - Transparent text with a visible `-webkit-text-stroke`, or with a background clipped to the text, counts as visible, and text in an SVG is visible when its `fill` or `stroke` is. axe-core looks only at the text color and the shadow.
+- When autoplay media cannot load, `axe.run()` stops waiting for it one second after the last error, not after 10 seconds. If the page loads other media later than that, without an `onerror` or an earlier attempt during the wait, `no-autoplay-audio` and `css-orientation-lock` are `incomplete` where axe-core can still test them.
 - `runOnly: '<all>'` runs every rule.
 - `axe.runVirtualRule()` works for rules that search the whole page, such as `landmark-no-duplicate-main`.
+- In a table with about 6,500 to 10,000 rows, `th-has-data-cells` can give a result where axe-core runs out of stack and reports the table as `incomplete`. Larger tables are still `incomplete`.
 - In jsdom, `object-alt` gives a result instead of an error.
 - When an element throws while axe-core reads the page, the error names that element.
 - `axe.run()` finishes when fake timers are installed after the script is loaded.
 - In WebKit, color contrast results for large pages with overlapping elements change from run to run in axe-core. They still do here, but not always in the same way.
 - The check data of `duplicate-id`, `duplicate-id-active` and `duplicate-id-aria` is an object, not a string. Its `id` holds the id.
+- In the output of `axe.runPartial()`, only the first element with an id has related nodes in these three checks. The report of `axe.finishRun()` lists only that element. It lists the others too, without related nodes, when the rule throws an error in another frame, or when only the top page has a custom `after` for these checks. The same goes for `axe.run()` on a page with frames.
 - Classes exported by axe-core, such as `axe.AbstractVirtualNode`, are native classes. Code compiled to ES5 can't extend them.
 - `sri-history.json` is not included, because its hashes are for the axe-core files.
 

@@ -311,6 +311,117 @@ describe('th-has-data-cells', () => {
     );
   });
 
+  function getFailedIds(table) {
+    fixture.innerHTML = table;
+    axe.testUtils.flatTreeSetup(fixture);
+    const ids = [];
+    axe.testUtils
+      .getCheckEvaluate('th-has-data-cells')
+      .call(
+        { relatedNodes: ({ id }) => ids.push(id) },
+        fixture.querySelector('table')
+      );
+    return ids;
+  }
+
+  it('looks at each row header a fixed number of times', () => {
+    const rowCount = 50;
+    const rows = '<tr><th>row</th><td>data</td></tr>'.repeat(rowCount);
+    fixture.innerHTML = `<table><tr><td></td><th>col</th></tr>${rows}</table>`;
+    axe.testUtils.flatTreeSetup(fixture);
+    let reads = 0;
+    axe.utils.querySelectorAll(axe._tree, 'th').forEach(vNode => {
+      const attr = vNode.attr;
+      vNode.attr = function (name) {
+        reads += name === 'scope' ? 1 : 0;
+        return attr.call(this, name);
+      };
+    });
+
+    assert.isTrue(
+      axe.testUtils
+        .getCheckEvaluate('th-has-data-cells')
+        .call(checkContext, fixture.querySelector('table'))
+    );
+    assert.isBelow(reads, rowCount * 10);
+  });
+
+  it('reports each column header after the last data cell', () => {
+    assert.deepEqual(
+      getFailedIds(html`
+        <table>
+          <tr>
+            <th id="a" scope="col">a</th>
+          </tr>
+          <tr>
+            <td>data</td>
+          </tr>
+          <tr>
+            <th id="b" scope="col">b</th>
+          </tr>
+          <tr>
+            <th id="c" scope="col">c</th>
+          </tr>
+        </table>
+      `),
+      ['b', 'c']
+    );
+  });
+
+  it('does not look past a gap in a column', () => {
+    assert.deepEqual(
+      getFailedIds(html`
+        <table>
+          <tr>
+            <td>data</td>
+            <th id="a" scope="col">a</th>
+          </tr>
+          <tr>
+            <td>data</td>
+          </tr>
+          <tr>
+            <td>data</td>
+            <th id="b" scope="col">b</th>
+          </tr>
+          <tr>
+            <td>data</td>
+            <td>data</td>
+          </tr>
+        </table>
+      `),
+      ['a']
+    );
+  });
+
+  it('continues after a data cell that points to a different header', () => {
+    assert.deepEqual(
+      getFailedIds(html`
+        <table>
+          <tr>
+            <th id="a" scope="col">a</th>
+          </tr>
+          <tr>
+            <th id="b" scope="col">b</th>
+          </tr>
+          <tr>
+            <td headers="other">data</td>
+          </tr>
+          <tr>
+            <td>data</td>
+          </tr>
+          <tr>
+            <th id="c" scope="col">c</th>
+          </tr>
+          <tr>
+            <td headers="other">data</td>
+          </tr>
+        </table>
+        <span id="other"></span>
+      `),
+      ['c']
+    );
+  });
+
   (shadowSupport ? it : xit)('recognizes shadow tree content', () => {
     fixture.innerHTML = '<div id="shadow"> <b>data</b> </div>';
     const shadow = fixture

@@ -2321,7 +2321,7 @@ async function harness({ origin, builds, steps, flip, rule, fixedSort }) {
     }
     return Object.fromEntries(
       Object.entries(v)
-        .filter(([k]) => !/^(_.*|stack|timestamp)$/.test(k))
+        .filter(([k]) => !/^(_.*|stack|timestamp|testEngine)$/.test(k))
         .map(([k, x]) => [k, pack(x, elements, path)])
     );
   }

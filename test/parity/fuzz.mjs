@@ -2285,7 +2285,7 @@ async function harness({ origin, builds, steps, flip, rule, fixedSort }) {
     edits[op]();
   }
 
-  function pack(value, elements, depth = 0) {
+  function pack(value, elements, parents = []) {
     let v = value?.actualNode ?? value;
     if (typeof v === 'function') {
       return { $: 'function' };
@@ -2303,22 +2303,26 @@ async function harness({ origin, builds, steps, flip, rule, fixedSort }) {
       const place = elements.indexOf(isText ? v.parentNode : v);
       return { $: `<${v.nodeName}> ${place}${isText ? ` ${v.data}` : ''}` };
     }
-    if (depth > 40) {
+    if (parents.includes(v)) {
+      return { $: `parent ${parents.indexOf(v)}` };
+    }
+    if (parents.length > 40) {
       return { $: 'too deep' };
     }
+    const path = [...parents, v];
     if (typeof v.toJSON === 'function') {
       v = v.toJSON();
     }
     if (v[Symbol.iterator]) {
       const list = Array.isArray(v) ? v : [...v];
       return Array.from(list, (x, i) =>
-        i in list ? pack(x, elements, depth + 1) : { $: 'hole' }
+        i in list ? pack(x, elements, path) : { $: 'hole' }
       );
     }
     return Object.fromEntries(
       Object.entries(v)
         .filter(([k]) => !/^(_.*|stack|timestamp)$/.test(k))
-        .map(([k, x]) => [k, pack(x, elements, depth + 1)])
+        .map(([k, x]) => [k, pack(x, elements, path)])
     );
   }
 

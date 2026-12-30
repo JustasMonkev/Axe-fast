@@ -29,9 +29,6 @@ const projectRoot = path.resolve(__dirname, '..');
  * - Tests run at the root document (window === window.top)
  * - window.location.pathname reflects the actual test path, not '/'
  * - No cross-frame complications for frame-sensitive tests
- *
- * Each driver has its own browser and runs one test file at a time. WTR starts
- * at most `concurrency` sessions at once, so there is always a free driver.
  */
 class DirectSeleniumLauncher {
   constructor(driverBuilders) {
@@ -40,7 +37,6 @@ class DirectSeleniumLauncher {
     this.name = 'Initializing...';
     this.type = 'selenium';
     this.drivers = [];
-    // Maps sessionId → the driver that runs it
     this._sessions = new Map();
   }
 

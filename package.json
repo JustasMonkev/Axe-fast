@@ -1,7 +1,7 @@
 {
-  "name": "fast-axe-core",
+  "name": "@justasmonkev/fast-axe-core",
   "description": "Faster drop-in build of axe-core: the same accessibility results in less time.",
-  "version": "4.14.1",
+  "version": "4.14.2",
   "license": "MPL-2.0",
   "packageManager": "bun@1.5.0",
   "engines": {

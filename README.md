@@ -79,7 +79,7 @@ Needs [Bun](https://bun.sh) 1.5.0. Node.js is not needed.
 ```sh
 bun install
 bun run build
-bun run playwright-core install chromium firefox webkit
+bun run playwright-core install --only-shell chromium firefox webkit
 bun run test:parity   # compares with axe-core on fixed pages, in 3 browsers
 bun run fuzz          # compares two builds on random pages, see AGENTS.md
 bun run test:unit     # the axe-core tests

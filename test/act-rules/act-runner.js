@@ -18,7 +18,6 @@ const testCaseJsonPath = path.resolve(
 const addr = `http://localhost:${serverPort}/WAI/content-assets/wcag-act-rules/`;
 const testCaseJson = require(testCaseJsonPath);
 
-// These hooks are outside `describe`, so all rules share one browser and server
 let driver, server;
 
 before(function (done) {

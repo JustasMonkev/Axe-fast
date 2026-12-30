@@ -2788,8 +2788,10 @@ for (const browserName of wanted === 'all'
   const groups = Map.groupBy(failures, ({ mismatch: { kind, path } }) =>
     `${kind} ${path}`.replace(/\/\d+:?/g, '/')
   );
-  await Promise.all(
-    Array.from(groups, async ([name, group]) => {
+  const waiting = [...groups];
+  const report = async () => {
+    while (waiting.length) {
+      const [name, group] = waiting.shift();
       const { c, mismatch } = group[0];
       const small = await shrink(browser, c, mismatch);
       const { step, path, a, b } = small.mismatch;
@@ -2803,8 +2805,9 @@ MISMATCH ${name}
   shrunk: ${docHtml(page, settings.xhtml)}
   steps: ${JSON.stringify(steps)}
   ${JSON.stringify(settings)}`);
-    })
-  );
+    }
+  };
+  await Promise.all(Array.from({ length: workers }, report));
   if (failures.length) {
     exit = 1;
   } else if (errors.length) {

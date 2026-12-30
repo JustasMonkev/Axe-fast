@@ -7,11 +7,11 @@ This is a modified copy of axe-core. It is not made or supported by Deque.
 ## Use it
 
 ```sh
-npm install fast-axe-core
+npm install @justasmonkev/fast-axe-core
 ```
 
 ```js
-const axe = require('fast-axe-core');
+const axe = require('@justasmonkev/fast-axe-core');
 ```
 
 Use it like axe-core. The files have the same names: `axe.js`, `axe.min.js`, `axe.d.ts` and `locales/`.
@@ -22,7 +22,7 @@ Tools such as `@axe-core/playwright` and `jest-axe` bring their own axe-core. Re
 
 ```json
 "overrides": {
-  "axe-core": "npm:fast-axe-core@4.14.1"
+  "axe-core": "npm:@justasmonkev/fast-axe-core@4.14.2"
 }
 ```
 

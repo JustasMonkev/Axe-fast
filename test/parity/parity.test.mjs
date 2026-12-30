@@ -112,9 +112,12 @@ function getDifferences(actualRuns, expectedRuns) {
   });
 }
 
-test('has the version and rules of axe-core', () => {
+test('has the package version, on the minor version and with the rules of axe-core', () => {
+  const { version } = require('../../package.json');
+  const getMinor = fullVersion => fullVersion.split('.', 2).join('.');
+  assert.equal(getMinor(version), getMinor(stock.version));
   for (const build of builds) {
-    assert.equal(build.version, stock.version);
+    assert.equal(build.version, version);
     assert.deepEqual(
       build.getRules().map(({ ruleId }) => ruleId),
       stock.getRules().map(({ ruleId }) => ruleId)
@@ -127,7 +130,7 @@ test('loads where a window has events but no document', () => {
     const module = { exports: {} };
     const window = { addEventListener() {} };
     vm.runInNewContext(build.source, { window, module });
-    assert.equal(module.exports.version, stock.version);
+    assert.equal(module.exports.version, build.version);
   }
 });
 

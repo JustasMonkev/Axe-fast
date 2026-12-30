@@ -1,0 +1,14 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "devDependencies": {
+        "wcag-act-rules": "github:w3c/wcag-act-rules#222082a54d52874b3e73d470b9b58e83902afe3b",
+      },
+    },
+  },
+  "packages": {
+    "wcag-act-rules": ["wcag-act-rules@github:w3c/wcag-act-rules#222082a", { "hasInstallScript": true }, "w3c-wcag-act-rules-222082a", "sha512-f2ZO8ia+SxOp0GSbUVFRtzy5rYuMuWtip5j2zYQvnizoD9TczJpDI6rrwwb6NVnPoPeI6Ci0nIxa0DygQhuiVA=="],
+  }
+}

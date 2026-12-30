@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "devDependencies": {
+    "wcag-act-rules": "github:w3c/wcag-act-rules#222082a54d52874b3e73d470b9b58e83902afe3b"
+  }
+}

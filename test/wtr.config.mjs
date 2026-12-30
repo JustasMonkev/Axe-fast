@@ -30,34 +30,42 @@ const projectRoot = path.resolve(__dirname, '..');
  * - window.location.pathname reflects the actual test path, not '/'
  * - No cross-frame complications for frame-sensitive tests
  *
- * Sessions are serialized via a promise chain so only one test file is
- * active at a time in the single browser tab.
+ * Each driver has its own browser and runs one test file at a time. WTR starts
+ * at most `concurrency` sessions at once, so there is always a free driver.
  */
 class DirectSeleniumLauncher {
-  constructor(driverBuilder) {
-    this.driverBuilder = driverBuilder;
+  constructor(driverBuilders) {
+    this.driverBuilders = driverBuilders;
+    this.concurrency = driverBuilders.length;
     this.name = 'Initializing...';
     this.type = 'selenium';
-    // Each startSession appends to this chain; the chain only advances after
-    // the previous session's stopSession is called.
-    this._chain = Promise.resolve();
-    // Maps sessionId → resolveStop function so stopSession can unblock the chain.
+    this.drivers = [];
+    // Maps sessionId → the driver that runs it
     this._sessions = new Map();
   }
 
   async initialize(config) {
     this.config = config;
-    const cap = this.driverBuilder.getCapabilities();
+    const cap = this.driverBuilders[0].getCapabilities();
     const browserName = cap.getBrowserName() || cap.get('browserName') || '';
     const browserVersion =
       cap.getBrowserVersion() || cap.get('browserVersion') || '';
     this.name =
       [browserName, browserVersion].filter(Boolean).join(' ') || 'Browser';
-    this.driver = await this.driverBuilder.build();
+    const starts = await Promise.allSettled(
+      this.driverBuilders.map(builder => builder.build())
+    );
+    this.drivers = starts.flatMap(({ value }) => value ?? []);
+    const failed = starts.find(({ status }) => status === 'rejected');
+    if (failed) {
+      await this.stop();
+      throw failed.reason;
+    }
+    this._idle = [...this.drivers];
     // Keep-alive heartbeat (mirrors SeleniumLauncher for Sauce Labs compatibility)
     this._heartbeat = setInterval(async () => {
       try {
-        await this.driver?.getTitle();
+        await Promise.all(this.drivers.map(driver => driver.getTitle()));
       } catch {
         clearInterval(this._heartbeat);
       }
@@ -66,54 +74,31 @@ class DirectSeleniumLauncher {
 
   async stop() {
     clearInterval(this._heartbeat);
-    try {
-      await this.driver?.quit();
-    } catch {
-      /* ignore */
-    }
-    this.driver = undefined;
+    await Promise.allSettled(this.drivers.map(driver => driver.quit()));
   }
 
-  /**
-   * Start a test session by navigating directly to `url`.
-   * Blocks until the previous session's stopSession() is called, then navigates.
-   * Returns a Promise that resolves once navigation completes (browser is ready).
-   */
   startSession(id, url) {
-    // resolveStop lets stopSession() unblock the next startSession in the chain
-    let resolveStop;
-    const sessionDone = new Promise(resolve => {
-      resolveStop = resolve;
-    });
-    this._sessions.set(id, resolveStop);
-
-    // navigate: wait for chain (previous session) then drive to url
-    const navigate = this._chain.then(() => this.driver.navigate().to(url));
-
-    // The chain advances only after this session finishes (stopSession resolves sessionDone)
-    this._chain = navigate.then(() => sessionDone);
-
-    // startSession resolves once navigation is done; WTR then waits for WebSocket results
-    return navigate;
+    const driver = this._idle.pop();
+    this._sessions.set(id, driver);
+    return driver.navigate().to(url);
   }
 
   isActive(id) {
     return this._sessions.has(id);
   }
 
-  getBrowserUrl() {
-    return this.driver.getCurrentUrl();
+  getBrowserUrl(id) {
+    return this._sessions.get(id).getCurrentUrl();
   }
 
   async stopSession(id) {
-    const resolveStop = this._sessions.get(id);
+    this._idle.push(this._sessions.get(id));
     this._sessions.delete(id);
-    resolveStop?.(); // unblock the next queued startSession
     return { testCoverage: undefined };
   }
 
   async startDebugSession(_id, url) {
-    await this.driver.navigate().to(url);
+    await this.drivers[0].navigate().to(url);
   }
 }
 
@@ -123,7 +108,7 @@ class DirectSeleniumLauncher {
  * @param {boolean} [opts.headless=true]
  * @param {number} [opts.debugPort] - If set, opens remote-debugging on this port.
  */
-function buildChromeLauncher({ headless = true, debugPort } = {}) {
+function createChromeBuilder({ headless = true, debugPort } = {}) {
   const options = new ChromeOptions();
   if (process.env.CHROME_BIN) {
     options.setBinaryPath(process.env.CHROME_BIN);
@@ -150,10 +135,14 @@ function buildChromeLauncher({ headless = true, debugPort } = {}) {
     process.env.CHROMEDRIVER_BIN || require('chromedriver').path;
   builder.setChromeService(new ChromeService(chromedriverBin));
 
-  return new DirectSeleniumLauncher(builder);
+  return builder;
 }
 
-export { buildChromeLauncher };
+export function buildChromeLauncher(options, browsers = 1) {
+  return new DirectSeleniumLauncher(
+    Array.from({ length: browsers }, () => createChromeBuilder(options))
+  );
+}
 
 /**
  * Build a Selenium Firefox launcher.
@@ -180,7 +169,7 @@ function buildFirefoxLauncher({ binary, headless = true } = {}) {
     builder.setFirefoxService(new GeckoService(process.env.GECKODRIVER_BIN));
   }
 
-  return new DirectSeleniumLauncher(builder);
+  return new DirectSeleniumLauncher([builder]);
 }
 
 /**
@@ -204,7 +193,7 @@ function getBrowsers() {
     case 'chrome-debug':
       return [buildChromeLauncher({ headless: false, debugPort: 9765 })];
     default:
-      return [buildChromeLauncher({ headless: true })];
+      return [buildChromeLauncher({ headless: true }, 2)];
   }
 }
 

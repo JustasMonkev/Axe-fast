@@ -42,6 +42,7 @@ describe('axe.utils.collectResultsFromFrames', () => {
     });
 
     frame.id = 'level0';
+    frame.sandbox = 'allow-scripts';
     frame.src = '../mock/frames/zombie-frame.html';
     fixture.appendChild(frame);
   });

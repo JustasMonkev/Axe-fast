@@ -86,4 +86,23 @@ describe('link-in-text-block-matches', () => {
     const node = document.getElementById('target');
     assert.isFalse(rule.matches(node));
   });
+
+  it('should not read the text of a link in a closed details', () => {
+    fixtureSetup(
+      '<details><summary>More</summary><p>Some text <a id="target" href="#">world</a></p></details>'
+    );
+    const node = document.getElementById('target');
+    const getText = sinon.stub().returns('world');
+    Object.defineProperty(node, 'innerText', { get: getText });
+    assert.isFalse(rule.matches(node));
+    assert.isFalse(getText.called);
+  });
+
+  it('should return false if element has an accessible name without text', () => {
+    fixtureSetup(
+      '<p>Some paragraph with text <a id="target" href="#" aria-label="world"><img src="data:," alt=""></a></p>'
+    );
+    const node = document.getElementById('target');
+    assert.isFalse(rule.matches(node));
+  });
 });

@@ -617,4 +617,46 @@ describe('color.getForegroundColor', () => {
     const fgColor = getForegroundColor(target);
     assertSameColor(fgColor, new Color(0, 0, 128));
   });
+
+  describe('color of the browser', () => {
+    const root = document.documentElement;
+    let animate;
+
+    beforeEach(() => {
+      root.style.colorScheme = 'dark';
+      animate = sinon.spy(root, 'animate');
+    });
+
+    afterEach(() => {
+      animate.restore();
+      root.removeAttribute('style');
+      document.body.removeAttribute('style');
+    });
+
+    [
+      ['on a plain background', ''],
+      ['in a stacking context', 'position: relative; z-index: 1;'],
+      ['with opacity', 'opacity: 0.5;'],
+      ['with a blend mode', 'mix-blend-mode: multiply;']
+    ].forEach(([name, style]) => {
+      it(`is not read for opaque text ${name}`, () => {
+        const target = queryFixture(
+          `<div style="background: rgb(255 255 255)"><div id="target" style="color: rgb(0 0 128); ${style}">Hello</div></div>`
+        ).actualNode;
+        assert.equal(getForegroundColor(target).alpha, 1);
+        sinon.assert.notCalled(animate);
+      });
+    });
+
+    it('is mixed with semi-transparent text on a page without a background', () => {
+      document.body.style.background = 'none';
+      const target = queryFixture(
+        '<div id="target" style="color: rgb(255 255 255 / 50%)">Hello</div>'
+      ).actualNode;
+      const fgColor = getForegroundColor(target);
+      sinon.assert.called(animate);
+      assert.isAbove(fgColor.red, 125);
+      assert.isBelow(fgColor.red, 160);
+    });
+  });
 });

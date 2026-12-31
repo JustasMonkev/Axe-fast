@@ -49,8 +49,61 @@ describe('text.visible', () => {
         return visibleVirtual(vNode);
       }
 
+      function getButtonText(label, content) {
+        const vNode = axe.testUtils.queryFixture(`
+          <style>
+            button { color: transparent }
+            button::first-line { color: black }
+          </style>
+          <button id="target" aria-label="${label}">${content}</button>
+        `);
+        return visibleVirtual(vNode);
+      }
+
       it('includes text painted by the first line', () => {
         assert.equal(getText('Delete'), 'Delete');
+      });
+
+      it('includes the first line inherited by inline descendants', () => {
+        assert.equal(
+          getButtonText('Close', '<span>Open menu</span>'),
+          'Open menu'
+        );
+      });
+
+      it('includes first-line text next to a taller icon', () => {
+        const icon =
+          '<svg width="20" height="20" aria-hidden="true" style="vertical-align: middle"></svg>';
+        assert.equal(getButtonText('Open', icon + ' Other'), 'Other');
+        assert.equal(getButtonText('Open', icon + ' Other<br>hidden'), 'Other');
+      });
+
+      it('excludes later lines inside inline descendants', () => {
+        assert.equal(
+          getText('<span>Open menu</span>', 'font: 20px monospace; width: 5ch'),
+          'Open'
+        );
+        assert.equal(getText('Open<br><span>hidden</span>'), 'Open');
+      });
+
+      it('does not override hidden or independently transparent inline text', () => {
+        assert.equal(
+          getText(
+            'Open<span hidden>hidden</span><span style="color: transparent">hidden</span><span style="-webkit-text-fill-color: transparent">hidden</span>'
+          ),
+          'Open'
+        );
+      });
+
+      it('respects transparent inline text styled by a rule', () => {
+        const vNode = axe.testUtils.queryFixture(`
+          <style>
+            #target, .transparent { color: transparent }
+            #target::first-line { color: black }
+          </style>
+          <div id="target"><span>Open</span><span class="transparent">hidden</span></div>
+        `);
+        assert.equal(visibleVirtual(vNode), 'Open');
       });
 
       it('excludes text after a line break', () => {

@@ -603,6 +603,31 @@ describe('axe.run iframes', () => {
       `;
     });
 
+    for (const after of [false, true]) {
+      it(`gives rule metadata all nodes ${after ? 'with' : 'without'} an after check`, async () => {
+        fixture.innerHTML = '<p>A</p><p>B</p>';
+        axe.configure({
+          checks: [
+            { id: 'keep-all', evaluate: () => true, after: results => results }
+          ],
+          rules: [
+            {
+              id: 'count',
+              selector: '#fixture p',
+              all: [after ? 'keep-all' : 'always'],
+              metadata: {
+                description: result => 'tested ' + result.nodes.length
+              }
+            }
+          ]
+        });
+
+        const { passes } = await axe.run({ ...violations, runOnly: ['count'] });
+        assert.equal(passes[0].description, 'tested 2');
+        assert.lengthOf(passes[0].nodes, 1);
+      });
+    }
+
     it('returns the same as without, but for one node per omitted type', async () => {
       const expected = await axe.run();
       const results = await axe.run(violations);

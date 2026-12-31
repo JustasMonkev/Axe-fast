@@ -35,15 +35,26 @@ Use Bun only. `packageManager` in `package.json` sets the version. `bunfig.toml`
 - On a shared Mac, run one heavy command at a time (build, test suites, `fuzz`, benchmarks), also when there are more agents: `lockf -k /tmp/axe-fast-heavy.lock bun run test:parity`. It waits for its turn, and the wait counts for the timeout of your tool. Do not use more than 2 browsers at once.
 - With several open branches, push a change to Markdown together with the code. Each push to a pull request runs all tests again.
 
+## Speed changes
+
+1. **Measure first.** Build the unchanged checkout. Save `axe.js` and `axe.min.js` in a fresh directory under `tmp/` before rebuilding. Time `axe.run()` on a real page and find where it spends the time.
+2. **State the assumption.** What will you reuse or skip? When does axe-core read it? What can change before the last caller uses it? Check other rules that use the same helper.
+3. **Test the assumption before editing `lib/`.** Make a small page where the assumption is false. For example, move a button under a new parent during a check, reorder siblings between `axe.setup()` and `axe.runPartial()`, or change a label between runs. Pick the timing that matters. Verify the old result first. If the shortcut needs a guard, check that the test fails without it and passes with it.
+4. **Keep the original path when uncertain.** A new parent missing from an index is not proof that there is no parent. Do not use a saved text length as an offset into a live text node that may have shrunk. Reuse axe-core's parser when the same whitespace rules apply.
+
+Compare the affected result with published axe-core 4.14.1 and with the saved build. Check the actual nodes, order, targets, HTML and check data, not just violation counts. Preserve documented fixes. Never add a parity exception, drop a field or weaken a test to make a speed change pass. Handle any new bug fix separately.
+
 ## After a change in `lib/`
 
 1. `bun run build`
 2. `bun run test:parity`
-3. `bun run fuzz --browser=all stock=old.js mine=axe.js`, where `old.js` is a copy of `axe.js` from before the change. Without `stock=`, it also reports every fixed bug.
+3. `bun run fuzz --browser=all stock=old.js mine=axe.js`, replacing `old.js` with the path to the saved pre-change `axe.js`. Without `stock=`, it also reports every fixed bug.
 4. The `test:unit:*` group for the folder you changed
 5. `bun run eslint` and `bun run fmt`
 
-A change made for speed also needs a measurement. Time `axe.run()` on real pages with the old and the new build, more than once and in turns. If the gain is smaller than the noise, restore axe-core's code.
+For speed changes, run the focused case on both bundles. Fixed-page parity compares rule outcomes and targets, not every report field. Changes between scans do not test what happens during a scan. Add a case in `test/parity/` for browser-dependent behavior and run it in all three engines. Run `bun run test:jsdom` for changes to setup, teardown or DOM access outside a browser.
+
+Time `axe.run()` on the same pages with the same options, alternating old and new builds. Report the assumption, the test that breaks it, any differences and the timings (runs, median and range) in the PR. If a result changes or the gain is smaller than the noise, revert the shortcut.
 
 ## How the code is laid out
 

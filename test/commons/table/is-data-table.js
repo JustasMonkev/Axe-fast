@@ -60,6 +60,32 @@ describe('table.isDataTable', () => {
     }
   });
 
+  it('includes a table assigned to an editable slot', () => {
+    fixture.innerHTML = '<div><table><tr><td>X</td></tr></table></div>';
+    const root = fixture.firstElementChild.attachShadow({ mode: 'open' });
+    root.innerHTML = '<slot contenteditable="True"></slot>';
+    axe.testUtils.flatTreeSetup(fixture);
+    assert.isTrue(
+      axe.commons.table.isDataTable(fixture.querySelector('table'))
+    );
+  });
+
+  it('checks fallback tables in an editable slot for missing headers', async () => {
+    fixture.innerHTML = '<div></div>';
+    const root = fixture.firstElementChild.attachShadow({ mode: 'open' });
+    const row = '<tr>' + '<td>Data</td>'.repeat(4) + '</tr>';
+    root.innerHTML =
+      '<slot contenteditable="true"><table style="width:100%">' +
+      row.repeat(4) +
+      '</table></slot>';
+    const { violations } = await axe.run(fixture, {
+      runOnly: ['td-has-header'],
+      rules: { 'td-has-header': { enabled: true } }
+    });
+    assert.lengthOf(violations, 1);
+    assert.equal(violations[0].id, 'td-has-header');
+  });
+
   it('should be true if the table is inside an editable area', () => {
     fixture.innerHTML = html`
       <div contenteditable="true">

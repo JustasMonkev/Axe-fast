@@ -60,6 +60,75 @@ describe('text.visible', () => {
         return visibleVirtual(vNode);
       }
 
+      it('excludes a transparent first letter', () => {
+        const vNode = axe.testUtils.queryFixture(`
+          <style>
+            #target::first-line { color: black }
+            #target::first-letter { color: transparent }
+          </style>
+          <div id="target" style="color: transparent">Delete</div>
+        `);
+        assert.equal(visibleVirtual(vNode), 'elete');
+      });
+
+      it('excludes a second column at the same height', () => {
+        assert.equal(
+          getText(
+            'Delete hidden',
+            'font: 20px/20px monospace; column-count: 2; column-gap: 0; column-fill: auto; width: 14ch; height: 20px'
+          ),
+          'Delete'
+        );
+      });
+
+      it('measures the current text after a text node shrinks', () => {
+        const vNode = axe.testUtils.queryFixture(`
+          <style>#target::first-line { color: black }</style>
+          <div id="target" style="color: transparent; font: 20px monospace; width: 7ch">An old label that was much longer than the new one</div>
+        `);
+        assert.include(vNode.children[0].props.nodeValue, 'old');
+        vNode.actualNode.firstChild.data = 'Delete hidden';
+        assert.equal(visibleVirtual(vNode), 'Delete');
+      });
+
+      it('ignores a positioned box covering several lines', () => {
+        assert.equal(
+          getText(
+            '<span style="position:absolute;top:0;width:20px;height:100px"></span>Delete<br>hidden',
+            'position: relative'
+          ),
+          'Delete'
+        );
+      });
+
+      it('excludes inline text with animated transparent color', () => {
+        const vNode = axe.testUtils.queryFixture(`
+          <style>
+            @keyframes hide { from, to { color: transparent } }
+            #target::first-line { color: black }
+          </style>
+          <div id="target" style="color: transparent"><span style="animation: hide 1s infinite">Delete</span></div>
+        `);
+        assert.equal(visibleVirtual(vNode), '');
+      });
+
+      it('does not sample first-line text with the ordinary contrast color', () => {
+        const vNode = axe.testUtils.queryFixture(`
+          <style>#target::first-line { color: black }</style>
+          <div id="target" style="background: white; color: transparent">Delete</div>
+        `);
+        assert.equal(visibleVirtual(vNode, false, true), '');
+      });
+
+      it('reads the inline form style when a control is named style', () => {
+        assert.equal(
+          getText(
+            '<form style="display:inline"><input type="hidden" name="style">Delete</form>'
+          ),
+          'Delete'
+        );
+      });
+
       it('includes text painted by the first line', () => {
         assert.equal(getText('Delete'), 'Delete');
       });

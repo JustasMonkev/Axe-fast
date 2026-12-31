@@ -1587,6 +1587,30 @@ describe('Audit#run preload for no-autoplay-audio', () => {
     assert.isArray(evaluate.firstCall.args[3].cssom);
   });
 
+  it('should skip preload for muted or paused media with built-in matches', async () => {
+    fixture.innerHTML = `
+      <audio autoplay muted></audio>
+      <video autoplay paused></video>
+    `;
+    assert.deepEqual(await runAudio(), []);
+    sinon.assert.notCalled(createDocument);
+  });
+
+  it('should let custom matches opt in muted audio and paused video', async () => {
+    fixture.innerHTML = `
+      <audio autoplay muted loop controls></audio>
+      <video autoplay paused loop controls></video>
+    `;
+    axe.configure({
+      rules: [{ id: 'no-autoplay-audio', matches: () => true }]
+    });
+    const results = await axe.run(fixture, { runOnly });
+    assert.deepEqual(
+      results.passes.flatMap(rule => rule.nodes.map(node => node.target)),
+      [['audio'], ['video']]
+    );
+  });
+
   it('should pass the CSS to custom matches of the rule', async () => {
     await addAudio({ autoplay: '', loop: '' });
     const matches = sinon.stub().returns(true);

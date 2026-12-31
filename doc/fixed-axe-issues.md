@@ -2,6 +2,8 @@
 
 These bugs were reported to axe-core and were still open in December 2026. They are fixed here, so results for these cases differ from axe-core.
 
+For `label-content-name-mismatch`, the symbol fix for [axe issue 5577](https://github.com/dequelabs/axe-core/issues/5577) does not apply to phonetic letters. A button labelled “Go ᴜᴘ” with the accessible name “Go down” fails here and in published axe-core 4.14.1. This restores the published result, not a new exception.
+
 ## Fixed
 
 | Issue                                                     | Reported problem                                                                                                                                              | Rules                                                                                                                                         |

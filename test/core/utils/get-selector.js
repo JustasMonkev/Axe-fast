@@ -565,6 +565,31 @@ describe('axe.utils.getSelector', () => {
     assert.equal(sel, '#fixture > div');
   });
 
+  it('counts URL attributes with the same qualified name under one suffix', () => {
+    fixture.innerHTML = '<button data-src="aaa"></button><button></button>';
+    const button = fixture.firstElementChild;
+    button.setAttributeNS('urn:two', 'data-src', 'bbb');
+    fixtureSetup();
+
+    const selector = axe.utils.getSelector(button);
+    assert.equal(selector, 'button:nth-child(1)');
+    assert.strictEqual(document.querySelector(selector), button);
+    assert.equal(axe._selectorData.attributes['data-src$="aaa"'], 2);
+  });
+
+  it('filters repeated URL attributes by their own length without changing other groups', () => {
+    fixture.innerHTML =
+      '<button data-src="a"></button><button data-src="b"></button>';
+    const [first, second] = fixture.children;
+    first.setAttributeNS('urn:two', 'data-src', 'b');
+    first.setAttributeNS('urn:three', 'data-src', 'x'.repeat(32));
+    fixtureSetup();
+
+    assert.equal(axe._selectorData.attributes['data-src="a"'], 2);
+    assert.equal(axe._selectorData.attributes['data-src="b"'], 1);
+    assert.equal(axe.utils.getSelector(second), 'button[data-src="b"]');
+  });
+
   it('should use href and src attributes, shortened', () => {
     const link1 = document.createElement('a');
     link1.setAttribute('href', '//deque.com/thang/');

@@ -183,6 +183,28 @@ describe('region', () => {
     assert.isTrue(checkEvaluate.apply(checkContext, checkArgs));
   });
 
+  it('does not exempt a later link that inherits a new window target', () => {
+    const checkArgs = checkSetup(html`
+      <base target="_blank" />
+      <nav><a href="/other">Other</a></nav>
+      <a id="target" href="#content">Details</a>
+      <main id="content">Content</main>
+    `);
+
+    assert.isFalse(checkEvaluate.apply(checkContext, checkArgs));
+  });
+
+  it('allows a later link that overrides the base target with _self', () => {
+    const checkArgs = checkSetup(html`
+      <base target="_blank" />
+      <nav><a href="/other">Other</a></nav>
+      <a id="target" href="#content" target="_SELF">Skip to content</a>
+      <main id="content">Content</main>
+    `);
+
+    assert.isTrue(checkEvaluate.apply(checkContext, checkArgs));
+  });
+
   it('ignores named form fields that shadow link properties', () => {
     const checkArgs = checkSetup(html`
       <a href="/settings">Settings</a>

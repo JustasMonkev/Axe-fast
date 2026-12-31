@@ -545,6 +545,38 @@ describe('axe.utils.sendCommandToFrame', () => {
       assert.isFalse(logged.called);
     });
 
+    it('tests a frame even if reading contentDocument throws', async () => {
+      const frame = await addFrame({ src: withAxe });
+      Object.defineProperty(frame, 'contentDocument', {
+        get() {
+          throw new Error('blocked');
+        }
+      });
+      const results = await send(frame, { pingWaitTime: 1000 });
+      assert.equal(results[0].id, 'html');
+    });
+
+    it('waits for a ping replayed within the ping timeout', async () => {
+      const frame = await addFrame({ src: withAxe });
+      const win = frame.contentWindow;
+      const result = send(frame, { pingWaitTime: 1000 });
+      listen(
+        win,
+        'message',
+        event => {
+          event.stopImmediatePropagation();
+          const ping = new MessageEvent('message', event);
+          setTimeout(() => win.dispatchEvent(ping), 150);
+        },
+        { capture: true, once: true }
+      );
+      win.axe._thisWillBeDeletedDoNotUse.utils.setDefaultFrameMessenger(
+        win.axe.utils.respondable
+      );
+      const results = await result;
+      assert.equal(results[0].id, 'html');
+    });
+
     it('sends nothing more if the frame answers', async () => {
       const frame = await addFrame({ src: withAxe });
       const topics = [];

@@ -95,6 +95,29 @@ describe('landmark-is-unique', () => {
       hashes.forEach(hash => assert.isString(hash));
     });
 
+    it('is different when text moves from outside a link to inside it', () => {
+      const hashes = getHashes(
+        '<nav aria-label="Pages"><a href="/x">One</a><span>Two</span></nav>' +
+          '<nav aria-label="Pages"><a href="/x">One<span>Two</span></a></nav>'
+      );
+      assert.isString(hashes[0]);
+      assert.isString(hashes[1]);
+      assert.notEqual(hashes[0], hashes[1]);
+    });
+
+    it('distinguishes which link has a word from CSS and on which side', () => {
+      const hashes = getHashes(
+        '<style>.my::before, .also-my::before, .suffix::after { content: "My " } .silent::after { content: "\u200b\u200b" }</style>' +
+          '<nav aria-label="Pages"><a class="my" href="/account">Account</a><a href="/orders">Orders</a></nav>' +
+          '<nav aria-label="Pages"><a href="/account">Account</a><a class="my" href="/orders">Orders</a></nav>' +
+          '<nav aria-label="Pages"><a class="suffix" href="/account">Account</a><a href="/orders">Orders</a></nav>' +
+          '<nav aria-label="Pages"><a class="also-my" href="/account">Account</a><a class="silent" href="/orders">Orders</a></nav>'
+      );
+      hashes.forEach(hash => assert.isString(hash));
+      assert.equal(new Set(hashes).size, 3);
+      assert.equal(hashes[0], hashes[3]);
+    });
+
     it('is different when other parts of the same content are hidden', () => {
       const hashes = getHashes(
         [

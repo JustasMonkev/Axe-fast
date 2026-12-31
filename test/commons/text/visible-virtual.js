@@ -39,6 +39,59 @@ describe('text.visible', () => {
       });
     });
 
+    describe('::first-line on transparent text', () => {
+      function getText(content, style = '') {
+        const vNode = axe.testUtils.queryFixture(`
+          <style>#target::first-line { color: black }</style>
+          <div id="target" role="button" tabindex="0" aria-label="Cancel"
+            style="color: transparent; ${style}">${content}</div>
+        `);
+        return visibleVirtual(vNode);
+      }
+
+      it('includes text painted by the first line', () => {
+        assert.equal(getText('Delete'), 'Delete');
+      });
+
+      it('excludes text after a line break', () => {
+        assert.equal(getText('Delete<br>hidden'), 'Delete');
+        assert.equal(getText('<br>hidden'), '');
+        assert.equal(getText('Delete\nhidden', 'white-space: pre'), 'Delete');
+      });
+
+      it('excludes text that wraps onto the next line', () => {
+        assert.equal(
+          getText('Delete hidden', 'font: 20px monospace; width: 7ch'),
+          'Delete'
+        );
+      });
+
+      it('respects a transparent text fill', () => {
+        assert.equal(
+          getText('Delete', '-webkit-text-fill-color: transparent'),
+          ''
+        );
+      });
+
+      it('ignores a first-line style that cannot apply', () => {
+        assert.equal(getText('Delete', 'display: inline'), '');
+        assert.equal(getText('Delete', 'display: flex'), '');
+        assert.equal(getText('Delete', 'visibility: hidden'), '');
+        assert.equal(getText('Delete', 'font-size: 0'), '');
+      });
+
+      it('does not count text after a generated first line', () => {
+        const vNode = axe.testUtils.queryFixture(`
+          <style>
+            #target::first-line { color: black }
+            #target::before { content: "Delete\\A"; white-space: pre }
+          </style>
+          <div id="target" style="color: transparent">hidden</div>
+        `);
+        assert.equal(visibleVirtual(vNode), '');
+      });
+    });
+
     it('should include descendants that override transparent color', () => {
       fixture.innerHTML = html`
         <span style="color: transparent"

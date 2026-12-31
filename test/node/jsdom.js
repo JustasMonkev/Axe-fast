@@ -19,6 +19,22 @@ const domStr = `
 `;
 
 describe('jsdom axe-core', () => {
+  for (const method of ['before setup', 'after run', 'after teardown']) {
+    it(`gets element source without globals ${method}`, async () => {
+      const { document } = new jsdom.JSDOM('<p>x</p>').window;
+      if (method === 'after run') {
+        await axe.run(document.body, { runOnly: ['image-alt'] });
+      } else if (method === 'after teardown') {
+        axe.setup(document.body);
+        axe.teardown();
+      }
+      const paragraph = document.querySelector('p');
+      assert.strictEqual(axe.utils.getElementSource(paragraph), '<p>x</p>');
+      paragraph.textContent = 'x'.repeat(301);
+      assert.strictEqual(axe.utils.getElementSource(paragraph), '<p>');
+    });
+  }
+
   it('should run without setting globals', () => {
     const dom = new jsdom.JSDOM(domStr);
 

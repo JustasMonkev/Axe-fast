@@ -285,6 +285,27 @@ describe('utils.matches', () => {
         assert.isFalse(matches(virtualNode, '[role^=id]'));
       });
 
+      it('keeps literal spaces in role substring selectors', () => {
+        const virtualNode = queryFixture(
+          '<div id="target" role="button link"></div>'
+        );
+        assert.isTrue(matches(virtualNode, '[role*=" "]'));
+        assert.isTrue(matches(virtualNode, '[role*="N L"]'));
+        assert.isFalse(matches(virtualNode, '[role*="  "]'));
+        assert.isFalse(matches(virtualNode, '[role^=" button"]'));
+        assert.isFalse(matches(virtualNode, '[role$="link "]'));
+        assert.isFalse(matches(virtualNode, '[role*=""]'));
+      });
+
+      it('can match literal whitespace at either end of a role', () => {
+        const virtualNode = queryFixture(
+          '<div id="target" role=" Button "></div>'
+        );
+        assert.isTrue(matches(virtualNode, '[role^=" "]'));
+        assert.isTrue(matches(virtualNode, '[role$=" "]'));
+        assert.isTrue(matches(virtualNode, '[role*=" BUTTON "]'));
+      });
+
       it('matches an empty role selector against a whitespace-only role', () => {
         assert.isTrue(
           matches(

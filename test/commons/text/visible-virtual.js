@@ -87,6 +87,42 @@ describe('text.visible', () => {
         );
       });
 
+      it('prefers normal unlayered declarations over layered ones', () => {
+        assert.equal(
+          getStyledText(
+            '.middle { color: inherit } @layer base { #target .middle { color: transparent } }'
+          ),
+          'Open menu now'
+        );
+      });
+
+      it('uses the declared layer order even when a layer is reopened', () => {
+        assert.equal(
+          getStyledText(
+            '@layer base, theme; @layer theme { .middle { color: inherit } } @layer base { #target .middle { color: transparent } }'
+          ),
+          'Open menu now'
+        );
+      });
+
+      it('reverses layer order for important declarations', () => {
+        assert.equal(
+          getStyledText(
+            '@layer base { .middle { color: inherit !important } } #target .middle { color: transparent !important }'
+          ),
+          'Open menu now'
+        );
+      });
+
+      it('ranks nested layers inside their enclosing layer', () => {
+        assert.equal(
+          getStyledText(
+            '@layer base { .middle { color: inherit } @layer inner { #target .middle { color: transparent } } }'
+          ),
+          'Open menu now'
+        );
+      });
+
       it('uses the winning color declaration', () => {
         assert.equal(
           getStyledText(

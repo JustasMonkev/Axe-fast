@@ -39,6 +39,294 @@ describe('text.visible', () => {
       });
     });
 
+    describe('::first-line on transparent text', () => {
+      function getText(content, style = '') {
+        const vNode = axe.testUtils.queryFixture(`
+          <style>#target::first-line { color: black }</style>
+          <div id="target" role="button" tabindex="0" aria-label="Cancel"
+            style="color: transparent; ${style}">${content}</div>
+        `);
+        return visibleVirtual(vNode);
+      }
+
+      function getButtonText(label, content) {
+        const vNode = axe.testUtils.queryFixture(`
+          <style>
+            button { color: transparent }
+            button::first-line { color: black }
+          </style>
+          <button id="target" aria-label="${label}">${content}</button>
+        `);
+        return visibleVirtual(vNode);
+      }
+
+      function getStyledText(rules) {
+        const node = axe.testUtils.queryFixture(`
+          <style>
+            #target { color: transparent; container-type: inline-size; width: 300px }
+            #target::first-line { color: black }
+            ${rules}
+          </style>
+          <div id="target" role="button" aria-label="Open menu now"><span>Open </span><span class="middle">menu </span><span>now</span></div>
+        `);
+        return visibleVirtual(node);
+      }
+
+      it('checks whether the color rule applies to the container', () => {
+        assert.equal(
+          getStyledText(
+            '@container (min-width: 500px) { .middle { color: transparent } }'
+          ),
+          'Open menu now'
+        );
+        assert.equal(
+          getStyledText(
+            '@container (min-width: 200px) { .middle { color: transparent } }'
+          ),
+          'Open now'
+        );
+      });
+
+      it('uses the winning color declaration', () => {
+        assert.equal(
+          getStyledText(
+            '.middle { color: transparent } .middle { color: inherit }'
+          ),
+          'Open menu now'
+        );
+        assert.equal(
+          getStyledText(
+            '#target .middle { color: transparent } .middle { color: inherit }'
+          ),
+          'Open now'
+        );
+        assert.equal(
+          getStyledText(
+            '.middle { color: inherit !important } #target .middle { color: transparent }'
+          ),
+          'Open menu now'
+        );
+      });
+
+      it('excludes the second line of a rotated label', () => {
+        assert.equal(
+          getText(
+            'Delete<br>hidden',
+            'font: 20px/20px monospace; transform: rotate(90deg)'
+          ),
+          'Delete'
+        );
+      });
+
+      it('inherits the first line through a boxless ancestor', () => {
+        assert.equal(
+          getText('Open <span style="display:contents">menu </span>now'),
+          'Open menu now'
+        );
+      });
+
+      it('excludes a transparent first letter', () => {
+        const vNode = axe.testUtils.queryFixture(`
+          <style>
+            #target::first-line { color: black }
+            #target::first-letter { color: transparent }
+          </style>
+          <div id="target" style="color: transparent">Delete</div>
+        `);
+        assert.equal(visibleVirtual(vNode), 'elete');
+      });
+
+      it('excludes a second column at the same height', () => {
+        assert.equal(
+          getText(
+            'Delete hidden',
+            'font: 20px/20px monospace; column-count: 2; column-gap: 0; column-fill: auto; width: 14ch; height: 20px'
+          ),
+          'Delete'
+        );
+      });
+
+      it('measures the current text after a text node shrinks', () => {
+        const vNode = axe.testUtils.queryFixture(`
+          <style>#target::first-line { color: black }</style>
+          <div id="target" style="color: transparent; font: 20px monospace; width: 7ch">An old label that was much longer than the new one</div>
+        `);
+        assert.include(vNode.children[0].props.nodeValue, 'old');
+        vNode.actualNode.firstChild.data = 'Delete hidden';
+        assert.equal(visibleVirtual(vNode), 'Delete');
+      });
+
+      it('ignores a positioned box covering several lines', () => {
+        assert.equal(
+          getText(
+            '<span style="position:absolute;top:0;width:20px;height:100px"></span>Delete<br>hidden',
+            'position: relative'
+          ),
+          'Delete'
+        );
+      });
+
+      it('excludes inline text with animated transparent color', () => {
+        const vNode = axe.testUtils.queryFixture(`
+          <style>
+            @keyframes hide { from, to { color: transparent } }
+            #target::first-line { color: black }
+          </style>
+          <div id="target" style="color: transparent"><span style="animation: hide 1s infinite">Delete</span></div>
+        `);
+        assert.equal(visibleVirtual(vNode), '');
+      });
+
+      it('does not sample first-line text with the ordinary contrast color', () => {
+        const vNode = axe.testUtils.queryFixture(`
+          <style>#target::first-line { color: black }</style>
+          <div id="target" style="background: white; color: transparent">Delete</div>
+        `);
+        assert.equal(visibleVirtual(vNode, false, true), '');
+      });
+
+      it('checks animations when a control is named getAnimations', () => {
+        assert.equal(
+          getText(
+            '<form style="display:inline"><input type="hidden" name="getAnimations">Delete</form>'
+          ),
+          'Delete'
+        );
+      });
+
+      it('reads the inline form style when a control is named style', () => {
+        assert.equal(
+          getText(
+            '<form style="display:inline"><input type="hidden" name="style">Delete</form>'
+          ),
+          'Delete'
+        );
+      });
+
+      it('includes text painted by the first line', () => {
+        assert.equal(getText('Delete'), 'Delete');
+      });
+
+      it('includes the first line inherited by inline descendants', () => {
+        assert.equal(
+          getButtonText('Close', '<span>Open menu</span>'),
+          'Open menu'
+        );
+      });
+
+      it('includes first-line text next to a taller icon', () => {
+        const icon =
+          '<svg width="20" height="20" aria-hidden="true" style="vertical-align: middle"></svg>';
+        assert.equal(getButtonText('Open', icon + ' Other'), 'Other');
+        assert.equal(getButtonText('Open', icon + ' Other<br>hidden'), 'Other');
+      });
+
+      it('excludes later lines inside inline descendants', () => {
+        assert.equal(
+          getText('<span>Open menu</span>', 'font: 20px monospace; width: 5ch'),
+          'Open'
+        );
+        assert.equal(getText('Open<br><span>hidden</span>'), 'Open');
+      });
+
+      it('does not override hidden or independently transparent inline text', () => {
+        assert.equal(
+          getText(
+            'Open<span hidden>hidden</span><span style="color: transparent">hidden</span><span style="-webkit-text-fill-color: transparent">hidden</span>'
+          ),
+          'Open'
+        );
+      });
+
+      it('only considers active color rules when checking inherited first-line text', () => {
+        const vNode = axe.testUtils.queryFixture(`
+          <style media="print">.sheet { color: transparent }</style>
+          <style>
+            #target { color: transparent }
+            #target::first-line { color: black }
+            @media print { .paper { color: transparent } }
+            @supports (unknown-property: test) { .feature { color: transparent } }
+            @media screen { .screen { color: transparent } }
+          </style>
+          <div id="target"><span class="sheet">A</span><span class="paper">B</span><span class="feature">C</span><span class="screen">D</span></div>
+        `);
+        assert.equal(visibleVirtual(vNode), 'ABC');
+      });
+
+      it('respects transparent inline text styled by a rule', () => {
+        const vNode = axe.testUtils.queryFixture(`
+          <style>
+            #target, .transparent { color: transparent }
+            #target::first-line { color: black }
+          </style>
+          <div id="target"><span>Open</span><span class="transparent">hidden</span></div>
+        `);
+        assert.equal(visibleVirtual(vNode), 'Open');
+      });
+
+      it('excludes text after a line break', () => {
+        assert.equal(getText('Delete<br>hidden'), 'Delete');
+        assert.equal(getText('<br>hidden'), '');
+        assert.equal(getText('Delete\nhidden', 'white-space: pre'), 'Delete');
+      });
+
+      it('excludes text that wraps onto the next line', () => {
+        assert.equal(
+          getText('Delete hidden', 'font: 20px monospace; width: 7ch'),
+          'Delete'
+        );
+      });
+
+      it('respects a transparent text fill', () => {
+        assert.equal(
+          getText('Delete', '-webkit-text-fill-color: transparent'),
+          ''
+        );
+      });
+
+      it('ignores a first-line style that cannot apply', () => {
+        assert.equal(getText('Delete', 'display: inline'), '');
+        assert.equal(getText('Delete', 'display: flex'), '');
+        assert.equal(getText('Delete', 'visibility: hidden'), '');
+        assert.equal(getText('Delete', 'font-size: 0'), '');
+      });
+
+      it('ignores a before pseudo-element with no box', () => {
+        const vNode = axe.testUtils.queryFixture(`
+          <style>
+            #target { color: transparent }
+            #target::first-line { color: black }
+            #target::before { content: ""; display: none }
+          </style>
+          <div id="target">Delete</div>
+        `);
+        assert.equal(visibleVirtual(vNode), 'Delete');
+      });
+
+      it('respects a nested color rule only inside its parent selector', () => {
+        const vNode = axe.testUtils.queryFixture(`
+          <style>
+            #target { color: transparent }
+            #target::first-line { color: black }
+            .group { & span { color: transparent } }
+          </style>
+          <div id="target"><span>Open</span><em class="group"><span>hidden</span></em></div>
+        `);
+        assert.equal(visibleVirtual(vNode), 'Open');
+      });
+
+      it('does not count text after a generated first line', () => {
+        const vNode = axe.testUtils.queryFixture(`
+          <style>
+            #target::first-line { color: black }
+            #target::before { content: "Delete\\A"; white-space: pre }
+          </style>
+          <div id="target" style="color: transparent">hidden</div>
+        `);
+        assert.equal(visibleVirtual(vNode), '');
+      });
+    });
+
     it('should include descendants that override transparent color', () => {
       fixture.innerHTML = html`
         <span style="color: transparent"

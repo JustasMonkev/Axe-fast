@@ -125,6 +125,22 @@ describe('text.visible', () => {
         );
       });
 
+      it('sees a break prepended after the virtual tree was built', () => {
+        const node = axe.testUtils.queryFixture(
+          '<style>#target::first-line { color: black }</style><div id="target" style="color: transparent">Delete</div>'
+        );
+        node.actualNode.prepend(document.createElement('br'));
+        assert.equal(visibleVirtual(node), '');
+      });
+
+      it('skips an out-of-flow slot when measuring the first line', () => {
+        const node = axe.testUtils.queryShadowFixture(
+          '<style>#target::first-line { color: black }</style><div id="target" style="color: transparent; position: relative"><span id="shadow" style="display: contents">Delete<span slot="overlay">hidden</span></span></div>',
+          '<slot name="overlay" style="display:block;position:absolute;top:100px"></slot><slot></slot>'
+        );
+        assert.equal(visibleVirtual(node), 'Delete');
+      });
+
       it('starts the line in a shadow tree before light DOM text', () => {
         const node = axe.testUtils.queryShadowFixture(
           '<style>#target::first-line { color: black }</style><div id="target" style="color: transparent"><span id="shadow" style="display: contents"></span>hidden</div>',

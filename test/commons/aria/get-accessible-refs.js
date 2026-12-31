@@ -48,6 +48,56 @@ describe('aria.getAccessibleRefs', () => {
     assert.deepEqual(getAccessibleRefs(node2), [ref]);
   });
 
+  it('preserves unfiltered reference lookup across single newlines', () => {
+    fixture.innerHTML = html`
+      <i id="foo"></i>
+      <div aria-flowto="bar&#10;foo"></div>
+      <div aria-flowto="bar foo"></div>
+    `;
+    const node = fixture.querySelector('i');
+    assert.deepEqual(getAccessibleRefs(node), [fixture.lastElementChild]);
+  });
+
+  it('keeps label references separate from description tokenization', () => {
+    fixture.innerHTML = html`
+      <i id="foo"></i>
+      <div aria-labelledby="bar&#10;foo"></div>
+      <div aria-labelledby="bar foo"></div>
+    `;
+    const node = fixture.querySelector('i');
+    assert.deepEqual(getAccessibleRefs(node, { attr: 'aria-labelledby' }), [
+      fixture.lastElementChild
+    ]);
+  });
+
+  it('splits filtered ARIA ID lists at each ASCII whitespace character', () => {
+    fixture.innerHTML = html`
+      <input aria-describedby="a&#9;b&#10;c&#12;d&#13;e f" />
+      <i id="a"></i><i id="b"></i><i id="c"></i> <i id="d"></i><i id="e"></i
+      ><i id="f"></i>
+    `;
+    const ref = fixture.querySelector('input');
+    for (const node of fixture.querySelectorAll('i')) {
+      assert.deepEqual(getAccessibleRefs(node, { attr: 'aria-describedby' }), [
+        ref
+      ]);
+    }
+  });
+
+  it('preserves nonbreaking spaces within and around ARIA IDs', () => {
+    fixture.innerHTML = html`
+      <input aria-describedby="&nbsp;a&nbsp;b&nbsp;" />
+      <i id="&nbsp;a&nbsp;b&nbsp;"></i>
+      <i id="a"></i><i id="b"></i>
+    `;
+    const ref = fixture.querySelector('input');
+    const [target, a, b] = fixture.querySelectorAll('i');
+    const options = { attr: 'aria-describedby' };
+    assert.deepEqual(getAccessibleRefs(a, options), []);
+    assert.deepEqual(getAccessibleRefs(b, options), []);
+    assert.deepEqual(getAccessibleRefs(target, options), [ref]);
+  });
+
   it('returns array of nodes for IDs used in label[for] attributes', () => {
     setLookup({ 'aria-foo': { type: 'idref' } });
     fixture.innerHTML = '<label id="ref" for="baz">baz</label><input id="baz">';

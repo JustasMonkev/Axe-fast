@@ -445,6 +445,17 @@ describe('color-contrast-matches', () => {
         );
       });
 
+      it('should match when an enabled control references the text after a tab', () => {
+        assert.isTrue(
+          matchesTarget(html`
+            <p id="target">Help text</p>
+            <p id="other">More</p>
+            <input ${attr}="other&#9;target" />
+            <input ${attr}="target" disabled />
+          `)
+        );
+      });
+
       it('should exclude only the first element with the referenced id', () => {
         fixture.innerHTML = html`
           <input ${attr}="hint" disabled />

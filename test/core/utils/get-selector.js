@@ -472,6 +472,28 @@ describe('axe.utils.getSelector', () => {
     assert.equal(sel, 'body');
   });
 
+  it('does not share classes with an attribute in another namespace', () => {
+    fixture.innerHTML =
+      '<button class="foo">OK</button><button></button><button>OK</button>';
+    const [first, second] = fixture.children;
+    second.setAttributeNS('urn:one', 'class', 'foo');
+    fixtureSetup();
+
+    assert.equal(axe.utils.getSelector(second), 'button:nth-child(2)');
+    assert.equal(axe.utils.getSelector(first), '.foo');
+  });
+
+  it('does not let a namespaced class hide a later real class', () => {
+    fixture.innerHTML = '<button></button><button class="foo"></button>';
+    const [first, second] = fixture.children;
+    first.setAttributeNS('urn:one', 'class', 'foo');
+    first.setAttributeNS(null, 'class', 'bar');
+    fixtureSetup();
+
+    assert.equal(axe.utils.getSelector(first), '.bar');
+    assert.equal(axe.utils.getSelector(second), '.foo');
+  });
+
   it('should work on namespaced elements', () => {
     fixtureSetup('<hx:include>Hello</hx:include>');
     const node = fixture.firstChild;

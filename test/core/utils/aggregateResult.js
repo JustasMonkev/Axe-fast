@@ -203,7 +203,11 @@ describe('axe.utils.aggregateResult', () => {
 
     assert.isEmpty(resultObject.passes);
     assert.isEmpty(resultObject.violations);
-    assert.deepEqual(resultObject.incomplete[0].error, rule.error);
+    assert.isEmpty(resultObject.inapplicable);
+    assert.lengthOf(resultObject.incomplete, 1);
+    assert.deepEqual(resultObject.incomplete[0].error, {
+      message: 'rule failed'
+    });
   });
 
   it('moves inapplicable results only to the inapplicable array', () => {

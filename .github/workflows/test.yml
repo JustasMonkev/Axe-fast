@@ -20,8 +20,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
+      - id: browsers
+        run: bun run playwright-core install ${{ runner.os == 'Linux' && '--with-deps' || '' }} --only-shell chromium firefox webkit
+        background: true
       - run: bun run build
-      - run: bun run playwright-core install ${{ runner.os == 'Linux' && '--with-deps' || '' }} --only-shell chromium firefox webkit
+      - wait: browsers
       - run: bun run test:parity
       - run: CHROMEDRIVER_BIN="$CHROMEWEBDRIVER/chromedriver" bun run test:unit
         if: matrix.os == 'ubuntu-latest'

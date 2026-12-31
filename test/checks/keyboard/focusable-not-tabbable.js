@@ -286,6 +286,34 @@ describe('focusable-not-tabbable', () => {
     assert.isFalse(check.evaluate.apply(checkContext, params));
   });
 
+  it('returns false when a hidden link is named by hidden text', () => {
+    const params = checkSetup(html`
+      <span id="name" hidden>Home</span>
+      <a
+        id="target"
+        aria-hidden="true"
+        aria-labelledby="name"
+        href="/"
+        style="display: block; width: 40px; height: 40px; opacity: 0"
+      ></a>
+    `);
+    assert.isFalse(check.evaluate.apply(checkContext, params));
+  });
+
+  it('returns undefined when a focus guard references only whitespace', () => {
+    const params = checkSetup(html`
+      <span id="name" hidden>&nbsp;</span>
+      <a
+        id="target"
+        aria-hidden="true"
+        aria-labelledby="name"
+        href="/"
+        style="display: block; width: 40px; height: 40px; opacity: 0"
+      ></a>
+    `);
+    assert.isUndefined(check.evaluate.apply(checkContext, params));
+  });
+
   it('returns false when an empty control is visible', () => {
     const params = checkSetup(html`
       <div

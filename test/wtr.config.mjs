@@ -73,9 +73,14 @@ class DirectSeleniumLauncher {
     await Promise.allSettled(this.drivers.map(driver => driver.quit()));
   }
 
+  /**
+   * Start a test session by navigating directly to `url`.
+   * Returns a Promise that resolves once navigation completes (browser is ready).
+   */
   startSession(id, url) {
     const driver = this._idle.pop();
     this._sessions.set(id, driver);
+    // startSession resolves once navigation is done; WTR then waits for WebSocket results
     return driver.navigate().to(url);
   }
 
@@ -98,12 +103,6 @@ class DirectSeleniumLauncher {
   }
 }
 
-/**
- * Build a Selenium Chrome launcher.
- * @param {object} opts
- * @param {boolean} [opts.headless=true]
- * @param {number} [opts.debugPort] - If set, opens remote-debugging on this port.
- */
 function createChromeBuilder({ headless = true, debugPort } = {}) {
   const options = new ChromeOptions();
   if (process.env.CHROME_BIN) {
@@ -134,9 +133,15 @@ function createChromeBuilder({ headless = true, debugPort } = {}) {
   return builder;
 }
 
-export function buildChromeLauncher(options, browsers = 1) {
+/**
+ * Build a Selenium Chrome launcher.
+ * @param {object} opts
+ * @param {boolean} [opts.headless=true]
+ * @param {number} [opts.debugPort] - If set, opens remote-debugging on this port.
+ */
+export function buildChromeLauncher(opts, browsers = 1) {
   return new DirectSeleniumLauncher(
-    Array.from({ length: browsers }, () => createChromeBuilder(options))
+    Array.from({ length: browsers }, () => createChromeBuilder(opts))
   );
 }
 

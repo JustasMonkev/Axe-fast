@@ -243,7 +243,33 @@ describe('dom.getResolvedRefs', () => {
     assert.deepEqual(getResolvedRefs(vNode, 'aria-labelledby'), expected);
   });
 
-  it('should split the attribute on any whitespace', () => {
+  it('should keep nonbreaking spaces within and around an ID', () => {
+    const vNode = queryFixture(html`
+      <button
+        id="target"
+        aria-labelledby=" a&nbsp;b&#9;&nbsp;c&nbsp; "
+      ></button>
+      <span id="a&nbsp;b">Save</span>
+      <span id="&nbsp;c&nbsp;">changes</span>
+    `);
+
+    assert.deepEqual(
+      getResolvedRefs(vNode, 'aria-labelledby'),
+      [...fixture.querySelectorAll('span')].map(node => getNodeFromTree(node))
+    );
+  });
+
+  it('should not turn one missing ID into two valid references', () => {
+    const vNode = queryFixture(html`
+      <button id="target" aria-labelledby="a&nbsp;b"></button>
+      <span id="a">Save</span>
+      <span id="b">changes</span>
+    `);
+
+    assert.deepEqual(getResolvedRefs(vNode, 'aria-labelledby'), [null]);
+  });
+
+  it('should split the attribute on ASCII whitespace', () => {
     const vNode = queryFixture(html`
       <div aria-labelledby="target1&#10;target2&#9;target3" id="target"></div>
       <div id="target1"></div>

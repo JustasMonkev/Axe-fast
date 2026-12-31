@@ -125,6 +125,22 @@ describe('text.visible', () => {
         );
       });
 
+      it('starts the line in a shadow tree before light DOM text', () => {
+        const node = axe.testUtils.queryShadowFixture(
+          '<style>#target::first-line { color: black }</style><div id="target" style="color: transparent"><span id="shadow" style="display: contents"></span>hidden</div>',
+          'Delete<br>'
+        );
+        assert.equal(visibleVirtual(node), 'Delete');
+      });
+
+      it('finds the first line in slot order rather than source order', () => {
+        const node = axe.testUtils.queryShadowFixture(
+          '<style>#target::first-line { color: black }</style><div id="target" style="color: transparent"><span id="shadow" style="display: contents"><span slot="last">hidden</span>Delete</span></div>',
+          '<slot></slot><br><slot name="last"></slot>'
+        );
+        assert.equal(visibleVirtual(node), 'Delete');
+      });
+
       it('excludes a transparent first letter', () => {
         const vNode = axe.testUtils.queryFixture(`
           <style>

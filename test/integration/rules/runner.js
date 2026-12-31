@@ -108,7 +108,10 @@
 
       let results;
       before(done => {
-        fixture.innerHTML = testObj.content;
+        fixture.innerHTML = testObj.content.replaceAll(
+          'http://localhost:9876',
+          location.origin
+        );
         waitForFrames(fixture, () => {
           // The setTimeout is a workaround for a Firefox bug. See:
           // - https://github.com/dequelabs/axe-core/issues/4556

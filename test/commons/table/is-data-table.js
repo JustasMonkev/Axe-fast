@@ -78,12 +78,27 @@ describe('table.isDataTable', () => {
       '<slot contenteditable="true"><table style="width:100%">' +
       row.repeat(4) +
       '</table></slot>';
-    const { violations } = await axe.run(fixture, {
+    const options = {
+      elementRef: true,
       runOnly: ['td-has-header'],
       rules: { 'td-has-header': { enabled: true } }
-    });
+    };
+    const { violations } = await axe.run(fixture, options);
     assert.lengthOf(violations, 1);
     assert.equal(violations[0].id, 'td-has-header');
+    assert.lengthOf(violations[0].nodes, 1);
+    assert.strictEqual(
+      violations[0].nodes[0].element,
+      root.querySelector('table')
+    );
+
+    root.querySelector('slot').removeAttribute('contenteditable');
+    const control = await axe.run(fixture, options);
+    assert.isEmpty(control.violations);
+    assert.deepEqual(
+      control.inapplicable.map(rule => rule.id),
+      ['td-has-header']
+    );
   });
 
   it('should be true if the table is inside an editable area', () => {

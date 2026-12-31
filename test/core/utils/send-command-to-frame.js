@@ -208,6 +208,63 @@ describe('axe.utils.sendCommandToFrame', () => {
       assert.lengthOf(replyHandlers, 1);
     });
 
+    it('ignores a ping reply after the ping timeout', async () => {
+      const replies = [];
+      setPost((win, data, reply) => replies.push(reply));
+      assert.isNull(await send({ pingWaitTime: 1 }));
+      replies[0]();
+      assert.lengthOf(replies, 1);
+    });
+
+    it('keeps waiting for a sibling after a timed-out frame replies', async () => {
+      const other = document.createElement('iframe');
+      fixture.appendChild(other);
+      axe.setup();
+      let lateReply;
+      let siblingPing;
+      const siblingStarts = [];
+      setPost((win, { topic }, reply) => {
+        if (win === frame.contentWindow && topic === 'axe.ping') {
+          reply();
+        } else if (win === frame.contentWindow && topic === 'axe.start') {
+          lateReply = reply;
+        } else if (win === other.contentWindow && topic === 'axe.ping') {
+          siblingPing = reply;
+        } else if (win === other.contentWindow && topic === 'axe.start') {
+          siblingStarts.push(reply);
+        }
+      });
+
+      const complete = sinon.spy();
+      const error = await new Promise((resolve, reject) => {
+        axe.utils.collectResultsFromFrames(
+          {
+            frames: [{ node: frame }, { node: other }],
+            onUntestedFrame(node, err) {
+              resolve(err);
+              return true;
+            }
+          },
+          { pingWaitTime, frameWaitTime: 1 },
+          'rules',
+          null,
+          complete,
+          reject
+        );
+      });
+      assert.include(error.message, 'Axe in frame timed out');
+      lateReply([]);
+      assert.isFalse(complete.called);
+      siblingPing();
+      assert.lengthOf(siblingStarts, 1);
+      assert.isFalse(complete.called);
+      siblingStarts[0]([{ id: 'sibling', nodes: [] }]);
+      assert.isTrue(complete.calledOnce);
+      assert.deepEqual(complete.firstCall.args[0], [
+        { id: 'sibling', nodes: [] }
+      ]);
+    });
+
     it('waits for the results of the other frames', done => {
       const other = document.createElement('iframe');
       fixture.appendChild(other);

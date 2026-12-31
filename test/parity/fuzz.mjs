@@ -2285,7 +2285,7 @@ async function harness({ origin, builds, steps, flip, rule, fixedSort }) {
     edits[op]();
   }
 
-  function pack(value, elements, depth = 0) {
+  function pack(value, elements, parents = []) {
     let v = value?.actualNode ?? value;
     if (typeof v === 'function') {
       return { $: 'function' };
@@ -2303,22 +2303,26 @@ async function harness({ origin, builds, steps, flip, rule, fixedSort }) {
       const place = elements.indexOf(isText ? v.parentNode : v);
       return { $: `<${v.nodeName}> ${place}${isText ? ` ${v.data}` : ''}` };
     }
-    if (depth > 40) {
+    if (parents.includes(v)) {
+      return { $: `parent ${parents.indexOf(v)}` };
+    }
+    if (parents.length > 40) {
       return { $: 'too deep' };
     }
+    const path = [...parents, v];
     if (typeof v.toJSON === 'function') {
       v = v.toJSON();
     }
     if (v[Symbol.iterator]) {
       const list = Array.isArray(v) ? v : [...v];
       return Array.from(list, (x, i) =>
-        i in list ? pack(x, elements, depth + 1) : { $: 'hole' }
+        i in list ? pack(x, elements, path) : { $: 'hole' }
       );
     }
     return Object.fromEntries(
       Object.entries(v)
-        .filter(([k]) => !/^(_.*|stack|timestamp)$/.test(k))
-        .map(([k, x]) => [k, pack(x, elements, depth + 1)])
+        .filter(([k]) => !/^(_.*|stack|timestamp|testEngine)$/.test(k))
+        .map(([k, x]) => [k, pack(x, elements, path)])
     );
   }
 
@@ -2784,8 +2788,10 @@ for (const browserName of wanted === 'all'
   const groups = Map.groupBy(failures, ({ mismatch: { kind, path } }) =>
     `${kind} ${path}`.replace(/\/\d+:?/g, '/')
   );
-  await Promise.all(
-    Array.from(groups, async ([name, group]) => {
+  const waiting = [...groups];
+  const report = async () => {
+    while (waiting.length) {
+      const [name, group] = waiting.shift();
       const { c, mismatch } = group[0];
       const small = await shrink(browser, c, mismatch);
       const { step, path, a, b } = small.mismatch;
@@ -2799,8 +2805,9 @@ MISMATCH ${name}
   shrunk: ${docHtml(page, settings.xhtml)}
   steps: ${JSON.stringify(steps)}
   ${JSON.stringify(settings)}`);
-    })
-  );
+    }
+  };
+  await Promise.all(Array.from({ length: workers }, report));
   if (failures.length) {
     exit = 1;
   } else if (errors.length) {

@@ -31,6 +31,39 @@ describe('axe.utils.processMessage', () => {
     assert.equal(output, 'Hello World!');
   });
 
+  it('should not interpret a placeholder in inserted text as the id', () => {
+    const output = axe.utils.processMessage('${data}: ${data.text}', {
+      id: 'item',
+      text: 'Got ${data}'
+    });
+    assert.equal(output, 'item: Got ${data}');
+  });
+
+  it('should replace property names containing spaces', () => {
+    const output = axe.utils.processMessage('got ${ data.my prop }', {
+      'my prop': 'X'
+    });
+    assert.equal(output, 'got X');
+  });
+
+  it('matches literal keys with trailing spaces, braces and punctuation', () => {
+    const output = axe.utils.processMessage(
+      'Got ${data.key }, ${data.a}b}, ${data.x+y}, ${data.xxy}',
+      { 'key ': 'ok', 'a}b': 'word', 'x+y': '${data.key }' }
+    );
+    assert.equal(output, 'Got ok, word, ${data.key }, ${data.xxy}');
+  });
+
+  it('uses the id even when there are no enumerable keys', () => {
+    const data = Object.create({ id: 'item' });
+    assert.equal(axe.utils.processMessage('${data}', data), 'item');
+  });
+
+  it('should not substitute non-enumerable array properties', () => {
+    const output = axe.utils.processMessage('${data.length}', ['a', 'b']);
+    assert.equal(output, '${data.length}');
+  });
+
   it('should replace a ${ data } (with whitespace)', () => {
     const message = 'Hello ${ data }';
     const output = axe.utils.processMessage(message, 'World!');

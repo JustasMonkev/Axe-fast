@@ -20,6 +20,25 @@ describe('aria-required-children', () => {
     assert.deepEqual(checkContext._data, ['listitem']);
   });
 
+  it('should not read actions when every child has a required role', () => {
+    const params = checkSetup(html`
+      <div id="target" role="list">
+        <div role="listitem">Item</div>
+      </div>
+    `);
+    Object.defineProperty(
+      fixture.querySelector('[role="listitem"]'),
+      'ariaActionsElements',
+      {
+        get() {
+          throw new Error('Unexpected actions lookup');
+        }
+      }
+    );
+
+    assert.isTrue(requiredChildrenCheck.apply(checkContext, params));
+  });
+
   it('should reject a disabled native widget alongside a list item', () => {
     const params = checkSetup(
       html`<div id="target" role="list">

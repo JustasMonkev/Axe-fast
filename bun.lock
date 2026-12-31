@@ -14,6 +14,7 @@
         "aria-practices": "github:w3c/aria-practices#18c1a2fca626f7aeb33270e23ae9b18833e2164d",
         "aria-query": "^5.1.3",
         "axe-core": "4.14.1-canary.a2d21d2",
+        "axe-core-stable": "npm:axe-core@4.14.1",
         "chai": "^4.3.7",
         "chalk": "^4.x",
         "chokidar": "^4.0.3",
@@ -539,6 +540,8 @@
     "asynckit": ["asynckit@0.4.0", "", {}, "sha512-Oei9OH4tRh0YqU3GxhX79dM/mwVgvbZJaSNaRk+bshkj0S5cfHcgYakreBjrHwatXKbz+IoIdYLxrKim2MjW0Q=="],
 
     "axe-core": ["axe-core@4.14.1-canary.a2d21d2", "", {}, "sha512-TJx5ah0z0uSggcRYycqB05/x89f+V7/3ylGdnpIZDEmrXJbZFoLaDeeXK2PLQjuLD1fDdLUepdLMJoPcV0azVw=="],
+
+    "axe-core-stable": ["axe-core@4.14.1", "", {}, "sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ=="],
 
     "axios": ["axios@1.20.0", "", { "dependencies": { "follow-redirects": "1.16.2", "form-data": "4.0.6", "https-proxy-agent": "5.0.1", "proxy-from-env": "2.1.0" } }, "sha512-r8aOh8j9cGKpgQAqpzrUHnSIc6a59Y3Xf/cv8sy1DrHCkZHzQGEuoq1tARk6qSyDdtQGSDgpb9kFlruzPvrgwg=="],
 

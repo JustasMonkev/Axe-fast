@@ -320,7 +320,11 @@ export async function runWatchMode(parsed) {
     });
 
   chokidar
-    .watch('test', { cwd: root, ignoreInitial: true })
+    .watch('test', {
+      cwd: root,
+      ignoreInitial: true,
+      ignored: 'test/act-rules/node_modules'
+    })
     .on('all', (event, p) => {
       scheduleTestRun(p);
     });

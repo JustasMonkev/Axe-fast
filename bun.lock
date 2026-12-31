@@ -49,7 +49,6 @@
         "start-server-and-test": "^3.0.2",
         "typescript": "^6.0.3",
         "uglify-js": "^3.17.4",
-        "wcag-act-rules": "github:w3c/wcag-act-rules#222082a54d52874b3e73d470b9b58e83902afe3b",
       },
     },
   },
@@ -1412,8 +1411,6 @@
     "w3c-xmlserializer": ["w3c-xmlserializer@6.0.0", "", { "dependencies": { "xml-name-validator": "5.0.0" } }, "sha512-4Nsy8K5Tr6SPDH9jhKJOHf7ChDrc1zufZTVSF7x72hwuEXBqxqk9G6cK+K2NRUtB3iELRJqjXb4JPDMBjMTl2Q=="],
 
     "wait-on": ["wait-on@9.5.1", "", { "dependencies": { "axios": "1.21.0", "joi": "18.3.1", "lodash": "4.18.1", "rxjs": "7.8.2" }, "bin": { "wait-on": "bin/wait-on" } }, "sha512-bOtj1wRY6u+GPnNskZLcgZNHOaL5NC4+5hRCbEpVoVX6MbMrCLCqIBM2bjsAfrgst3ZC0siIo7vLb4LuYFfIow=="],
-
-    "wcag-act-rules": ["wcag-act-rules@github:w3c/wcag-act-rules#222082a54d52874b3e73d470b9b58e83902afe3b", {}, "222082a54d52874b3e73d470b9b58e83902afe3b", "sha512-f2ZO8ia+SxOp0GSbUVFRtzy5rYuMuWtip5j2zYQvnizoD9TczJpDI6rrwwb6NVnPoPeI6Ci0nIxa0DygQhuiVA=="],
 
     "wcwidth": ["wcwidth@1.0.1", "", { "dependencies": { "defaults": "1.0.4" } }, "sha512-XHPEwS0q6TaxcvG85+8EYkbiCux2XtWG2mkc47Ng2A77BQu9+DqIOJldST4HgPkuea7dvKSj5VgX3P1d4rW8Tg=="],
 

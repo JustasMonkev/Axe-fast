@@ -9,7 +9,7 @@ const { assert } = require('chai');
 const serverPort = 9898;
 const axePath = require.resolve('../../axe.js');
 const axeSource = fs.readFileSync(axePath, 'utf8');
-const actPath = path.resolve(__dirname, '../../node_modules/wcag-act-rules/');
+const actPath = path.resolve(__dirname, 'node_modules/wcag-act-rules/');
 const testCaseJsonPath = path.resolve(
   actPath,
   './content-assets/wcag-act-rules/testcases.json'
@@ -18,38 +18,40 @@ const testCaseJsonPath = path.resolve(
 const addr = `http://localhost:${serverPort}/WAI/content-assets/wcag-act-rules/`;
 const testCaseJson = require(testCaseJsonPath);
 
+let driver, server;
+
+before(function (done) {
+  this.timeout(50000);
+  driver = getWebdriver();
+  server = http.createServer((request, response) => {
+    return handler(request, response, {
+      cleanUrls: false,
+      rewrites: [
+        {
+          source: '/WAI/content-assets/wcag-act-rules/:dir?/:subDir?/:file?',
+          destination:
+            '/test/act-rules/node_modules/wcag-act-rules/content-assets/wcag-act-rules/:dir?/:subDir?/:file?'
+        }
+      ]
+    });
+  });
+  server.listen(serverPort, done);
+});
+
+after(async function () {
+  this.timeout(50000);
+  await driver.quit();
+  await new Promise(r => server.close(r));
+});
+
 module.exports = ({ id, title, axeRules, skipTests = [] }) => {
   describe(`${title} (${id})`, function () {
-    let driver, server;
     const testcases = testCaseJson.testcases.filter(
       ({ ruleId }) => ruleId === id
     );
 
     this.timeout(50000);
     this.retries(3);
-
-    before(done => {
-      driver = getWebdriver();
-      server = http.createServer((request, response) => {
-        return handler(request, response, {
-          cleanUrls: false,
-          rewrites: [
-            {
-              source:
-                '/WAI/content-assets/wcag-act-rules/:dir?/:subDir?/:file?',
-              destination:
-                '/node_modules/wcag-act-rules/content-assets/wcag-act-rules/:dir?/:subDir?/:file?'
-            }
-          ]
-        });
-      });
-      server.listen(serverPort, done);
-    });
-
-    after(async () => {
-      await driver.quit();
-      await new Promise(r => server.close(r));
-    });
 
     testcases.forEach(testcase => {
       const shouldRun =

@@ -123,6 +123,39 @@ describe('text.visible', () => {
         );
       });
 
+      it('registers layers in a nonmatching container without applying the rules', () => {
+        assert.equal(
+          getStyledText(
+            '@container (min-width: 500px) { @layer a {} } @layer b { #target .middle { color: transparent } } @layer a { .middle { color: inherit } }'
+          ),
+          'Open now'
+        );
+      });
+
+      it('rolls revert-layer back to the winning lower layer', () => {
+        assert.equal(
+          getStyledText(
+            '@layer a { #target .middle { color: inherit } } @layer b { .middle { color: transparent } .middle { color: revert-layer } }'
+          ),
+          'Open menu now'
+        );
+        assert.equal(
+          getStyledText(
+            '@layer a { .middle { color: transparent } } @layer b { .middle { color: revert-layer } }'
+          ),
+          'Open now'
+        );
+      });
+
+      it('keeps escaped periods inside layer names', () => {
+        assert.equal(
+          getStyledText(
+            '@layer a\\.b {} @layer x { .middle { color: inherit } } @layer a\\.c { #target .middle { color: transparent } }'
+          ),
+          'Open now'
+        );
+      });
+
       it('uses the winning color declaration', () => {
         assert.equal(
           getStyledText(

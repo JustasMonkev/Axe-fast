@@ -28,7 +28,7 @@ args.forEach(arg => {
  * Keep injecting scripts until window.mochaResults is set
  */
 function collectTestResults(driver) {
-  // inject a script that waits half a second
+  // inject a script that waits a moment
   return driver
     .executeAsyncScript(() => {
       const callback = arguments[arguments.length - 1];
@@ -38,7 +38,7 @@ function collectTestResults(driver) {
         }
         // return the mocha results (or undefined if not finished)
         callback(window.mochaResults);
-      }, 500);
+      }, 50);
     })
     .then(result => {
       // If there are no results, listen a little longer

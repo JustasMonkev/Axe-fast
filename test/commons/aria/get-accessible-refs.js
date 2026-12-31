@@ -175,6 +175,66 @@ describe('aria.getAccessibleRefs', () => {
     assert.deepEqual(getAccessibleRefs(insideNode), [insideRef]);
   });
 
+  describe('during a run', () => {
+    const cache = axe._cache;
+
+    beforeEach(() => {
+      cache.set('isRunning', true);
+      fixture.innerHTML = html`
+        <button id="ref1" aria-labelledby="foo"></button>
+        <button id="ref2" aria-describedby="foo"></button>
+        <i id="foo"></i>
+        <b id="foo"></b>
+      `;
+    });
+
+    afterEach(() => {
+      cache.clear();
+    });
+
+    it('reads the attributes once for all nodes with the same ID', () => {
+      const [node1, node2] = fixture.querySelectorAll('#foo');
+      const ref = document.getElementById('ref1');
+      const options = { attr: 'aria-labelledby' };
+      assert.deepEqual(getAccessibleRefs(node1, options), [ref]);
+      const spy = sinon.spy(window.Element.prototype, 'getAttribute');
+      const refs = getAccessibleRefs(node2, options);
+      const reads = spy.args.filter(([name]) => name === 'aria-labelledby');
+      spy.restore();
+      assert.deepEqual(refs, [ref]);
+      assert.lengthOf(reads, 0);
+    });
+
+    it('keeps the nodes of each attribute apart', () => {
+      const node = document.getElementById('foo');
+      for (const [attr, id] of [
+        ['aria-labelledby', 'ref1'],
+        ['aria-describedby', 'ref2']
+      ]) {
+        const ref = document.getElementById(id);
+        assert.deepEqual(getAccessibleRefs(node, { attr }), [ref]);
+      }
+    });
+
+    it('returns a new array each time', () => {
+      const node = document.getElementById('foo');
+      const options = { attr: 'aria-labelledby' };
+      const ref = document.getElementById('ref1');
+      getAccessibleRefs(node, options).push(node);
+      assert.deepEqual(getAccessibleRefs(node, options), [ref]);
+    });
+
+    it('sees a changed attribute in the next run', () => {
+      const node = document.getElementById('foo');
+      const options = { attr: 'aria-labelledby' };
+      assert.lengthOf(getAccessibleRefs(node, options), 1);
+      document.getElementById('ref1').removeAttribute('aria-labelledby');
+      cache.clear();
+      cache.set('isRunning', true);
+      assert.lengthOf(getAccessibleRefs(node, options), 0);
+    });
+  });
+
   describe('element references without an ID', () => {
     const { queryFixture, flatTreeSetup } = axe.testUtils;
 

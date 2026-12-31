@@ -603,6 +603,74 @@ describe('axe.run iframes', () => {
       `;
     });
 
+    for (const after of [false, true]) {
+      it(`gives rule metadata all nodes ${after ? 'with' : 'without'} an after check`, async () => {
+        fixture.innerHTML = '<p>A</p><p>B</p>';
+        axe.configure({
+          checks: [
+            { id: 'keep-all', evaluate: () => true, after: results => results }
+          ],
+          rules: [
+            {
+              id: 'count',
+              selector: '#fixture p',
+              all: [after ? 'keep-all' : 'always'],
+              metadata: {
+                description: result =>
+                  result.nodes.map(({ node }) => node.source).join(', ')
+              }
+            }
+          ]
+        });
+
+        const { passes } = await axe.run({ ...violations, runOnly: ['count'] });
+        assert.equal(passes[0].description, '<p>A</p>, <p>B</p>');
+        assert.lengthOf(passes[0].nodes, 1);
+        assert.equal(passes[0].nodes[0].html, '<p>A</p>');
+      });
+    }
+
+    it('keeps all nodes for inherited metadata callbacks', async () => {
+      axe.configure({
+        rules: [
+          {
+            id: 'inherited',
+            selector: '#fixture p',
+            all: ['always'],
+            metadata: Object.create({
+              description: result => 'tested ' + result.nodes.length
+            })
+          }
+        ]
+      });
+      const { passes } = await axe.run({
+        ...violations,
+        runOnly: ['inherited']
+      });
+      assert.equal(passes[0].description, 'tested 5');
+      assert.lengthOf(passes[0].nodes, 1);
+    });
+
+    it('does not read metadata getters for a disabled rule', async () => {
+      axe.configure({
+        rules: [
+          {
+            id: 'disabled',
+            enabled: false,
+            metadata: {
+              get description() {
+                throw new Error('disabled metadata');
+              }
+            }
+          }
+        ]
+      });
+      const { passes } = await axe.run({ ...violations, runOnly: ['all'] });
+      assert.lengthOf(passes[0].nodes, 1);
+      const retry = await axe.run({ runOnly: ['all'] });
+      assert.lengthOf(retry.passes[0].nodes, 3);
+    });
+
     it('returns the same as without, but for one node per omitted type', async () => {
       const expected = await axe.run();
       const results = await axe.run(violations);

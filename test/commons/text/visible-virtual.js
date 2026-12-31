@@ -60,6 +60,71 @@ describe('text.visible', () => {
         return visibleVirtual(vNode);
       }
 
+      function getStyledText(rules) {
+        const node = axe.testUtils.queryFixture(`
+          <style>
+            #target { color: transparent; container-type: inline-size; width: 300px }
+            #target::first-line { color: black }
+            ${rules}
+          </style>
+          <div id="target" role="button" aria-label="Open menu now"><span>Open </span><span class="middle">menu </span><span>now</span></div>
+        `);
+        return visibleVirtual(node);
+      }
+
+      it('checks whether the color rule applies to the container', () => {
+        assert.equal(
+          getStyledText(
+            '@container (min-width: 500px) { .middle { color: transparent } }'
+          ),
+          'Open menu now'
+        );
+        assert.equal(
+          getStyledText(
+            '@container (min-width: 200px) { .middle { color: transparent } }'
+          ),
+          'Open now'
+        );
+      });
+
+      it('uses the winning color declaration', () => {
+        assert.equal(
+          getStyledText(
+            '.middle { color: transparent } .middle { color: inherit }'
+          ),
+          'Open menu now'
+        );
+        assert.equal(
+          getStyledText(
+            '#target .middle { color: transparent } .middle { color: inherit }'
+          ),
+          'Open now'
+        );
+        assert.equal(
+          getStyledText(
+            '.middle { color: inherit !important } #target .middle { color: transparent }'
+          ),
+          'Open menu now'
+        );
+      });
+
+      it('excludes the second line of a rotated label', () => {
+        assert.equal(
+          getText(
+            'Delete<br>hidden',
+            'font: 20px/20px monospace; transform: rotate(90deg)'
+          ),
+          'Delete'
+        );
+      });
+
+      it('inherits the first line through a boxless ancestor', () => {
+        assert.equal(
+          getText('Open <span style="display:contents">menu </span>now'),
+          'Open menu now'
+        );
+      });
+
       it('excludes a transparent first letter', () => {
         const vNode = axe.testUtils.queryFixture(`
           <style>

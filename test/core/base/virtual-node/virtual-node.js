@@ -499,6 +499,26 @@ describe('VirtualNode', () => {
         assert.deepEqual(vNode.clientRects, [rect]);
       });
 
+      for (const timing of ['before', 'after']) {
+        it(`uses a bounding rect proxy installed ${timing} the first read`, () => {
+          const vNode = setup('<div id="target">Hello</div>');
+          const proto = window.Element.prototype;
+          const original = proto.getBoundingClientRect;
+          const rect = new DOMRect(8, 8, 250, 250);
+          if (timing === 'after') {
+            assert.isOk(new VirtualNode(vNode.actualNode).boundingClientRect);
+          }
+          try {
+            proto.getBoundingClientRect = new Proxy(original, {
+              apply: () => rect
+            });
+            assert.strictEqual(vNode.boundingClientRect, rect);
+          } finally {
+            proto.getBoundingClientRect = original;
+          }
+        });
+      }
+
       it('uses the methods that a page has put on the prototype', () => {
         const vNode = setup('<div id="target">Hello</div>');
         const rect = new DOMRect(1, 2, 3, 4);

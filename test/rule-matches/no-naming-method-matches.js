@@ -144,6 +144,38 @@ describe('no-naming-method-matches', () => {
   });
 
   describe('form-associated custom elements', () => {
+    it('reports unnamed textboxes wrapped by labels for other controls without captured internals', async () => {
+      fixture.innerHTML = html`
+        <label for="other">
+          Other
+          <testutils-form-element
+            id="first"
+            role="textbox"
+          ></testutils-form-element>
+        </label>
+        <input id="other" />
+        <label>
+          Another<input />
+          <testutils-form-element
+            id="second"
+            role="textbox"
+          ></testutils-form-element>
+        </label>
+      `;
+      for (const field of fixture.querySelectorAll('testutils-form-element')) {
+        delete field._internals;
+      }
+
+      const { violations, incomplete } = await axe.run(fixture, {
+        runOnly: ['aria-input-field-name']
+      });
+      assert.lengthOf(incomplete, 0);
+      assert.deepEqual(
+        violations.map(({ nodes }) => nodes.map(({ target }) => target)),
+        [[['#first'], ['#second']]]
+      );
+    });
+
     it('returns false when named by an explicit label', () => {
       const vNode = queryFixture(html`
         <label for="target">Label</label>

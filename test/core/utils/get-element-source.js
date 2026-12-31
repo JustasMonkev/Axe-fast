@@ -53,6 +53,24 @@ describe('axe.utils.getElementSource', () => {
     assert.equal(result, outerHTML);
   });
 
+  it('reports the full HTML when a long attribute is removed during a run', async () => {
+    const button = document.createElement('button');
+    button.className = 'x'.repeat(350);
+    axe.testUtils.injectIntoFixture(button);
+    const pending = axe.run(button, { runOnly: ['button-name'] });
+    button.removeAttribute('class');
+    const { violations } = await pending;
+    assert.equal(violations[0].nodes[0].html, '<button></button>');
+  });
+
+  it('returns the full HTML when descendant text shrinks after setup', () => {
+    const target = queryFixture(
+      `<div id="target"><p>${'x'.repeat(301)}</p></div>`
+    ).actualNode;
+    target.firstChild.firstChild.data = 'x';
+    assert.equal(getElementSource(target), '<div id="target"><p>x</p></div>');
+  });
+
   it('should work with SVG elements', () => {
     const vNode = queryFixture('<svg aria-label="foo" id="target"></svg>');
     const result = getElementSource(vNode.actualNode);

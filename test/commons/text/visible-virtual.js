@@ -87,6 +87,75 @@ describe('text.visible', () => {
         );
       });
 
+      it('prefers normal unlayered declarations over layered ones', () => {
+        assert.equal(
+          getStyledText(
+            '.middle { color: inherit } @layer base { #target .middle { color: transparent } }'
+          ),
+          'Open menu now'
+        );
+      });
+
+      it('uses the declared layer order even when a layer is reopened', () => {
+        assert.equal(
+          getStyledText(
+            '@layer base, theme; @layer theme { .middle { color: inherit } } @layer base { #target .middle { color: transparent } }'
+          ),
+          'Open menu now'
+        );
+      });
+
+      it('reverses layer order for important declarations', () => {
+        assert.equal(
+          getStyledText(
+            '@layer base { .middle { color: inherit !important } } #target .middle { color: transparent !important }'
+          ),
+          'Open menu now'
+        );
+      });
+
+      it('ranks nested layers inside their enclosing layer', () => {
+        assert.equal(
+          getStyledText(
+            '@layer base { .middle { color: inherit } @layer inner { #target .middle { color: transparent } } }'
+          ),
+          'Open menu now'
+        );
+      });
+
+      it('registers layers in a nonmatching container without applying the rules', () => {
+        assert.equal(
+          getStyledText(
+            '@container (min-width: 500px) { @layer a {} } @layer b { #target .middle { color: transparent } } @layer a { .middle { color: inherit } }'
+          ),
+          'Open now'
+        );
+      });
+
+      it('rolls revert-layer back to the winning lower layer', () => {
+        assert.equal(
+          getStyledText(
+            '@layer a { #target .middle { color: inherit } } @layer b { .middle { color: transparent } .middle { color: revert-layer } }'
+          ),
+          'Open menu now'
+        );
+        assert.equal(
+          getStyledText(
+            '@layer a { .middle { color: transparent } } @layer b { .middle { color: revert-layer } }'
+          ),
+          'Open now'
+        );
+      });
+
+      it('keeps escaped periods inside layer names', () => {
+        assert.equal(
+          getStyledText(
+            '@layer a\\.b {} @layer x { .middle { color: inherit } } @layer a\\.c { #target .middle { color: transparent } }'
+          ),
+          'Open now'
+        );
+      });
+
       it('uses the winning color declaration', () => {
         assert.equal(
           getStyledText(

@@ -489,6 +489,27 @@ describe('color-contrast-matches', () => {
         );
       });
 
+      it('should match when a focusable ancestor describes an enabled control', () => {
+        assert.isTrue(
+          matchesTarget(html`
+            <div id="group" tabindex="0">
+              <span id="target">Help text</span>
+            </div>
+            <input ${attr}="group" />
+            <input ${attr}="target" disabled />
+          `)
+        );
+      });
+
+      it('should match a focusable description of a disabled control', () => {
+        assert.isTrue(
+          matchesTarget(html`
+            <div id="target" tabindex="0">Help text</div>
+            <input ${attr}="target" disabled />
+          `)
+        );
+      });
+
       it('should match when it labels an enabled control with aria-labelledby', () => {
         assert.isTrue(
           matchesTarget(html`

@@ -31,6 +31,14 @@ describe('axe.utils.processMessage', () => {
     assert.equal(output, 'Hello World!');
   });
 
+  it('should not interpret a placeholder in inserted text as the id', () => {
+    const output = axe.utils.processMessage('${data}: ${data.text}', {
+      id: 'item',
+      text: 'Got ${data}'
+    });
+    assert.equal(output, 'item: Got ${data}');
+  });
+
   it('should replace a ${ data } (with whitespace)', () => {
     const message = 'Hello ${ data }';
     const output = axe.utils.processMessage(message, 'World!');

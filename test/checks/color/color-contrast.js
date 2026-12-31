@@ -42,6 +42,42 @@ describe('color-contrast', () => {
     assert.equal(checkContext._data.bgColor, '#000000');
   });
 
+  it('passes translucent text just above 4.5 on a translucent background', () => {
+    const params = checkSetup(html`
+      <div style="background: white">
+        <div
+          id="target"
+          style="background: rgba(102,102,102,.2); color: rgba(68,68,68,.8)"
+        >
+          First example
+        </div>
+      </div>
+    `);
+
+    assert.isTrue(contrastEvaluate.apply(checkContext, params));
+    assert.equal(checkContext._data.contrastRatio, 4.55);
+    assert.equal(checkContext._data.fgColor, '#636363');
+    assert.equal(checkContext._data.bgColor, '#e0e0e0');
+  });
+
+  it('fails translucent text just below 4.5 on a translucent background', () => {
+    const params = checkSetup(html`
+      <div style="background: white">
+        <div
+          id="target"
+          style="background: rgba(102,102,102,.4); color: rgba(5,5,5,.6)"
+        >
+          Second example
+        </div>
+      </div>
+    `);
+
+    assert.isFalse(contrastEvaluate.apply(checkContext, params));
+    assert.equal(checkContext._data.contrastRatio, 4.45);
+    assert.equal(checkContext._data.fgColor, '#515151');
+    assert.equal(checkContext._data.bgColor, '#c2c2c2');
+  });
+
   it('does not return undefined when color uses "none"', () => {
     const params = checkSetup(html`
       <div

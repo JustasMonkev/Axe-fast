@@ -83,6 +83,24 @@ describe('frames without results', () => {
     assert.include(results.incomplete[0].error.message, 'timed out');
   });
 
+  it('keeps the timed-out frame target when isViolation is true', async () => {
+    await loadFrame('');
+    const results = await axe.run({
+      runOnly: ['frame-tested'],
+      pingWaitTime: 0,
+      frameWaitTime: 50,
+      checks: { 'frame-tested': { options: { isViolation: true } } }
+    });
+
+    assert.isEmpty(results.violations);
+    assert.lengthOf(results.incomplete, 1);
+    const [result] = results.incomplete;
+    assert.include(result.error.message, 'timed out');
+    assert.lengthOf(result.nodes, 1);
+    assert.deepEqual(result.nodes[0].target, ['iframe']);
+    assert.include(result.nodes[0].all[0].data.message, 'timed out');
+  });
+
   it('sets no error for a frame without axe', async () => {
     await loadFrame('');
     const results = await axe.run({ runOnly });

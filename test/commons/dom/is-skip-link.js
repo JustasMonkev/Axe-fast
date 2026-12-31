@@ -98,6 +98,16 @@ describe('dom.isSkipLink', () => {
     }
   });
 
+  it('counts a non-breaking space before javascript: as part of a relative URL', () => {
+    fixture.innerHTML = html`
+      <a href="&#160;javascript:help">Help</a>
+      <a id="skip-link" href="#missing">Skip</a>
+    `;
+    axe._tree = axe.utils.getFlattenedTree(fixture);
+    const node = fixture.querySelector('#skip-link');
+    assert.isFalse(axe.commons.dom.isSkipLink(node));
+  });
+
   it('should return true for hash href that resolves to current page', () => {
     fixture.innerHTML = html`<a href="${window.location.pathname}#target"
       >Click Here</a

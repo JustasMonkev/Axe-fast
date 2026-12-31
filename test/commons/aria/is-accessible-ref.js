@@ -44,6 +44,13 @@ describe('aria.isAccessibleRef', () => {
     assert.isTrue(isAccessibleRef(node2));
   });
 
+  it('keeps duplicate-id classification separate from description tokens', () => {
+    fixture.innerHTML = '<i id="foo"></i><div aria-owns="bar&#10;foo"></div>';
+    const node = fixture.querySelector('i');
+    assert.lengthOf(axe.commons.aria.getAccessibleRefs(node), 1);
+    assert.isFalse(isAccessibleRef(node));
+  });
+
   it('returns true for IDs used in label[for] attributes', () => {
     setLookup({ 'aria-foo': { type: 'idref' } });
     fixture.innerHTML = '<label for="baz">baz</label><input id="baz">';

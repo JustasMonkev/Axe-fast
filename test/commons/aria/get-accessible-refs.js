@@ -49,16 +49,25 @@ describe('aria.getAccessibleRefs', () => {
   });
 
   it('preserves unfiltered reference lookup across single newlines', () => {
-    fixture.innerHTML = '<i id="foo"></i><div aria-flowto="bar&#10;foo"></div>';
+    fixture.innerHTML = html`
+      <i id="foo"></i>
+      <div aria-flowto="bar&#10;foo"></div>
+      <div aria-flowto="bar foo"></div>
+    `;
     const node = fixture.querySelector('i');
-    assert.deepEqual(getAccessibleRefs(node), []);
+    assert.deepEqual(getAccessibleRefs(node), [fixture.lastElementChild]);
   });
 
   it('keeps label references separate from description tokenization', () => {
-    fixture.innerHTML =
-      '<i id="foo"></i><div aria-labelledby="bar&#10;foo"></div>';
+    fixture.innerHTML = html`
+      <i id="foo"></i>
+      <div aria-labelledby="bar&#10;foo"></div>
+      <div aria-labelledby="bar foo"></div>
+    `;
     const node = fixture.querySelector('i');
-    assert.deepEqual(getAccessibleRefs(node, { attr: 'aria-labelledby' }), []);
+    assert.deepEqual(getAccessibleRefs(node, { attr: 'aria-labelledby' }), [
+      fixture.lastElementChild
+    ]);
   });
 
   it('splits filtered ARIA ID lists at each ASCII whitespace character', () => {

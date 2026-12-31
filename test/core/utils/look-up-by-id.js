@@ -54,12 +54,25 @@ describe('utils.lookUpById', () => {
       .finally(() => (rule.matches = matches));
   }
 
+  function watchingPage() {
+    const observers = [...active];
+    return (
+      observers.some(observer => observer.watchesIds) &&
+      observers.some(observer => observer.watchesChildren)
+    );
+  }
+
   beforeEach(() => {
     active = new Set();
     window.MutationObserver = class extends NativeObserver {
-      observe(...args) {
+      observe(node, options) {
+        super.observe(node, options);
         active.add(this);
-        return super.observe(...args);
+        if (node === document && options.subtree) {
+          this.watchesIds =
+            options.attributeFilter?.includes('id') ?? options.attributes;
+          this.watchesChildren = options.childList;
+        }
       }
       disconnect() {
         active.delete(this);
@@ -174,29 +187,28 @@ describe('utils.lookUpById', () => {
     assert.isFalse(isMisc(p));
   });
 
-  it('should disconnect after a run', async () => {
+  it('should disconnect the id and selector observers after a run', async () => {
     fixture.innerHTML = markup;
-    let count = 0;
-    await runWith(() => (count = Math.max(count, active.size)));
-    assert.equal(count, 1);
+    let observed = false;
+    await runWith(() => {
+      observed ||= watchingPage();
+    });
+    assert.isTrue(observed);
     assert.isEmpty(active);
   });
 
-  it('should disconnect after a failed run', async () => {
+  it('should disconnect the id and selector observers after a failed run', async () => {
     fixture.innerHTML = markup;
-    let count = 0;
     let error;
     await runWith(
       () => {
-        count = active.size;
-        if (count) {
+        if (watchingPage()) {
           throw new Error('failed on purpose');
         }
       },
       { debug: true }
     ).catch(e => (error = e));
     assert.include(error?.message, 'failed on purpose');
-    assert.equal(count, 1);
     assert.isEmpty(active);
   });
 

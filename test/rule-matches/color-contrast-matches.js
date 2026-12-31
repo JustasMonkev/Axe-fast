@@ -676,6 +676,22 @@ describe('color-contrast-matches', () => {
     assert.isFalse(rule.matches(second, axe.utils.getNodeFromTree(second)));
   });
 
+  [
+    '<legend><a href="/x" aria-describedby="hint">Go</a></legend>',
+    '<a href="/x" aria-describedby="hint">Go</a>',
+    '<div role="button" tabindex="0" aria-describedby="hint">Go</div>'
+  ].forEach(control => {
+    it(`should match help in a disabled fieldset for ${control}`, () => {
+      fixture.innerHTML = html`
+        <fieldset disabled>${control}</fieldset>
+        <p id="hint">Help text</p>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const hint = fixture.querySelector('#hint');
+      assert.isTrue(rule.matches(hint, axe.utils.getNodeFromTree(hint)));
+    });
+  });
+
   it('should match help for an input slotted into a disabled fieldset', () => {
     fixture.innerHTML = html`
       <div id="host"><input aria-describedby="hint" /></div>
@@ -974,6 +990,20 @@ describe('color-contrast-matches', () => {
       const target = fixture.querySelector('#target');
       axe.testUtils.flatTreeSetup(fixture);
       assert.isFalse(rule.matches(target, axe.utils.getNodeFromTree(target)));
+    });
+
+    it('should exclude help for a form-associated custom element disabled by a fieldset', () => {
+      fixture.innerHTML = html`
+        <fieldset disabled>
+          <color-contrast-form-associated
+            aria-describedby="hint"
+          ></color-contrast-form-associated>
+        </fieldset>
+        <p id="hint">Help text</p>
+      `;
+      axe.testUtils.flatTreeSetup(fixture);
+      const hint = fixture.querySelector('#hint');
+      assert.isFalse(rule.matches(hint, axe.utils.getNodeFromTree(hint)));
     });
 
     it('should match an enabled form-associated custom element', () => {

@@ -19,6 +19,44 @@ describe('forms.isFormAssociated', () => {
     assert.isFalse(isFormAssociated(vNode));
   });
 
+  it('reports both unnamed textboxes when one shadows customElementRegistry', async () => {
+    const fixture = document.getElementById('fixture');
+    fixture.innerHTML = `
+      <div id="plain" role="textbox"></div>
+      <testutils-element id="custom" role="textbox"></testutils-element>
+    `;
+    Object.defineProperty(
+      fixture.querySelector('#custom'),
+      'customElementRegistry',
+      {
+        get: () => ({})
+      }
+    );
+
+    const { violations, incomplete } = await axe.run(fixture, {
+      runOnly: ['aria-input-field-name']
+    });
+    assert.lengthOf(incomplete, 0);
+    assert.deepEqual(
+      violations.map(({ nodes }) => nodes.map(({ target }) => target)),
+      [[['#plain'], ['#custom']]]
+    );
+  });
+
+  it('uses the definition without reading a custom registry getter', () => {
+    const vNode = queryFixture(
+      '<testutils-form-element id="target"></testutils-form-element>'
+    );
+    vNode.elementInternals = undefined;
+    Object.defineProperty(vNode.actualNode, 'customElementRegistry', {
+      get() {
+        throw new Error('Not a registry');
+      }
+    });
+
+    assert.isTrue(isFormAssociated(vNode));
+  });
+
   ('customElementRegistry' in Element.prototype ? it : it.skip)(
     'uses a scoped definition when the document has a different definition',
     () => {

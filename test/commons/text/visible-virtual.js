@@ -95,6 +95,21 @@ describe('text.visible', () => {
         );
       });
 
+      it('only considers active color rules when checking inherited first-line text', () => {
+        const vNode = axe.testUtils.queryFixture(`
+          <style media="print">.sheet { color: transparent }</style>
+          <style>
+            #target { color: transparent }
+            #target::first-line { color: black }
+            @media print { .paper { color: transparent } }
+            @supports (unknown-property: test) { .feature { color: transparent } }
+            @media screen { .screen { color: transparent } }
+          </style>
+          <div id="target"><span class="sheet">A</span><span class="paper">B</span><span class="feature">C</span><span class="screen">D</span></div>
+        `);
+        assert.equal(visibleVirtual(vNode), 'ABC');
+      });
+
       it('respects transparent inline text styled by a rule', () => {
         const vNode = axe.testUtils.queryFixture(`
           <style>
@@ -131,6 +146,30 @@ describe('text.visible', () => {
         assert.equal(getText('Delete', 'display: flex'), '');
         assert.equal(getText('Delete', 'visibility: hidden'), '');
         assert.equal(getText('Delete', 'font-size: 0'), '');
+      });
+
+      it('ignores a before pseudo-element with no box', () => {
+        const vNode = axe.testUtils.queryFixture(`
+          <style>
+            #target { color: transparent }
+            #target::first-line { color: black }
+            #target::before { content: ""; display: none }
+          </style>
+          <div id="target">Delete</div>
+        `);
+        assert.equal(visibleVirtual(vNode), 'Delete');
+      });
+
+      it('respects a nested color rule only inside its parent selector', () => {
+        const vNode = axe.testUtils.queryFixture(`
+          <style>
+            #target { color: transparent }
+            #target::first-line { color: black }
+            .group { & span { color: transparent } }
+          </style>
+          <div id="target"><span>Open</span><em class="group"><span>hidden</span></em></div>
+        `);
+        assert.equal(visibleVirtual(vNode), 'Open');
       });
 
       it('does not count text after a generated first line', () => {

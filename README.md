@@ -53,7 +53,7 @@ Loading the script into a page takes about 20 ms instead of 38 ms.
 - `aria-hidden-body` is deprecated and off, because browsers ignore `aria-hidden` on the `body` of a page.
 - `aria-required-attr` passes `role="heading"` without `aria-level`, as axe-core's maintainers decided, because it counts as level 2. The W3C test example for this still expects a failure, so `test:act` skips that example.
 - While a modal dialog is open, rules about the page itself, such as `html-has-lang` and `document-title`, still run. axe-core skips them on pages without frames.
-- It has the fixes that axe-core merged after 4.14.1, up to its commit `a2d21d2`.
+- It includes fixes from axe-core through `a2d21d2`. Compared with that build, it checks visible first-line text and phonetic letters in labels, and still checks the role of a label whose control is outside the flattened tree.
 - It needs Chrome 111, Firefox 115 or Safari 16.4, or newer. It needs Node.js 18 or newer.
 - A form control named like a DOM property, such as `<input name="style">` or `<input name="parentNode">`, makes axe-core crash, hang or skip the content of the form. Here the form is tested like any other.
 - When axe-core fails or times out in a frame, the whole run fails. Here `frame-tested` reports that frame as `incomplete`, unless that rule is off or `debug` is on. `heading-order` passes the first heading after a frame without results, also with `iframes: false`.

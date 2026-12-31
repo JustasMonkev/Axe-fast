@@ -39,6 +39,18 @@ describe('axe.utils.processMessage', () => {
     assert.equal(output, 'item: Got ${data}');
   });
 
+  it('should replace property names containing spaces', () => {
+    const output = axe.utils.processMessage('got ${ data.my prop }', {
+      'my prop': 'X'
+    });
+    assert.equal(output, 'got X');
+  });
+
+  it('should not substitute non-enumerable array properties', () => {
+    const output = axe.utils.processMessage('${data.length}', ['a', 'b']);
+    assert.equal(output, '${data.length}');
+  });
+
   it('should replace a ${ data } (with whitespace)', () => {
     const message = 'Hello ${ data }';
     const output = axe.utils.processMessage(message, 'World!');

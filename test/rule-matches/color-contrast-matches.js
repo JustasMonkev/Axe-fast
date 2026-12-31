@@ -661,6 +661,45 @@ describe('color-contrast-matches', () => {
     assert.isFalse(rule.matches(target, axe.utils.getNodeFromTree(target)));
   });
 
+  it('should match help for an input in only the first legend of a disabled fieldset', () => {
+    fixture.innerHTML = html`
+      <fieldset disabled>
+        <legend><input aria-describedby="first" /></legend>
+        <legend><input aria-describedby="second" /></legend>
+      </fieldset>
+      <p id="first">First hint</p>
+      <p id="second">Second hint</p>
+    `;
+    axe.testUtils.flatTreeSetup(fixture);
+    const [first, second] = fixture.querySelectorAll('p');
+    assert.isTrue(rule.matches(first, axe.utils.getNodeFromTree(first)));
+    assert.isFalse(rule.matches(second, axe.utils.getNodeFromTree(second)));
+  });
+
+  it('should match help for an input slotted into a disabled fieldset', () => {
+    fixture.innerHTML = html`
+      <div id="host"><input aria-describedby="hint" /></div>
+      <p id="hint">Help text</p>
+    `;
+    fixture.querySelector('#host').attachShadow({ mode: 'open' }).innerHTML =
+      '<fieldset disabled><slot></slot></fieldset>';
+    axe.testUtils.flatTreeSetup(fixture);
+    const hint = fixture.querySelector('#hint');
+    assert.isTrue(rule.matches(hint, axe.utils.getNodeFromTree(hint)));
+  });
+
+  it('should exclude help for a first legend control that inherits aria-disabled', () => {
+    fixture.innerHTML = html`
+      <fieldset disabled aria-disabled="true">
+        <legend><button aria-errormessage="hint">Save</button></legend>
+      </fieldset>
+      <p id="hint">Error text</p>
+    `;
+    axe.testUtils.flatTreeSetup(fixture);
+    const hint = fixture.querySelector('#hint');
+    assert.isFalse(rule.matches(hint, axe.utils.getNodeFromTree(hint)));
+  });
+
   it('should not match a descendant of an explicit label for a disabled input', () => {
     fixture.innerHTML =
       '<input id="input" type="checkbox" disabled><label for="input"><span>hi</span></label>';

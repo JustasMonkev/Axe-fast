@@ -411,6 +411,22 @@ describe('color-contrast-matches', () => {
     assert.isTrue(rule.matches(target, axe.utils.getNodeFromTree(target)));
   });
 
+  it('should exclude a directly referenced description even with a duplicate id', function () {
+    if (!('ariaDescribedByElements' in window.Element.prototype)) {
+      this.skip();
+    }
+    fixture.innerHTML = html`
+      <input disabled />
+      <p id="hint">Unrelated warning</p>
+      <p id="hint">Help text</p>
+    `;
+    const [warning, hint] = fixture.querySelectorAll('p');
+    fixture.querySelector('input').ariaDescribedByElements = [hint];
+    axe.testUtils.flatTreeSetup(fixture);
+    assert.isTrue(rule.matches(warning, axe.utils.getNodeFromTree(warning)));
+    assert.isFalse(rule.matches(hint, axe.utils.getNodeFromTree(hint)));
+  });
+
   ['aria-describedby', 'aria-errormessage'].forEach(attr => {
     describe(`text referenced with ${attr}`, () => {
       function matchesTarget(content) {
@@ -426,6 +442,20 @@ describe('color-contrast-matches', () => {
             <p id="target">Help text</p>
             <textarea ${attr}="before target after" disabled></textarea>
           `)
+        );
+      });
+
+      it('should exclude only the first element with the referenced id', () => {
+        fixture.innerHTML = html`
+          <input ${attr}="hint" disabled />
+          <p id="hint">Help text</p>
+          <p id="hint">Unrelated warning</p>
+        `;
+        axe.testUtils.flatTreeSetup(fixture);
+        const [hint, warning] = fixture.querySelectorAll('p');
+        assert.isFalse(rule.matches(hint, axe.utils.getNodeFromTree(hint)));
+        assert.isTrue(
+          rule.matches(warning, axe.utils.getNodeFromTree(warning))
         );
       });
 

@@ -195,6 +195,21 @@ describe('axe.utils.aggregateResult', () => {
     assert.deepEqual(resultObject.incomplete[0].nodes, input[0].incomplete);
   });
 
+  it('reports a frame-tested rule error only as incomplete', () => {
+    const rule = results[2];
+    rule.id = 'frame-tested';
+    rule.error = { message: 'rule failed' };
+    const resultObject = axe.utils.aggregateResult([rule]);
+
+    assert.isEmpty(resultObject.passes);
+    assert.isEmpty(resultObject.violations);
+    assert.isEmpty(resultObject.inapplicable);
+    assert.lengthOf(resultObject.incomplete, 1);
+    assert.deepEqual(resultObject.incomplete[0].error, {
+      message: 'rule failed'
+    });
+  });
+
   it('moves inapplicable results only to the inapplicable array', () => {
     // insert 1 fail, containing a pass, a fail and a cantTell result
     const input = [results[3]];

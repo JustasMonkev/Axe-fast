@@ -54,7 +54,9 @@ describe('frames without results', () => {
 
     assert.deepEqual(getHeadings(results, 'passes'), ['h2']);
     const frameTested = results.passes.find(({ id }) => id === 'frame-tested');
-    assert.isUndefined(frameTested);
+    assert.notProperty(frameTested, 'error');
+    assert.lengthOf(frameTested.nodes, 1);
+    assert.deepEqual(frameTested.nodes[0].target, ['iframe:nth-child(2)']);
     assert.lengthOf(results.incomplete[0].nodes, 1);
     assert.deepEqual(results.incomplete[0].nodes[0].target, [
       'iframe:nth-child(1)'
@@ -82,6 +84,57 @@ describe('frames without results', () => {
     const results = await axe.run({ runOnly, frameWaitTime: 10 });
 
     assert.include(results.incomplete[0].error.message, 'timed out');
+  });
+
+  it('keeps the timed-out frame target when isViolation is true', async () => {
+    await loadFrame('');
+    const results = await axe.run({
+      runOnly: ['frame-tested'],
+      pingWaitTime: 0,
+      frameWaitTime: 50,
+      checks: { 'frame-tested': { options: { isViolation: true } } }
+    });
+
+    assert.isEmpty(results.violations);
+    assert.lengthOf(results.incomplete, 1);
+    const [result] = results.incomplete;
+    assert.include(result.error.message, 'timed out');
+    assert.lengthOf(result.nodes, 1);
+    assert.deepEqual(result.nodes[0].target, ['iframe']);
+    assert.include(result.nodes[0].all[0].data.message, 'timed out');
+  });
+
+  it('keeps sibling violations and passes when a frame times out', async () => {
+    const missing = await loadFrame('');
+    missing.id = 'missing';
+    const hanging = await loadFrame(`${axeScript}<script>
+      axe._audit.run = () => {};
+    <\/script>`);
+    hanging.id = 'hanging';
+    const tested = await loadFrame(axeScript);
+    tested.id = 'tested';
+
+    const results = await axe.run({
+      runOnly: ['frame-tested'],
+      frameWaitTime: 500,
+      checks: { 'frame-tested': { options: { isViolation: true } } }
+    });
+
+    const [result] = results.incomplete;
+    assert.lengthOf(result.nodes, 1);
+    assert.deepEqual(result.nodes[0].target, ['#hanging']);
+    assert.include(result.error.message, 'timed out');
+    assert.deepEqual(result.nodes[0].all[0].data, result.error);
+    for (const [group, target] of [
+      ['violations', '#missing'],
+      ['passes', '#tested']
+    ]) {
+      assert.lengthOf(results[group], 1);
+      const [sibling] = results[group];
+      assert.notProperty(sibling, 'error');
+      assert.lengthOf(sibling.nodes, 1);
+      assert.deepEqual(sibling.nodes[0].target, [target]);
+    }
   });
 
   it('sets no error for a frame without axe', async () => {

@@ -174,29 +174,29 @@ describe('utils.lookUpById', () => {
     assert.isFalse(isMisc(p));
   });
 
-  it('should disconnect after a run', async () => {
+  it('should disconnect the id and selector observers after a run', async () => {
     fixture.innerHTML = markup;
     let count = 0;
     await runWith(() => (count = Math.max(count, active.size)));
-    assert.equal(count, 1);
+    assert.equal(count, 2);
     assert.isEmpty(active);
   });
 
-  it('should disconnect after a failed run', async () => {
+  it('should disconnect the id and selector observers after a failed run', async () => {
     fixture.innerHTML = markup;
     let count = 0;
     let error;
     await runWith(
       () => {
         count = active.size;
-        if (count) {
+        if (count === 2) {
           throw new Error('failed on purpose');
         }
       },
       { debug: true }
     ).catch(e => (error = e));
     assert.include(error?.message, 'failed on purpose');
-    assert.equal(count, 1);
+    assert.equal(count, 2);
     assert.isEmpty(active);
   });
 

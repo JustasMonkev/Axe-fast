@@ -355,6 +355,20 @@ describe('aria.getRole', () => {
   });
 
   describe('during a run', () => {
+    it('updates the role when the grid adds a referenced name to the tree', () => {
+      fixture.innerHTML =
+        '<div id="host"><img id="name" alt="Profile"></div><section aria-labelledby="name"></section>';
+      fixture.querySelector('#host').attachShadow({ mode: 'open' });
+      flatTreeSetup(fixture);
+      const section = fixture.querySelector('section');
+      axe._cache.set('isRunning', true);
+      assert.isNull(aria.getRole(section));
+      assert.isNull(aria.getRole(section, { fallback: true }));
+      axe.commons.dom.createGrid();
+      assert.equal(aria.getRole(section), 'region');
+      assert.equal(aria.getRole(section, { fallback: true }), 'region');
+    });
+
     it('keeps the role of each set of options apart', () => {
       const node = document.createElement('ul');
       flatTreeSetup(node);

@@ -12,6 +12,22 @@ describe('matches.hasLabelControl', () => {
     assert.isTrue(hasLabelControl(vNode, true));
   });
 
+  it('finds an explicit control outside the flattened tree', () => {
+    const vNode = queryFixture(html`
+      <label id="target" for="field"></label>
+      <div>
+        <template shadowrootmode="open">No slot</template>
+        <input id="field" />
+      </div>
+    `);
+
+    assert.strictEqual(
+      vNode.actualNode.control,
+      document.getElementById('field')
+    );
+    assert.isTrue(hasLabelControl(vNode, true));
+  });
+
   it('does not fall back to a descendant or a later duplicate ID', () => {
     const vNode = queryFixture(html`
       <label id="target" for="field"><input /></label>

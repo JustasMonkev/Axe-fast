@@ -54,6 +54,13 @@ describe('aria.getAccessibleRefs', () => {
     assert.deepEqual(getAccessibleRefs(node), []);
   });
 
+  it('keeps label references separate from description tokenization', () => {
+    fixture.innerHTML =
+      '<i id="foo"></i><div aria-labelledby="bar&#10;foo"></div>';
+    const node = fixture.querySelector('i');
+    assert.deepEqual(getAccessibleRefs(node, { attr: 'aria-labelledby' }), []);
+  });
+
   it('splits filtered ARIA ID lists at each ASCII whitespace character', () => {
     fixture.innerHTML = html`
       <input aria-describedby="a&#9;b&#10;c&#12;d&#13;e f" />

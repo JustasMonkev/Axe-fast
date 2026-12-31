@@ -261,6 +261,18 @@ describe('axe.utils.getSelector', () => {
     assert.equal(result[0], node2);
   });
 
+  it('uses the stored attribute value when getAttribute is overridden', () => {
+    fixture.innerHTML = '<button data-x="a"></button><button></button>';
+    const button = fixture.firstElementChild;
+    const read = button.getAttribute.bind(button);
+    button.getAttribute = name => (name === 'data-x' ? 'b' : read(name));
+    fixtureSetup();
+
+    const selector = axe.utils.getSelector(button);
+    assert.equal(selector, 'button[data-x="a"]');
+    assert.strictEqual(document.querySelector(selector), button);
+  });
+
   it('should use only a single unique attribute', () => {
     const node1 = document.createElement('div');
     const node2 = document.createElement('div');

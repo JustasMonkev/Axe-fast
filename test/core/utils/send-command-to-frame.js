@@ -602,6 +602,51 @@ describe('axe.utils.sendCommandToFrame', () => {
       assert.isFalse(logged.called);
     });
 
+    it('tests a frame even if reading contentDocument throws', async () => {
+      const frame = await addFrame({ src: withAxe });
+      Object.defineProperty(frame, 'contentDocument', {
+        get() {
+          throw new Error('blocked');
+        }
+      });
+      const results = await send(frame, { pingWaitTime: 1000 });
+      assert.equal(results[0].id, 'html');
+    });
+
+    it('waits for a ping replayed within the ping timeout', async () => {
+      const frame = await addFrame({ src: withAxe });
+      const win = frame.contentWindow;
+      let replayed = false;
+      win.postMessage(
+        JSON.stringify({ topic: 'axe.ping', channelId: 'other' }),
+        '*'
+      );
+      const post = sinon.spy(win, 'postMessage');
+      const result = send(frame, { pingWaitTime: 1000 });
+      post.restore();
+      const [sent] = post.firstCall.args;
+      assert.equal(JSON.parse(sent).topic, 'axe.ping');
+      function interceptPing(event) {
+        if (event.data !== sent) {
+          return;
+        }
+        win.removeEventListener('message', interceptPing, true);
+        event.stopImmediatePropagation();
+        const ping = new MessageEvent('message', event);
+        setTimeout(() => {
+          win.dispatchEvent(ping);
+          replayed = true;
+        }, 150);
+      }
+      listen(win, 'message', interceptPing, true);
+      win.axe._thisWillBeDeletedDoNotUse.utils.setDefaultFrameMessenger(
+        win.axe.utils.respondable
+      );
+      const results = await result;
+      assert.isTrue(replayed);
+      assert.equal(results[0].id, 'html');
+    });
+
     it('sends nothing more if the frame answers', async () => {
       const frame = await addFrame({ src: withAxe });
       const topics = [];

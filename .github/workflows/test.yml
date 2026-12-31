@@ -32,5 +32,7 @@ jobs:
       - run: bun run build
       - wait: browsers
       - run: bun run test:parity
+        env:
+          AXE_PARITY_SEED: ${{ github.run_number }}
       - run: CHROMEDRIVER_BIN="$CHROMEWEBDRIVER/chromedriver" bun run test:unit
         if: matrix.os == 'ubuntu-latest'

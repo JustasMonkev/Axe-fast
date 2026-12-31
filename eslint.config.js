@@ -351,6 +351,10 @@ module.exports = [
     }
   },
   {
+    files: ['test/parity/rng.mjs'],
+    rules: { 'no-bitwise': 0 }
+  },
+  {
     files: ['test/act-rules/**/*.js', 'test/aria-practices/**/*.js'],
     languageOptions: {
       globals: {

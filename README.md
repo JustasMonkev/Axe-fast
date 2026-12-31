@@ -83,10 +83,12 @@ Needs [Bun](https://bun.sh) 1.5.0. Node.js is not needed.
 bun install
 bun run build
 bun run playwright-core install --only-shell chromium firefox webkit
-bun run test:parity   # compares with axe-core on fixed pages, in 3 browsers
+bun run test:parity   # compares both bundles on fixed and changing pages
 bun run fuzz          # compares two builds on random pages, see AGENTS.md
 bun run test:unit     # the axe-core tests
 ```
+
+Every pull request runs [the parity checks](doc/parity.md) in Chromium, Firefox and WebKit against published axe-core 4.14.1. The fixed pages also run against the pinned canary. A speed change must pass without adding exceptions. Keep the before-and-after fuzz comparison in [AGENTS.md](AGENTS.md) as well.
 
 `test:unit` needs Chrome, in a version close to that of `chromedriver` in `devDependencies`.
 
@@ -98,7 +100,7 @@ git fetch upstream --tags
 git merge v4.14.1
 ```
 
-Leave out the files that are deleted here, such as the workflows of axe-core. Set the same version of `axe-core` in `devDependencies` and in this README, then run the tests again.
+Leave out the files that are deleted here, such as the workflows of axe-core. Update `axe-core-stable`, the release assertion in `test/parity/parity.test.mjs`, the pinned `axe-core` comparison and the docs together. Review the expected differences and run the tests again.
 
 ## License
 

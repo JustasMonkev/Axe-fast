@@ -15,7 +15,7 @@ Use Bun only. `packageManager` in `package.json` sets the version. `bunfig.toml`
 | Command                                           | What it does                                                                   |
 | ------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `bun run build`                                   | Builds `axe.js` and `axe.min.js`. All tests use these files, so build first.   |
-| `bun run test:parity`                             | Compares with `axe-core` on fixed pages, in Chromium, Firefox and WebKit.      |
+| `bun run test:parity`                             | Compares both bundles with stock on fixed and generated pages in 3 browsers.   |
 | `bun run fuzz`                                    | Compares two builds on random pages. Without builds it uses `axe-core`.        |
 | `bun run test:unit`                               | axe-core's unit and rule tests. Needs Chrome.                                  |
 | `bun run test:unit:commons`                       | One group. Others: `core`, `checks`, `rule-matches`, `api`, `integration`, ... |
@@ -31,6 +31,7 @@ Use Bun only. `packageManager` in `package.json` sets the version. `bunfig.toml`
 - Use `bun run test`, not `bun test`. The second one skips the script in `package.json`.
 - `bun run test` runs only `test:tsc` and `test:unit`. Run the others by name.
 - CI runs the build and `test:parity` on Linux and Windows, and `test:unit` on Linux. Lint and types are not checked in CI: run them yourself.
+- `fixedInThisPackage` reads [doc/parity.md](doc/parity.md). Add an exact outcome only for a documented bug fix, never for speed. Replay generated pages with `AXE_PARITY_SEED=123 bun run test:parity` using the failing seed.
 - `fuzz` options: `--seed=1 --cases=300 --browser=chromium --only=12,40 --workers=2`. To compare two other builds, add `stock=old.js mine=new.js`. For each kind of difference it prints a command that repeats the first case; add `stock=` and `mine=` again if you used them. Exit code 1 means a different result, 2 means the test itself broke. "Unstable" cases did not repeat and are not counted.
 - On a shared Mac, run one heavy command at a time (build, test suites, `fuzz`, benchmarks), also when there are more agents: `lockf -k /tmp/axe-fast-heavy.lock bun run test:parity`. It waits for its turn, and the wait counts for the timeout of your tool. Do not use more than 2 browsers at once.
 - With several open branches, push a change to Markdown together with the code. Each push to a pull request runs all tests again.

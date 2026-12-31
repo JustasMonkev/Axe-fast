@@ -219,17 +219,19 @@ describe('axe.utils.sendCommandToFrame', () => {
     it('keeps waiting for a sibling after a timed-out frame replies', async () => {
       const other = document.createElement('iframe');
       fixture.appendChild(other);
+      axe.setup();
       let lateReply;
       let siblingPing;
+      const siblingStarts = [];
       setPost((win, { topic }, reply) => {
         if (win === frame.contentWindow && topic === 'axe.ping') {
           reply();
-        } else if (win === frame.contentWindow) {
+        } else if (win === frame.contentWindow && topic === 'axe.start') {
           lateReply = reply;
-        } else if (topic === 'axe.ping') {
+        } else if (win === other.contentWindow && topic === 'axe.ping') {
           siblingPing = reply;
-        } else {
-          reply([]);
+        } else if (win === other.contentWindow && topic === 'axe.start') {
+          siblingStarts.push(reply);
         }
       });
 
@@ -254,7 +256,13 @@ describe('axe.utils.sendCommandToFrame', () => {
       lateReply([]);
       assert.isFalse(complete.called);
       siblingPing();
+      assert.lengthOf(siblingStarts, 1);
+      assert.isFalse(complete.called);
+      siblingStarts[0]([{ id: 'sibling', nodes: [] }]);
       assert.isTrue(complete.calledOnce);
+      assert.deepEqual(complete.firstCall.args[0], [
+        { id: 'sibling', nodes: [] }
+      ]);
     });
 
     it('waits for the results of the other frames', done => {

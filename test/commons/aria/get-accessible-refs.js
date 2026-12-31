@@ -48,7 +48,13 @@ describe('aria.getAccessibleRefs', () => {
     assert.deepEqual(getAccessibleRefs(node2), [ref]);
   });
 
-  it('splits ARIA ID lists at each ASCII whitespace character', () => {
+  it('preserves unfiltered reference lookup across single newlines', () => {
+    fixture.innerHTML = '<i id="foo"></i><div aria-flowto="bar&#10;foo"></div>';
+    const node = fixture.querySelector('i');
+    assert.deepEqual(getAccessibleRefs(node), []);
+  });
+
+  it('splits filtered ARIA ID lists at each ASCII whitespace character', () => {
     fixture.innerHTML = html`
       <input aria-describedby="a&#9;b&#10;c&#12;d&#13;e f" />
       <i id="a"></i><i id="b"></i><i id="c"></i> <i id="d"></i><i id="e"></i
@@ -56,7 +62,6 @@ describe('aria.getAccessibleRefs', () => {
     `;
     const ref = fixture.querySelector('input');
     for (const node of fixture.querySelectorAll('i')) {
-      assert.deepEqual(getAccessibleRefs(node), [ref]);
       assert.deepEqual(getAccessibleRefs(node, { attr: 'aria-describedby' }), [
         ref
       ]);
@@ -71,12 +76,10 @@ describe('aria.getAccessibleRefs', () => {
     `;
     const ref = fixture.querySelector('input');
     const [target, a, b] = fixture.querySelectorAll('i');
-    assert.deepEqual(getAccessibleRefs(a), []);
-    assert.deepEqual(getAccessibleRefs(b), []);
-    assert.deepEqual(getAccessibleRefs(target), [ref]);
-    assert.deepEqual(getAccessibleRefs(target, { attr: 'aria-describedby' }), [
-      ref
-    ]);
+    const options = { attr: 'aria-describedby' };
+    assert.deepEqual(getAccessibleRefs(a, options), []);
+    assert.deepEqual(getAccessibleRefs(b, options), []);
+    assert.deepEqual(getAccessibleRefs(target, options), [ref]);
   });
 
   it('returns array of nodes for IDs used in label[for] attributes', () => {

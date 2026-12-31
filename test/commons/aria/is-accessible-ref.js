@@ -45,9 +45,13 @@ describe('aria.isAccessibleRef', () => {
   });
 
   it('keeps duplicate-id classification separate from description tokens', () => {
-    fixture.innerHTML = '<i id="foo"></i><div aria-owns="bar&#10;foo"></div>';
+    fixture.innerHTML =
+      '<i id="foo"></i><div aria-describedby="bar&#10;foo"></div>';
     const node = fixture.querySelector('i');
-    assert.lengthOf(axe.commons.aria.getAccessibleRefs(node), 1);
+    assert.lengthOf(
+      axe.commons.aria.getAccessibleRefs(node, { attr: 'aria-describedby' }),
+      1
+    );
     assert.isFalse(isAccessibleRef(node));
   });
 

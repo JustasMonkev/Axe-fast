@@ -615,6 +615,33 @@ describe('axe.run iframes', () => {
       }
     });
 
+    it('captures the first pass before a later check changes its HTML', async () => {
+      fixture.innerHTML = '<p>A</p><p>B</p>';
+      axe.configure({
+        checks: [
+          {
+            id: 'change-previous',
+            evaluate(node) {
+              if (node.previousElementSibling) {
+                node.previousElementSibling.textContent = 'X';
+              }
+              return true;
+            }
+          }
+        ],
+        rules: [
+          { id: 'snapshot', selector: '#fixture p', all: ['change-previous'] }
+        ]
+      });
+
+      const { passes } = await axe.run({
+        ...violations,
+        runOnly: ['snapshot']
+      });
+      assert.lengthOf(passes[0].nodes, 1);
+      assert.equal(passes[0].nodes[0].html, '<p>A</p>');
+    });
+
     it('gives all nodes to reporters that do not truncate', async () => {
       const results = await axe.run({ ...violations, reporter: 'raw' });
       assert.lengthOf(results.find(({ id }) => id === 'none').passes, 4);

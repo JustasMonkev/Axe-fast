@@ -120,6 +120,15 @@ describe('text.visible', () => {
         assert.equal(visibleVirtual(vNode, false, true), '');
       });
 
+      it('checks animations when a control is named getAnimations', () => {
+        assert.equal(
+          getText(
+            '<form style="display:inline"><input type="hidden" name="getAnimations">Delete</form>'
+          ),
+          'Delete'
+        );
+      });
+
       it('reads the inline form style when a control is named style', () => {
         assert.equal(
           getText(

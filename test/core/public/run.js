@@ -638,6 +638,7 @@ describe('axe.run iframes', () => {
         ...violations,
         runOnly: ['snapshot']
       });
+      assert.equal(fixture.firstElementChild.textContent, 'X');
       assert.lengthOf(passes[0].nodes, 1);
       assert.equal(passes[0].nodes[0].html, '<p>A</p>');
     });

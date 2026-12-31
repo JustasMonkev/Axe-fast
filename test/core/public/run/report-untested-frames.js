@@ -72,6 +72,7 @@ describe('frames without results', () => {
     assert.include(result.error.message, 'frame failed');
     assert.lengthOf(result.nodes, 1);
     assert.deepEqual(result.nodes[0].target, ['iframe', 'iframe']);
+    assert.notProperty(result.nodes[0].all[0], 'hasFrameError');
   });
 
   it('reports a frame that timed out', async () => {
@@ -89,6 +90,35 @@ describe('frames without results', () => {
 
     assert.equal(results.incomplete[0].id, 'frame-tested');
     assert.notProperty(results.incomplete[0], 'error');
+  });
+
+  it('keeps custom frame-tested data on the violation', async () => {
+    await loadFrame('');
+    axe.configure({
+      checks: [
+        {
+          id: 'frame-tested',
+          evaluate() {
+            this.data({ note: 'unchecked' });
+            return false;
+          }
+        }
+      ]
+    });
+    try {
+      const results = await axe.run({
+        runOnly: ['frame-tested'],
+        iframes: false
+      });
+
+      assert.isEmpty(results.incomplete);
+      assert.lengthOf(results.violations, 1);
+      const [result] = results.violations;
+      assert.notProperty(result, 'error');
+      assert.deepEqual(result.nodes[0].all[0].data, { note: 'unchecked' });
+    } finally {
+      axe.reset();
+    }
   });
 
   it('rejects when frame-tested does not run', async () => {

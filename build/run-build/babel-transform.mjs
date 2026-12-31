@@ -27,7 +27,11 @@ export function runBabel(ctx) {
   fs.mkdirSync(path.dirname(indexDest), { recursive: true });
   fs.writeFileSync(indexDest, indexOut.code, 'utf8');
 
-  const tmpJs = globSync('tmp/**/*.js', { cwd: ctx.root, posix: true }).sort();
+  const tmpJs = globSync('tmp/**/*.js', {
+    cwd: ctx.root,
+    ignore: 'tmp/integration-tests/**',
+    posix: true
+  }).sort();
   for (const rel of tmpJs) {
     const abs = path.join(ctx.root, rel);
     const src = fs.readFileSync(abs, 'utf8');

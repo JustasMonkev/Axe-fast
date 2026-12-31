@@ -127,6 +127,30 @@ describe('axe.utils.preload', () => {
     });
   });
 
+  it('does not cancel requests of a later run when media fails after the timeout', async function () {
+    this.timeout(5000);
+    axe.testUtils.fixtureSetup(
+      '<audio autoplay src="/test/assets/missing.mp3"></audio>'
+    );
+    let error;
+    await axe.utils
+      .preload({ preload: { assets: ['media'], timeout: 50 } })
+      .catch(e => {
+        error = e;
+      });
+    assert.match(error.message, /timed out/);
+
+    let aborted = false;
+    const request = {
+      abort: () => {
+        aborted = true;
+      }
+    };
+    axe._cache.set('parseCrossOriginStylesheetRequests', new Set([request]));
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    assert.isFalse(aborted);
+  });
+
   describe('axe.utils.shouldPreload', () => {
     it('should return true if preload configuration is valid', () => {
       const actual = axe.utils.shouldPreload({

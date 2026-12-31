@@ -16,6 +16,19 @@ describe('selectors when elements move during axe.run', () => {
     assert.deepEqual(violations[0].nodes[0].target, ['#b > button']);
   });
 
+  it('reports a new wrapper next to a matching indexed sibling', async () => {
+    const empty = fixture.querySelector('button');
+    const pending = axe.run(fixture, { runOnly: ['button-name'] });
+    const wrapper = document.createElement('div');
+    fixture.append(wrapper);
+    wrapper.append(empty);
+
+    const { violations } = await pending;
+    const [target] = violations[0].nodes[0].target;
+    assert.include(target, 'div:nth-child(3) > button');
+    assert.deepEqual([...document.querySelectorAll(target)], [empty]);
+  });
+
   it('distinguishes a button from a new matching sibling', async () => {
     const pending = axe.run(fixture, { runOnly: ['button-name'] });
     fixture.firstChild.append(fixture.lastChild.firstChild);

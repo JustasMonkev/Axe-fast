@@ -29,7 +29,7 @@ Use Bun only. `packageManager` in `package.json` sets the version. `bunfig.toml`
 | `bun run eslint` / `bun run fmt`                  | Lints the code / formats it.                                                   |
 
 - Use `bun run test`, not `bun test`. The second one skips the script in `package.json`.
-- `bun run test` runs only `test:tsc` and the `test:unit:*` groups. Run the others by name.
+- `bun run test` runs only `test:tsc` and `test:unit`. Run the others by name.
 - CI runs the build and `test:parity` on Linux and Windows, and `test:unit` on Linux. Lint and types are not checked in CI: run them yourself.
 - `fuzz` options: `--seed=1 --cases=300 --browser=chromium --only=12,40 --workers=2`. To compare two other builds, add `stock=old.js mine=new.js`. For each kind of difference it prints a command that repeats the first case; add `stock=` and `mine=` again if you used them. Exit code 1 means a different result, 2 means the test itself broke. "Unstable" cases did not repeat and are not counted.
 

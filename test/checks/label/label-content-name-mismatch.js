@@ -581,6 +581,20 @@ describe('label-content-name-mismatch tests', () => {
   });
 
   describe('language-independent normalization', () => {
+    it('keeps phonetic letters in the visible label', () => {
+      const vNode = queryFixture(
+        '<button id="target" aria-label="Go down">Go ᴜᴘ</button>'
+      );
+      assert.isFalse(checkEvaluate(vNode.actualNode, options, vNode));
+    });
+
+    it('keeps phonetic letters inside words in the accessible name', () => {
+      const vNode = queryFixture(
+        '<button id="target" aria-label="Goᶀ">Go</button>'
+      );
+      assert.isFalse(checkEvaluate(vNode.actualNode, options, vNode));
+    });
+
     it('ignores CJK and full-width punctuation', () => {
       const vNode = queryFixture(
         '<a id="target" href="#" aria-label="範例公司官網，另開新視窗">範例公司官網（另開新視窗）</a>'

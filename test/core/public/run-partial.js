@@ -22,6 +22,36 @@ describe('axe.runPartial', () => {
       .catch(done);
   });
 
+  describe('selectors when reusing the tree from axe.setup', () => {
+    async function getFirstSelector() {
+      const { results } = await axe.runPartial(fixture, {
+        runOnly: 'button-name'
+      });
+      return results[0].nodes[0].node.selector;
+    }
+
+    it('does not read a removed attribute by its old index', async () => {
+      fixture.innerHTML = '<button data-x="a"></button>';
+      axe.setup();
+      fixture.firstChild.removeAttribute('data-x');
+      assert.deepEqual(await getFirstSelector(), ['button']);
+    });
+
+    it('uses an id added after setup', async () => {
+      fixture.innerHTML = '<button></button>';
+      axe.setup();
+      fixture.firstChild.id = 'added';
+      assert.deepEqual(await getFirstSelector(), ['#added']);
+    });
+
+    it('uses the current position of a reordered button', async () => {
+      fixture.innerHTML = '<button></button><button>OK</button>';
+      axe.setup();
+      fixture.prepend(fixture.lastChild);
+      assert.deepEqual(await getFirstSelector(), ['button:nth-child(2)']);
+    });
+  });
+
   it('cleans up after resolving', done => {
     axe
       .runPartial(document, { runOnly: 'image-alt' })

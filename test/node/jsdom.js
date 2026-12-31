@@ -19,6 +19,14 @@ const domStr = `
 `;
 
 describe('jsdom axe-core', () => {
+  it('gets element source without setting globals', () => {
+    const { document } = new jsdom.JSDOM('<p>x</p>').window;
+    const paragraph = document.querySelector('p');
+    assert.strictEqual(axe.utils.getElementSource(paragraph), '<p>x</p>');
+    paragraph.textContent = 'x'.repeat(301);
+    assert.strictEqual(axe.utils.getElementSource(paragraph), '<p>');
+  });
+
   it('should run without setting globals', () => {
     const dom = new jsdom.JSDOM(domStr);
 
